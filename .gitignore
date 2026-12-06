@@ -1,7 +1,26 @@
-node_modules
-.next
-out
-*.tsbuildinfo
+# Dépendances
+/node_modules
+
+# Next.js
+/.next/
+/out/
 next-env.d.ts
-.env*.local
+*.tsbuildinfo
+
+# Yarn 4
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/sdks
+!.yarn/versions
+
+# Variables d'environnement (secrets)
+.env*
+!.env.example
+
+# Logs et système
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
 .DS_Store
