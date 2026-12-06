@@ -27,7 +27,7 @@ yarn              # installer
 yarn dev          # http://localhost:3000 (kit : /kit et /kit/metier)
 yarn build        # build de production
 yarn typecheck    # tsc --noEmit
-yarn lint         # ESLint — PAS ENCORE INSTALLÉ (lot dédié à venir)
+yarn lint         # ESLint (next core-web-vitals + typescript)
 ```
 
 ## Règles de design (non négociables)
@@ -110,4 +110,4 @@ Les pages `/kit` et `/kit/metier` montrent chaque composant en situation. **Si u
 - Un écran à la fois, en suivant le prototype (planches `C-*`, `P-*`, `R-*`, `M-*`, `AD-*`, `G-*`, `J-*`, `BL-*`, `E-Etats`).
 - **Toujours proposer un plan avant de coder** : composants du kit réutilisés, besoins non couverts, fichiers touchés.
 - Prévoir les états chargement / vide / erreur / hors connexion (`SkeletonList`, `EmptyState`, `ErrorState`, `messageErreur`).
-- Avant de déclarer une tâche terminée : `yarn lint` (une fois installé), `yarn typecheck`, `yarn build`, puis vérification dans les deux thèmes, sur mobile et sur ordinateur.
+- Avant de déclarer une tâche terminée : `yarn lint`, `yarn typecheck`, `yarn build`, puis vérification dans les deux thèmes, sur mobile et sur ordinateur.
