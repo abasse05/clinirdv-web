@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useMemo, useSyncExternalStore, type ReactNode } from "react";
 import { THEMES, type Theme } from "@/lib/types";
 
 export const THEME_STORAGE_KEY = "clinirdv-theme";
@@ -23,11 +23,51 @@ function isTheme(value: unknown): value is Theme {
   return typeof value === "string" && (THEMES as readonly string[]).includes(value);
 }
 
+/*
+ * Côté client, <html data-theme> fait foi : il est posé par themeInitScript
+ * avant l'affichage, puis modifié uniquement par setTheme (ou par un autre onglet).
+ * Le thème n'est donc pas un état React : on le lit avec useSyncExternalStore.
+ */
+const abonnes = new Set<() => void>();
+
+function lireTheme(): Theme {
+  const t = document.documentElement.dataset.theme;
+  return isTheme(t) ? t : DEFAULT_THEME;
+}
+
+/** Seule écriture déclenchée par l'utilisateur : DOM, puis stockage, puis abonnés. */
+function ecrireTheme(next: Theme) {
+  document.documentElement.dataset.theme = next;
+  try {
+    localStorage.setItem(THEME_STORAGE_KEY, next);
+  } catch {
+    // Stockage indisponible (navigation privée, blocage) : thème appliqué pour cet onglet seulement.
+  }
+  // L'événement « storage » n'est pas émis dans l'onglet d'origine : on notifie nous-mêmes.
+  abonnes.forEach((notifier) => notifier());
+}
+
+function abonner(notifier: () => void) {
+  abonnes.add(notifier);
+  // Changement fait dans un autre onglet : on l'applique ici, sans réécrire le stockage.
+  const surStockage = (event: StorageEvent) => {
+    if (event.key !== THEME_STORAGE_KEY && event.key !== null) return; // null : localStorage.clear()
+    document.documentElement.dataset.theme = isTheme(event.newValue) ? event.newValue : DEFAULT_THEME;
+    notifier();
+  };
+  window.addEventListener("storage", surStockage);
+  return () => {
+    abonnes.delete(notifier);
+    window.removeEventListener("storage", surStockage);
+  };
+}
+
 type ThemeProviderProps = {
   children: ReactNode;
   /**
-   * Préférence enregistrée dans le compte (réponse de l'API après connexion).
-   * Elle l'emporte sur la valeur mémorisée dans le navigateur.
+   * Thème rendu côté serveur (préférence du compte, renvoyée par l'API après connexion).
+   * Pour qu'il l'emporte sur le navigateur, le serveur devra aussi rendre <html data-theme>
+   * et poser la valeur (branchement BFF). Côté client, data-theme fait foi.
    */
   initialTheme?: Theme;
   /** Appelé à chaque changement, pour enregistrer la préférence côté API. */
@@ -35,33 +75,18 @@ type ThemeProviderProps = {
 };
 
 export function ThemeProvider({ children, initialTheme, onThemeChange }: ThemeProviderProps) {
-  const [theme, setThemeState] = useState<Theme>(initialTheme ?? DEFAULT_THEME);
-
-  // Au montage : préférence du compte, sinon valeur posée par themeInitScript.
-  useEffect(() => {
-    if (initialTheme) return;
-    const current = document.documentElement.dataset.theme;
-    if (isTheme(current)) setThemeState(current);
-  }, [initialTheme]);
-
-  useEffect(() => {
-    document.documentElement.dataset.theme = theme;
-    try {
-      localStorage.setItem(THEME_STORAGE_KEY, theme);
-    } catch {
-      // Stockage indisponible (navigation privée) : le thème reste appliqué pour la session.
-    }
-  }, [theme]);
+  const theme = useSyncExternalStore(abonner, lireTheme, () => initialTheme ?? DEFAULT_THEME);
 
   const setTheme = useCallback(
     (next: Theme) => {
-      setThemeState(next);
+      ecrireTheme(next);
       onThemeChange?.(next);
     },
     [onThemeChange],
   );
 
-  return <ThemeContext.Provider value={{ theme, setTheme }}>{children}</ThemeContext.Provider>;
+  const value = useMemo(() => ({ theme, setTheme }), [theme, setTheme]);
+  return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }
 
 export function useTheme(): ThemeContextValue {
