@@ -1,7 +1,12 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { createContext, useContext, type ReactNode } from "react";
 import { AppShell } from "@/components/layout/AppShell";
+import { useToast } from "@/components/ui/Toast";
+import { messageErreur } from "@/lib/api";
+import { ROUTE_CONNEXION } from "@/lib/navigation";
+import { seDeconnecter } from "@/lib/services/auth";
 import type { SessionUtilisateur } from "@/lib/types";
 
 const SessionContext = createContext<SessionUtilisateur | null>(null);
@@ -21,8 +26,25 @@ export function useSession(): SessionUtilisateur {
   return session;
 }
 
-/** Coque de l'application branchée sur la session courante. */
+/** Coque de l'application branchée sur la session courante, avec la déconnexion. */
 export function SessionAppShell({ children }: { children: ReactNode }) {
   const session = useSession();
-  return <AppShell session={session}>{children}</AppShell>;
+  const router = useRouter();
+  const { show } = useToast();
+
+  async function deconnecter() {
+    try {
+      await seDeconnecter();
+      router.replace(ROUTE_CONNEXION);
+      router.refresh();
+    } catch (erreur) {
+      show({ kind: "erreur", message: messageErreur(erreur) });
+    }
+  }
+
+  return (
+    <AppShell session={session} onLogout={deconnecter}>
+      {children}
+    </AppShell>
+  );
 }
