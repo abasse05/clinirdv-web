@@ -1,10 +1,13 @@
+import { ROUTE_CONNEXION, cheminRetourSur, isActive } from "./navigation";
 import type { ProblemDetails } from "./types";
 
-/**
- * Client minimal de l'API .NET.
- * - Base : NEXT_PUBLIC_API_URL (ex. https://api.lespalmiers.ci)
- * - Jeton JWT fourni par getToken() (à brancher sur votre stockage de session)
- * - Erreurs : lève ApiError avec le ProblemDetails renvoyé par l'API
+/*
+ * Client HTTP du navigateur, modèle BFF.
+ * - N'appelle que les routes Next.js /api/... (chemins relatifs, même origine).
+ * - Aucun jeton côté navigateur : le cookie de session httpOnly est envoyé automatiquement,
+ *   et ce sont les route handlers qui parlent à l'API .NET (lib/server/).
+ * - Erreurs : lève ApiError avec le ProblemDetails reçu.
+ * Seuls les services (lib/services/*) l'utilisent ; les écrans appellent les services.
  */
 
 export class ApiError extends Error {
@@ -15,7 +18,7 @@ export class ApiError extends Error {
   get status() {
     return this.problem.status;
   }
-  /** 401 : session expirée → rediriger vers la connexion. */
+  /** 401 : session expirée → retour à la connexion. */
   get sessionExpiree() {
     return this.status === 401;
   }
@@ -29,26 +32,32 @@ export class ApiError extends Error {
   }
 }
 
-type Options = Omit<RequestInit, "body"> & { body?: unknown };
+type Options = Omit<RequestInit, "body" | "credentials"> & {
+  body?: unknown;
+  /**
+   * Sur un 401, renvoyer vers /connexion?retour=<page courante> (défaut : oui).
+   * À désactiver pour la connexion elle-même, où 401 signifie « identifiants refusés ».
+   */
+  rediriger401?: boolean;
+};
 
-let tokenProvider: () => string | null = () => null;
+export async function api<T>(chemin: string, { body, headers, rediriger401 = true, ...init }: Options = {}): Promise<T> {
+  if (typeof window === "undefined") {
+    throw new Error("api() s’utilise dans le navigateur. Côté serveur, passer par lib/server/.");
+  }
+  if (!chemin.startsWith("/api/")) {
+    throw new Error("api() n’appelle que les routes /api/... de Next.js (chemin relatif).");
+  }
 
-/** À appeler une fois au démarrage pour fournir le jeton JWT courant. */
-export function configureApi(getToken: () => string | null) {
-  tokenProvider = getToken;
-}
-
-export async function api<T>(path: string, { body, headers, ...init }: Options = {}): Promise<T> {
-  const base = process.env.NEXT_PUBLIC_API_URL ?? "";
-  const token = tokenProvider();
   let response: Response;
   try {
-    response = await fetch(`${base}${path}`, {
+    response = await fetch(chemin, {
+      cache: "no-store",
       ...init,
+      credentials: "same-origin",
       headers: {
         Accept: "application/json",
         ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
         ...headers,
       },
       body: body !== undefined ? JSON.stringify(body) : undefined,
@@ -59,16 +68,27 @@ export async function api<T>(path: string, { body, headers, ...init }: Options =
 
   if (response.status === 204) return undefined as T;
   const isJson = response.headers.get("content-type")?.includes("json");
-  const payload = isJson ? await response.json() : null;
+  const payload = isJson ? await response.json().catch(() => null) : null;
 
   if (!response.ok) {
     const problem: ProblemDetails =
       payload && typeof payload === "object" && "title" in payload
         ? (payload as ProblemDetails)
         : { title: response.statusText || "Erreur", status: response.status };
+    if (response.status === 401 && rediriger401) retourConnexion();
     throw new ApiError(problem);
   }
   return payload as T;
+}
+
+/** Session expirée : rechargement complet vers la connexion, avec la page courante en retour. */
+function retourConnexion() {
+  const { pathname, search } = window.location;
+  if (isActive(pathname, ROUTE_CONNEXION)) return;
+  const retour = cheminRetourSur(`${pathname}${search}`);
+  window.location.assign(
+    retour && retour !== "/" ? `${ROUTE_CONNEXION}?retour=${encodeURIComponent(retour)}` : ROUTE_CONNEXION,
+  );
 }
 
 /** Message français prêt à afficher pour une erreur d'API. */

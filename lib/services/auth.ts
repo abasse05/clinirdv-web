@@ -8,7 +8,12 @@ import type { SessionUtilisateur } from "@/lib/types";
 
 /** Connexion. Lève ApiError 401 si les identifiants sont refusés. */
 export function seConnecter(email: string, motDePasse: string): Promise<SessionUtilisateur> {
-  return api<SessionUtilisateur>("/api/auth/connexion", { method: "POST", body: { email, motDePasse } });
+  // 401 = identifiants refusés ici, pas une session expirée : pas de redirection.
+  return api<SessionUtilisateur>("/api/auth/connexion", {
+    method: "POST",
+    body: { email, motDePasse },
+    rediriger401: false,
+  });
 }
 
 /** Déconnexion : supprime le cookie de session. */

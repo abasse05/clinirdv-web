@@ -30,6 +30,8 @@ yarn typecheck    # tsc --noEmit
 yarn lint         # ESLint (next core-web-vitals + typescript)
 ```
 
+Variables d'environnement : copier `.env.example` en `.env.local` (`SESSION_SECRET`, `API_URL`, `AUTH_MODE`, `APP_ORIGIN` facultative). Jamais de variable `NEXT_PUBLIC_` pour l'API ou la session.
+
 ## Règles de design (non négociables)
 
 **Couleurs : uniquement les jetons de `app/globals.css`.** Aucun hex, `rgb()` ni couleur Tailwind par défaut (`bg-blue-500`, `text-gray-700`…). Une nouvelle couleur = un nouveau jeton, ajouté dans les deux thèmes, après accord.
@@ -83,7 +85,7 @@ Les pages `/kit` et `/kit/metier` montrent chaque composant en situation. **Si u
 
 ## Données et état
 
-- Les écrans obtiennent leurs données uniquement via `lib/services/*` (dossier créé avec le premier écran) : une fonction par cas d'usage, typée avec `lib/types.ts`. En phase démo, les services renvoient les données de `lib/demo.ts` avec un léger délai simulé et reproduisent les erreurs de l'API (401, 403, 409 avec `creneauxProposes`). Au branchement, seul l'intérieur des services changera.
+- Les écrans obtiennent leurs données uniquement via `lib/services/*` (premier service : `auth.ts`) : une fonction par cas d'usage, typée avec `lib/types.ts`. En phase démo, les services renvoient les données de `lib/demo.ts` avec un léger délai simulé et reproduisent les erreurs de l'API (401, 403, 409 avec `creneauxProposes`). Au branchement, seul l'intérieur des services changera.
 - Filtres, date, vue, recherche et pagination : dans les paramètres d'URL (`searchParams`), pas dans un état React.
 - Session (utilisateur, rôle) : un Context alimenté par le serveur, sans jamais de jeton. Thème : `ThemeProvider`.
 - État local d'un écran : `useState`, ou `useReducer` pour les parcours en plusieurs étapes.
@@ -104,7 +106,12 @@ Les pages `/kit` et `/kit/metier` montrent chaque composant en situation. **Si u
 - Jamais de jeton dans `localStorage`, `sessionStorage`, un état React, un contexte ou une URL.
 - Masquer un élément selon le rôle relève de l'ergonomie, pas de la sécurité : les droits sont vérifiés par l'API (403).
 - Aucune donnée patient ni aucun jeton dans les logs, la console ou les messages d'erreur.
-- ⚠️ `lib/api.ts` (état actuel) injecte encore un `Bearer` côté navigateur via `configureApi()` et `NEXT_PUBLIC_API_URL`. À refondre en BFF avant le premier écran branché sur l'API. Ne pas utiliser `configureApi()`.
+- **Session** : uniquement dans `lib/server/session.ts` (`server-only`) : `ouvrirSession`, `lireSession`, `fermerSession`, `exigerRole`. Cookie `clinirdv_session` (httpOnly, Secure, SameSite=Lax, 8 h), signé en HMAC-SHA256 avec `SESSION_SECRET`. Au branchement de l'API, seul l'intérieur de ce fichier change. Côté client, `useSession()` (`components/session/SessionProvider.tsx`) ne donne que l'id, le nom et le rôle.
+- **Navigateur** : `api()` (`lib/api.ts`) n'appelle que des chemins relatifs `/api/...`, sans jeton ; sur un 401, retour à `/connexion?retour=…`. L'appel à l'API .NET (`API_URL`, `Bearer`) passe par `lib/server/relais-api.ts`, côté serveur uniquement.
+- **Pages** : `proxy.ts` ne fait que des vérifications optimistes (cookie lu, redirections vers `/connexion` ou `/acces-refuse` selon `ACCES` de `lib/navigation.ts`). Les layouts revérifient : `lireSession` dans `app/(app)/layout.tsx`, `exigerRole` pour les sections réservées (`admin/`, `rendez-vous/nouveau/`).
+- **Routes `/api/...`** : `proxy.ts` ne couvre pas `/api/*`. Chaque route handler `/api/...` vérifie lui-même la session et le rôle avec `protegerRoute` (`lib/server/http.ts`), qui répond 401/403 en ProblemDetails, sans redirection, et contrôle l'en-tête `Origin` (`origineAutorisee`) pour POST/PUT/PATCH/DELETE. `exigerRole` redirige : il est réservé aux pages et layouts.
+- **Redirections** : un paramètre `retour` passe toujours par `cheminRetourSur()` (chemin interne uniquement, pas de redirection ouverte).
+- **Mode démo** : les comptes de démonstration ne fonctionnent qu'avec `AUTH_MODE=demo`. Jamais en production (avertissement au démarrage dans `instrumentation.ts`).
 
 ## Méthode de travail
 
