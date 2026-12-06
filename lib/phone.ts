@@ -1,0 +1,40 @@
+/**
+ * Numéros ivoiriens : 10 chiffres depuis 2021, précédés de l'indicatif +225.
+ * Préfixes : 01, 05, 07 (mobiles) et 21, 25, 27 (fixes).
+ */
+const PREFIXES = ["01", "05", "07", "21", "25", "27"];
+
+/** Ne garde que les chiffres et retire un éventuel indicatif saisi. */
+export function digitsOnly(value: string): string {
+  let digits = value.replace(/\D/g, "");
+  if (digits.startsWith("225") && digits.length > 10) digits = digits.slice(3);
+  return digits.slice(0, 10);
+}
+
+/** "0708123456" → "07 08 12 34 56" (affichage par paires). */
+export function formatLocal(value: string): string {
+  return digitsOnly(value).replace(/(\d{2})(?=\d)/g, "$1 ");
+}
+
+/** Message d'erreur en français, ou null si le numéro est valide. */
+export function phoneError(value: string): string | null {
+  const digits = digitsOnly(value);
+  if (digits.length === 0) return "Le numéro de téléphone est obligatoire.";
+  if (digits.length !== 10) return "Le numéro doit avoir 10 chiffres, par exemple 07 08 12 34 56.";
+  if (!PREFIXES.includes(digits.slice(0, 2))) return "Le numéro doit commencer par 01, 05, 07, 21, 25 ou 27.";
+  return null;
+}
+
+export function isValidPhone(value: string): boolean {
+  return phoneError(value) === null;
+}
+
+/** Format envoyé à l'API : "+2250708123456". */
+export function toE164(value: string): string {
+  return `+225${digitsOnly(value)}`;
+}
+
+/** Format d'affichage complet : "+225 07 08 12 34 56". */
+export function formatInternational(value: string): string {
+  return `+225 ${formatLocal(value)}`;
+}

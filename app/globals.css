@@ -1,0 +1,173 @@
+@import "tailwindcss";
+
+/*
+ * CliniRdv — jetons de design
+ * ---------------------------------------------------------------
+ * Deux thèmes partagent exactement les mêmes noms de variables.
+ * Le thème actif est porté par <html data-theme="terracotta|bleu">.
+ * Les composants n'utilisent JAMAIS de code couleur en dur :
+ * uniquement les classes Tailwind générées ci-dessous (bg-action,
+ * text-encre, border-filet, bg-planifie-bg…).
+ */
+
+:root,
+[data-theme="terracotta"] {
+  --fond: #ffffff;
+  --surface: #fffbf5;
+  --lin: #f0e4d3;
+  --filet: #eadcc9;
+  --encre: #2a1d16;
+  --texte-2: #735e50;
+  --texte-3: #5e4a3d;
+
+  --structure: #1f4d3a;
+  --sur-structure: #faf3e8;
+  --structure-texte-2: #cfe0d6;
+
+  --action: #b4532f;
+  --sur-action: #ffffff;
+  --action-fonce: #8e3b1e;
+
+  --accent: #d99a35;
+  --accent-pale: #f5e3c2;
+  --accent-pale-texte: #6b4a0f;
+
+  --danger: #8e3b1e;
+  --danger-pale: #f5ddd3;
+  --danger-texte: #6e2a12;
+  --succes-pale: #dceadf;
+
+  --planifie-bg: #f5e3c2;
+  --planifie-fg: #6b4a0f;
+  --honore-bg: #dceadf;
+  --honore-fg: #1f4d3a;
+  --annule-bg: #f5ddd3;
+  --annule-fg: #8e3b1e;
+  --absent-bg: #e9e1d9;
+  --absent-fg: #5a4a3f;
+
+  --logo-fond: #b4532f;
+  --logo-trait: #fff7ec;
+  --logo-pavillon: #f5e3c2;
+}
+
+[data-theme="bleu"] {
+  --fond: #ffffff;
+  --surface: #f8fafd;
+  --lin: #eaf1f8;
+  --filet: #dde6f0;
+  --encre: #13233a;
+  --texte-2: #56677d;
+  --texte-3: #44546a;
+
+  --structure: #0f3b66;
+  --sur-structure: #f3f7fc;
+  --structure-texte-2: #c9ddf2;
+
+  --action: #1e6fb8;
+  --sur-action: #ffffff;
+  --action-fonce: #155a99;
+
+  --accent: #2ba59e;
+  --accent-pale: #dcebf8;
+  --accent-pale-texte: #134e86;
+
+  --danger: #a23b25;
+  --danger-pale: #fbe1dc;
+  --danger-texte: #6e2a12;
+  --succes-pale: #ddf1e8;
+
+  --planifie-bg: #dcebf8;
+  --planifie-fg: #134e86;
+  --honore-bg: #ddf1e8;
+  --honore-fg: #1d6b4a;
+  --annule-bg: #fbe1dc;
+  --annule-fg: #a23b25;
+  --absent-bg: #ece7e1;
+  --absent-fg: #5a4a3f;
+
+  --logo-fond: #1e6fb8;
+  --logo-trait: #ffffff;
+  --logo-pavillon: #7fd3cc;
+}
+
+/* Les jetons deviennent des utilitaires Tailwind : bg-action, text-encre… */
+@theme inline {
+  --color-fond: var(--fond);
+  --color-surface: var(--surface);
+  --color-lin: var(--lin);
+  --color-filet: var(--filet);
+  --color-encre: var(--encre);
+  --color-texte-2: var(--texte-2);
+  --color-texte-3: var(--texte-3);
+
+  --color-structure: var(--structure);
+  --color-sur-structure: var(--sur-structure);
+  --color-structure-texte-2: var(--structure-texte-2);
+
+  --color-action: var(--action);
+  --color-sur-action: var(--sur-action);
+  --color-action-fonce: var(--action-fonce);
+
+  --color-accent: var(--accent);
+  --color-accent-pale: var(--accent-pale);
+  --color-accent-pale-texte: var(--accent-pale-texte);
+
+  --color-danger: var(--danger);
+  --color-danger-pale: var(--danger-pale);
+  --color-danger-texte: var(--danger-texte);
+  --color-succes-pale: var(--succes-pale);
+
+  --color-planifie-bg: var(--planifie-bg);
+  --color-planifie-fg: var(--planifie-fg);
+  --color-honore-bg: var(--honore-bg);
+  --color-honore-fg: var(--honore-fg);
+  --color-annule-bg: var(--annule-bg);
+  --color-annule-fg: var(--annule-fg);
+  --color-absent-bg: var(--absent-bg);
+  --color-absent-fg: var(--absent-fg);
+
+  --font-titre: var(--font-bricolage), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-figtree), ui-sans-serif, system-ui, sans-serif;
+}
+
+/* Rayons et animations, identiques dans les deux thèmes */
+@theme {
+  --radius-champ: 16px;
+  --radius-bouton: 16px;
+  --radius-carte: 20px;
+  --radius-panneau: 28px;
+
+  --animate-pulse-doux: pulse-doux 1.4s ease-in-out infinite;
+  @keyframes pulse-doux {
+    50% {
+      opacity: 0.5;
+    }
+  }
+}
+
+@layer base {
+  html {
+    color-scheme: light;
+  }
+  body {
+    @apply bg-fond font-sans text-encre antialiased;
+  }
+  :focus-visible {
+    outline: 3px solid var(--action);
+    outline-offset: 2px;
+  }
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

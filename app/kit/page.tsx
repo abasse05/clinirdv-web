@@ -1,0 +1,303 @@
+"use client";
+
+import { useState, type ReactNode } from "react";
+import { Logo, LogoMark } from "@/components/brand/Logo";
+import { BandeTissee, TrianglesVides, Zigzag } from "@/components/brand/Motif";
+import { Icon, ICON_NAMES } from "@/components/icons/Icon";
+import { ThemeSwitcher } from "@/components/theme/ThemeSwitcher";
+import { useTheme } from "@/components/theme/ThemeProvider";
+import { Button } from "@/components/ui/Button";
+import { Field } from "@/components/ui/Field";
+import { Input, PasswordInput, SearchInput, Select, Textarea } from "@/components/ui/Input";
+import { PhoneInput } from "@/components/ui/PhoneInput";
+import { RadioCards } from "@/components/ui/RadioCards";
+import { StatusBadge } from "@/components/ui/StatusBadge";
+import { EmptyState, ErrorState, Skeleton, SkeletonList } from "@/components/ui/States";
+import { Switch } from "@/components/ui/Switch";
+import { useToast } from "@/components/ui/Toast";
+import { formatInternational, phoneError } from "@/lib/phone";
+import { STATUTS_RDV } from "@/lib/types";
+
+const TOKENS: { name: string; label: string }[] = [
+  { name: "fond", label: "Fond" },
+  { name: "surface", label: "Surface" },
+  { name: "lin", label: "Lin / brume" },
+  { name: "filet", label: "Filet" },
+  { name: "encre", label: "Encre" },
+  { name: "texte-2", label: "Texte 2" },
+  { name: "structure", label: "Structure" },
+  { name: "action", label: "Action" },
+  { name: "action-fonce", label: "Action foncée" },
+  { name: "accent", label: "Accent" },
+  { name: "accent-pale", label: "Accent pâle" },
+  { name: "danger", label: "Danger" },
+];
+
+function Section({ id, title, description, children }: { id: string; title: string; description?: string; children: ReactNode }) {
+  return (
+    <section aria-labelledby={id} className="flex flex-col gap-4 rounded-panneau bg-fond p-6 shadow-[inset_0_0_0_1px_var(--filet)] sm:p-8">
+      <div>
+        <h2 id={id} className="font-titre text-2xl font-extrabold tracking-tight">
+          {title}
+        </h2>
+        {description && <p className="mt-1 text-sm text-texte-2">{description}</p>}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+export default function KitPage() {
+  const { theme } = useTheme();
+  const { show } = useToast();
+
+  const [phone, setPhone] = useState("0708123");
+  const [phoneTouched, setPhoneTouched] = useState(true);
+  const [search, setSearch] = useState("Kou");
+  const [sms, setSms] = useState(true);
+  const [medecin, setMedecin] = useState<string | null>("np");
+  const [loading, setLoading] = useState(false);
+
+  const phoneMessage = phoneTouched ? phoneError(phone) : null;
+
+  return (
+    <div className="min-h-screen bg-surface">
+      <header className="bg-structure text-sur-structure">
+        <BandeTissee />
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-6 px-6 py-6">
+          <div>
+            <Logo surface="sombre" />
+            <p className="mt-2 text-sm text-structure-texte-2">
+              Kit de composants · thème actif : <strong>{theme === "bleu" ? "Bleu médical" : "Terracotta"}</strong>
+            </p>
+          </div>
+          <ThemeSwitcher surface="sombre" className="w-full max-w-sm" />
+        </div>
+      </header>
+
+      <main className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-8 sm:px-6">
+        <Section id="palette" title="Palette" description="Variables CSS du thème actif. Changer de thème change toutes les valeurs, pas les noms.">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-6">
+            {TOKENS.map((t) => (
+              <div key={t.name}>
+                <div className="h-14 rounded-xl shadow-[inset_0_0_0_1px_rgba(0,0,0,0.08)]" style={{ background: `var(--${t.name})` }} />
+                <p className="mt-1.5 text-[13px] font-bold">{t.label}</p>
+                <code className="text-xs text-texte-2">--{t.name}</code>
+              </div>
+            ))}
+          </div>
+        </Section>
+
+        <Section id="typo" title="Typographie et marque">
+          <div className="flex flex-wrap items-end gap-8">
+            <div>
+              <p className="font-titre text-5xl font-extrabold tracking-tight">09h30</p>
+              <p className="text-sm text-texte-2">Bricolage Grotesque — titres, heures, chiffres</p>
+            </div>
+            <div className="max-w-md">
+              <p className="text-base leading-relaxed">
+                <strong>Figtree</strong> — texte et interface. Ouattara Seydou, ECG de contrôle, Dr Yao Kouadio.
+              </p>
+              <p className="text-sm text-texte-2">400 · 600 · 700 — corps 16, secondaire 14</p>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-6">
+            <Logo />
+            <Logo size={32} />
+            <LogoMark size={64} />
+            <LogoMark size={24} />
+            <span className="rounded-2xl bg-structure p-3">
+              <Logo surface="sombre" size={36} />
+            </span>
+          </div>
+          <div className="flex flex-col gap-3">
+            <BandeTissee />
+            <div className="flex items-center gap-3 text-sm text-texte-2">
+              <Zigzag /> Pause · 12h00 – 14h00 <Zigzag />
+            </div>
+          </div>
+        </Section>
+
+        <Section id="boutons" title="Boutons" description="Hauteur 48 px (md) ou 56 px (lg). L'état de chargement bloque le bouton.">
+          <div className="flex flex-wrap gap-3">
+            <Button icon={<Icon name="plus" strokeWidth={2.4} />}>Nouveau RDV</Button>
+            <Button variant="structure" icon={<Icon name="check" strokeWidth={2.6} />}>
+              Marquer honoré
+            </Button>
+            <Button variant="secondaire">Secondaire</Button>
+            <Button variant="danger-contour">Annuler le RDV…</Button>
+            <Button variant="danger">Confirmer l’annulation</Button>
+            <Button variant="fantome">Fantôme</Button>
+            <Button disabled>Désactivé</Button>
+          </div>
+          <div className="flex flex-wrap gap-3">
+            <Button
+              size="lg"
+              loading={loading}
+              loadingLabel="Connexion…"
+              onClick={() => {
+                setLoading(true);
+                setTimeout(() => setLoading(false), 1800);
+              }}
+            >
+              Se connecter
+            </Button>
+          </div>
+        </Section>
+
+        <Section id="champs" title="Champs de formulaire" description="Libellé, aide et erreur sont reliés au champ (aria-describedby).">
+          <div className="grid gap-5 md:grid-cols-2">
+            <Field label="Nom">
+              <Input defaultValue="Kouassi" />
+            </Field>
+            <Field label="Prénoms">
+              <Input defaultValue="Aya" />
+            </Field>
+            <Field label="Mot de passe" error="Email ou mot de passe incorrect.">
+              <PasswordInput defaultValue="palmiers2026" />
+            </Field>
+            <Field
+              label="Téléphone"
+              hint={phoneMessage ? undefined : `Envoyé à l’API : ${formatInternational(phone)}`}
+              error={phoneMessage ?? undefined}
+            >
+              <PhoneInput value={phone} onValueChange={setPhone} onBlur={() => setPhoneTouched(true)} />
+            </Field>
+            <Field label="Spécialité">
+              <Select defaultValue="mg">
+                <option value="mg">Médecine générale</option>
+                <option value="ped">Pédiatrie</option>
+                <option value="gyn">Gynécologie</option>
+                <option value="car">Cardiologie</option>
+              </Select>
+            </Field>
+            <Field label="Date de naissance" hint="Format jj/mm/aaaa">
+              <Input defaultValue="14/03/1981" inputMode="numeric" />
+            </Field>
+            <Field label="Précisions" optional className="md:col-span-2">
+              <Textarea defaultValue="Contrôle après traitement pour fièvre persistante." />
+            </Field>
+            <div className="md:col-span-2">
+              <SearchInput label="Rechercher un patient par nom ou téléphone" placeholder="Nom ou téléphone" value={search} onChange={(e) => setSearch(e.target.value)} onClear={() => setSearch("")} />
+            </div>
+          </div>
+        </Section>
+
+        <Section id="choix" title="Choix et réglages">
+          <div className="grid gap-5 md:grid-cols-2">
+            <RadioCards
+              legend="Avec quel médecin ?"
+              value={medecin}
+              onValueChange={setMedecin}
+              options={[
+                { value: "np", label: "Dr N’Guessan Paul", description: "Médecine générale · libre aujourd’hui 11h30", leading: <Initiales>NP</Initiales> },
+                { value: "kd", label: "Dr Kambiré Désiré", description: "Médecine générale · libre mardi 8 à 08h30", leading: <Initiales>KD</Initiales> },
+                { value: "ec", label: "Dr Ehui Clarisse", description: "En congé jusqu’au 14 décembre", leading: <Initiales>EC</Initiales>, disabled: true },
+              ]}
+            />
+            <div className="flex flex-col gap-3">
+              <Switch checked={sms} onCheckedChange={setSms} label="Rappel par SMS la veille" description="au +225 07 49 12 70 44" />
+              <Switch checked={false} onCheckedChange={() => undefined} label="Médecin actif" description="Exemple désactivé" disabled />
+            </div>
+          </div>
+        </Section>
+
+        <Section id="statuts" title="Statuts de rendez-vous" description="Couleur + icône + libellé, contrastes AA dans les deux thèmes.">
+          <div className="flex flex-wrap gap-3">
+            {STATUTS_RDV.map((s) => (
+              <StatusBadge key={s} statut={s} />
+            ))}
+          </div>
+          <div className="flex flex-wrap gap-3">
+            {STATUTS_RDV.map((s) => (
+              <StatusBadge key={s} statut={s} size="md" />
+            ))}
+          </div>
+        </Section>
+
+        <Section id="etats" title="États : vide, chargement, erreur">
+          <div className="grid gap-5 md:grid-cols-3">
+            <div className="rounded-panneau bg-surface shadow-[inset_0_0_0_1px_var(--filet)]">
+              <EmptyState
+                title="Aucun rendez-vous aujourd’hui"
+                description="La journée de Dr Koné Mariam est entièrement libre."
+                action={<Button icon={<Icon name="plus" strokeWidth={2.4} />}>Créer un rendez-vous</Button>}
+              />
+            </div>
+            <div className="rounded-panneau bg-surface p-6 shadow-[inset_0_0_0_1px_var(--filet)]">
+              <p className="mb-3 text-sm font-semibold text-texte-2">Chargement des patients…</p>
+              <SkeletonList rows={4} label="Chargement des patients" />
+              <Skeleton className="mt-4 h-20 rounded-carte" />
+            </div>
+            <div className="rounded-panneau bg-surface p-6 shadow-[inset_0_0_0_1px_var(--filet)]">
+              <ErrorState
+                title="Impossible de charger les patients"
+                description="Le serveur de la clinique ne répond pas. Vos données ne sont pas perdues."
+                code="ERR-PAT-500"
+                action={<Button variant="secondaire">Réessayer</Button>}
+              />
+            </div>
+          </div>
+        </Section>
+
+        <Section id="toasts" title="Messages (toasts)" description="Succès : 6 s, avec « Annuler ». Erreur : reste affichée jusqu’à une action.">
+          <div className="flex flex-wrap gap-3">
+            <Button
+              variant="structure"
+              onClick={() =>
+                show({
+                  message: (
+                    <>
+                      <strong>Bamba Koffi</strong> est marqué honoré.
+                    </>
+                  ),
+                  action: { label: "Annuler", onAction: () => show({ message: "Statut rétabli : Planifié." }) },
+                })
+              }
+            >
+              Afficher un succès
+            </Button>
+            <Button
+              variant="danger-contour"
+              onClick={() =>
+                show({
+                  kind: "erreur",
+                  message: (
+                    <>
+                      <strong>Échec de l’enregistrement.</strong> Vos données sont conservées.
+                    </>
+                  ),
+                  action: { label: "Réessayer", onAction: () => undefined },
+                })
+              }
+            >
+              Afficher une erreur
+            </Button>
+          </div>
+        </Section>
+
+        <Section id="icones" title="Icônes maison" description={`${ICON_NAMES.length} icônes au trait, 24 × 24, couleur héritée.`}>
+          <ul className="grid grid-cols-3 gap-3 sm:grid-cols-6 lg:grid-cols-8">
+            {ICON_NAMES.map((name) => (
+              <li key={name} className="flex flex-col items-center gap-2 rounded-2xl bg-surface p-3 text-center shadow-[inset_0_0_0_1px_var(--filet)]">
+                <Icon name={name} size={24} />
+                <code className="text-[11px] text-texte-2">{name}</code>
+              </li>
+            ))}
+          </ul>
+          <div className="flex items-center gap-3 text-sm text-texte-2">
+            <TrianglesVides /> Signature des états vides
+          </div>
+        </Section>
+      </main>
+    </div>
+  );
+}
+
+function Initiales({ children }: { children: ReactNode }) {
+  return (
+    <span aria-hidden="true" className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-honore-bg font-bold text-honore-fg">
+      {children}
+    </span>
+  );
+}
