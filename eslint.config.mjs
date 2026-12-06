@@ -2,9 +2,100 @@ import { defineConfig, globalIgnores } from "eslint/config";
 import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
 
+/*
+ * Règle locale clinirdv/pas-de-couleur-en-dur
+ * Les couleurs passent uniquement par les jetons de app/globals.css (voir CLAUDE.md).
+ * Trois cas signalés :
+ *   1. classe de la palette Tailwind par défaut : bg-blue-500, text-white… ;
+ *   2. couleur arbitraire dans une classe : bg-[#fff], bg-[oklch(…)], shadow-[…rgba(…)] ;
+ *   3. chaîne qui n'est qu'une couleur (styles en ligne, props SVG) : "#B4532F", "rgb(…)".
+ */
+const PALETTE =
+  "slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose|mauve|olive|mist|taupe";
+const UTILITAIRES =
+  "bg|text|border(?:-[xytrblse])?|ring|ring-offset|outline|fill|stroke|from|via|to|divide|placeholder|caret|accent|decoration|shadow";
+const FONCTIONS_COULEUR = "rgba?|hsla?|oklch|oklab|lab|lch|hwb";
+
+const RE_PALETTE = new RegExp(`^(?:${UTILITAIRES})-(?:(?:${PALETTE})-(?:50|[1-9]00|950)|black|white)(?:/\\d{1,3})?$`);
+const RE_ARBITRAIRE = new RegExp(`\\[[^\\]]*(?:#[0-9a-fA-F]{3,8}\\b|(?:${FONCTIONS_COULEUR})\\()`, "i");
+const RE_HEX_SEUL = /^#(?:[0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/;
+const RE_FONCTION_SEULE = new RegExp(`^(?:${FONCTIONS_COULEUR})\\(`, "i");
+
+// Écarts tolérés partout (CLAUDE.md) : voiles sur fond structure.
+const TOUJOURS_AUTORISES = ["bg-white/10", "bg-white/15"];
+
+const clinirdv = {
+  rules: {
+    "pas-de-couleur-en-dur": {
+      meta: {
+        type: "problem",
+        docs: { description: "Interdit les couleurs en dur : utiliser les jetons de app/globals.css." },
+        schema: [
+          {
+            type: "object",
+            properties: {
+              autorises: { type: "array", items: { type: "string" } },
+              valeursSeulesAutorisees: { type: "boolean" },
+            },
+            additionalProperties: false,
+          },
+        ],
+        messages: {
+          classe: "Couleur en dur « {{valeur}} » : utiliser une classe de jeton (bg-action, text-encre, border-filet…).",
+          valeur: "Couleur en dur « {{valeur}} » : utiliser une variable de jeton (var(--action), var(--encre)…).",
+        },
+      },
+      create(context) {
+        const options = context.options[0] ?? {};
+        const autorises = new Set([...TOUJOURS_AUTORISES, ...(options.autorises ?? [])]);
+
+        const verifier = (node, texte) => {
+          const nu = texte.trim();
+          // Cas 3 : la chaîne entière est une couleur.
+          if (RE_HEX_SEUL.test(nu) || RE_FONCTION_SEULE.test(nu)) {
+            if (!options.valeursSeulesAutorisees) {
+              context.report({ node, messageId: "valeur", data: { valeur: nu } });
+            }
+            return;
+          }
+          // Cas 1 et 2 : chaîne de classes.
+          for (const brute of texte.split(/\s+/)) {
+            if (!brute) continue;
+            // Retire les variantes (hover:, lg:…) et le « ! » d'importance.
+            const classe = brute.slice(brute.lastIndexOf(":") + 1).replace(/^!/, "");
+            if (autorises.has(classe)) continue;
+            if (RE_PALETTE.test(classe) || RE_ARBITRAIRE.test(brute)) {
+              context.report({ node, messageId: "classe", data: { valeur: brute } });
+            }
+          }
+        };
+
+        return {
+          Literal: (node) => typeof node.value === "string" && verifier(node, node.value),
+          TemplateElement: (node) => verifier(node, node.value.cooked ?? ""),
+        };
+      },
+    },
+  },
+};
+
 export default defineConfig([
   ...nextVitals,
   ...nextTs,
+  {
+    files: ["app/**/*.{ts,tsx}", "components/**/*.{ts,tsx}"],
+    ignores: ["app/kit/**"], // pages vitrines
+    plugins: { clinirdv },
+    rules: { "clinirdv/pas-de-couleur-en-dur": "error" },
+  },
+  {
+    files: ["components/ui/Switch.tsx"], // pastille blanche de l'interrupteur
+    rules: { "clinirdv/pas-de-couleur-en-dur": ["error", { autorises: ["bg-white"] }] },
+  },
+  {
+    files: ["components/theme/ThemeSwitcher.tsx"], // pastilles d'aperçu des deux thèmes
+    rules: { "clinirdv/pas-de-couleur-en-dur": ["error", { valeursSeulesAutorisees: true }] },
+  },
   // Remplace les exclusions par défaut d'eslint-config-next (.next, out, build, next-env.d.ts).
   globalIgnores([
     ".next/**",

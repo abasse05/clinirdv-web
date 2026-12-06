@@ -46,6 +46,7 @@ S'utilisent comme utilitaires Tailwind (`bg-*`, `text-*`, `border-*`, `ring-*`�
 
 Autres jetons : rayons `rounded-champ`, `rounded-bouton`, `rounded-carte`, `rounded-panneau` ; polices `font-titre` (Bricolage) et `font-sans` (Figtree) ; animation `animate-pulse-doux`. `--logo-fond`, `--logo-trait` et `--logo-pavillon` sont réservés à `components/brand/Logo.tsx`.
 Écarts tolérés, déjà présents dans le kit : voiles `bg-white/10` et `bg-white/15` sur fond `structure`, pastille `bg-white` du `Switch`, pastilles hex de `ThemeSwitcher`. Ne pas les reproduire, ne pas les corriger sans demande.
+Vérifié par la règle ESLint `clinirdv/pas-de-couleur-en-dur`.
 
 **Réutiliser le kit, ne rien dupliquer.** Avant de créer quoi que ce soit, chercher dans :
 - `components/ui` : `Button` (variantes `principal`, `structure`, `secondaire`, `danger`, `danger-contour`, `fantome`), `Field`, `Input`/`PasswordInput`/`SearchInput`/`Textarea`/`Select`, `PhoneInput`, `Switch`, `RadioCards`, `Segmented`/`Chip`, `Stepper`, `Dialog`, `Avatar`, `StatusBadge`, `Spinner`, `EmptyState`/`ErrorState`/`Skeleton`/`SkeletonList`, `useToast`
