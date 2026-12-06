@@ -152,6 +152,12 @@ export type Utilisateur = {
 /** Utilisateur connecté, extrait du JWT ou de GET /api/me. */
 export type Session = Pick<Utilisateur, "id" | "nomComplet" | "email" | "role" | "medecinId" | "theme">;
 
+/**
+ * Ce que le navigateur connaît de l'utilisateur connecté (contexte `useSession()`).
+ * Jamais de jeton : celui-ci reste dans un cookie httpOnly lu par le serveur Next.js.
+ */
+export type SessionUtilisateur = Pick<Session, "id" | "nomComplet" | "role">;
+
 export type ChangementChamp = {
   champ: string;
   libelle: string;

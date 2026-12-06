@@ -19,6 +19,26 @@ const SIZES: Record<ButtonSize, string> = {
   lg: "h-14 px-[22px] text-base",
 };
 
+/**
+ * Classes d'un bouton du kit, pour donner l'apparence d'un bouton à un lien
+ * (`<Link href="/" className={buttonClasses({ variant: "secondaire" })}>`).
+ */
+export function buttonClasses({
+  variant = "principal",
+  size = "md",
+  fullWidth,
+  className,
+}: { variant?: ButtonVariant; size?: ButtonSize; fullWidth?: boolean; className?: string } = {}): string {
+  return cn(
+    "inline-flex items-center justify-center gap-2 rounded-bouton font-bold transition-colors",
+    "disabled:cursor-not-allowed disabled:opacity-60",
+    VARIANTS[variant],
+    SIZES[size],
+    fullWidth && "w-full",
+    className,
+  );
+}
+
 export type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   variant?: ButtonVariant;
   size?: ButtonSize;
@@ -51,14 +71,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       type={type}
       disabled={disabled || loading}
       aria-busy={loading || undefined}
-      className={cn(
-        "inline-flex items-center justify-center gap-2 rounded-bouton font-bold transition-colors",
-        "disabled:cursor-not-allowed disabled:opacity-60",
-        VARIANTS[variant],
-        SIZES[size],
-        fullWidth && "w-full",
-        className,
-      )}
+      className={buttonClasses({ variant, size, fullWidth, className })}
       {...rest}
     >
       {loading ? <Spinner /> : icon}

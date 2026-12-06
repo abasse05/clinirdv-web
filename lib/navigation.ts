@@ -1,5 +1,5 @@
 import type { IconName } from "@/components/icons/Icon";
-import type { Role } from "./types";
+import { ROLES, type Role } from "./types";
 
 export type NavItem = {
   href: string;
@@ -64,4 +64,59 @@ export const NAVIGATION: Record<Role, { sidebar: NavItem[]; tabs: NavItem[] }> =
 /** Vrai si le chemin courant correspond à l'entrée (correspondance exacte pour "/"). */
 export function isActive(pathname: string, href: string): boolean {
   return href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
+}
+
+/* ------------------------------------------------------------------ */
+/* Routes et droits d'accès                                            */
+/* ------------------------------------------------------------------ */
+
+export const ROUTE_ACCUEIL = "/";
+export const ROUTE_CONNEXION = "/connexion";
+export const ROUTE_ACCES_REFUSE = "/acces-refuse";
+
+/**
+ * Rôles autorisés par préfixe de route (le préfixe le plus long l'emporte ; "/" est exact).
+ * Sert au proxy et aux layouts pour rediriger tôt : c'est de l'ergonomie, pas de la sécurité.
+ * L'API .NET reste seule juge (403).
+ */
+export const ACCES: readonly { prefixe: string; roles: readonly Role[] }[] = [
+  { prefixe: "/", roles: ROLES },
+  { prefixe: "/agenda", roles: ROLES },
+  { prefixe: "/patients", roles: ROLES },
+  { prefixe: "/compte", roles: ROLES },
+  { prefixe: ROUTE_ACCES_REFUSE, roles: ROLES },
+  { prefixe: "/rendez-vous/nouveau", roles: ["Secretaire", "Admin"] },
+  { prefixe: "/admin", roles: ["Admin"] },
+];
+
+/**
+ * Le rôle peut-il ouvrir ce chemin ?
+ * `null` : route absente de la table (laissée à Next.js, qui répondra 404 si elle n'existe pas).
+ */
+export function roleAutorise(chemin: string, role: Role): boolean | null {
+  let regle: (typeof ACCES)[number] | undefined;
+  for (const r of ACCES) {
+    if (isActive(chemin, r.prefixe) && (!regle || r.prefixe.length > regle.prefixe.length)) regle = r;
+  }
+  return regle ? regle.roles.includes(role) : null;
+}
+
+/**
+ * Valide un chemin de retour après connexion (paramètre `?retour=`).
+ * N'accepte qu'un chemin interne : commence par un seul "/", sans "\\", sans caractère de contrôle,
+ * et ne renvoie pas vers /connexion. Renvoie `null` sinon (pas de redirection ouverte).
+ */
+export function cheminRetourSur(valeur: string | null | undefined): string | null {
+  if (!valeur || valeur.length > 2048) return null;
+  if (!valeur.startsWith("/") || valeur.startsWith("//")) return null;
+  if (/[\\\u0000-\u001f\u007f]/.test(valeur)) return null;
+  let url: URL;
+  try {
+    url = new URL(valeur, "http://interne.invalid");
+  } catch {
+    return null;
+  }
+  if (url.origin !== "http://interne.invalid") return null;
+  if (isActive(url.pathname, ROUTE_CONNEXION)) return null;
+  return `${url.pathname}${url.search}${url.hash}`;
 }

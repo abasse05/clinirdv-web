@@ -6,14 +6,14 @@ import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import { initiales } from "@/lib/format";
 import { NAVIGATION, isActive } from "@/lib/navigation";
-import { ROLE_LIBELLES, type Session } from "@/lib/types";
+import { ROLE_LIBELLES, type SessionUtilisateur } from "@/lib/types";
 import { Logo } from "@/components/brand/Logo";
 import { BandeTissee } from "@/components/brand/Motif";
 import { Icon } from "@/components/icons/Icon";
 import { ThemeSwitcher } from "@/components/theme/ThemeSwitcher";
 
 type ShellProps = {
-  session: Session;
+  session: SessionUtilisateur;
   /** Clinique affichée sous le logo. */
   clinique?: string;
   onLogout?: () => void;
@@ -46,7 +46,7 @@ export function Sidebar({
   pathname,
   className,
 }: {
-  session: Session;
+  session: SessionUtilisateur;
   clinique: string;
   onLogout?: () => void;
   pathname: string;
@@ -112,7 +112,7 @@ export function Sidebar({
   );
 }
 
-export function TabBar({ session, pathname, className }: { session: Session; pathname: string; className?: string }) {
+export function TabBar({ session, pathname, className }: { session: SessionUtilisateur; pathname: string; className?: string }) {
   const items = NAVIGATION[session.role].tabs;
   return (
     <nav
