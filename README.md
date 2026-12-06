@@ -3,14 +3,17 @@
 Application de prise de rendez-vous de la **Clinique Les Palmiers – Cocody**.
 Ce dépôt contient le front (Next.js 16 · React 19 · Tailwind CSS v4), branché ensuite sur l'API .NET 10 (JWT, PostgreSQL).
 
-> **État : lot 1 du kit de composants.** Thèmes, composants de base et page de démonstration `/kit`.
-> Le lot 2 ajoutera les composants métier (carte RDV, créneaux, barre latérale par rôle, assistant de prise de RDV, journal avant/après) et les types de l'API.
+> **État : kit de composants complet (lots 1 et 2).**
+> - `/kit` : thèmes et composants de base.
+> - `/kit/metier` : composants métier sur des données de démonstration, avec bascule Secrétaire / Médecin / Admin.
+>
+> Prochaine étape : les écrans de l'application (connexion, tableaux de bord, agenda, patients, prise de RDV, administration, journal), branchés sur l'API.
 
 ## Démarrer
 
 ```bash
 npm install
-npm run dev        # http://localhost:3000/kit
+npm run dev        # http://localhost:3000/kit et /kit/metier
 npm run build      # vérification de production
 npm run typecheck
 ```
@@ -75,9 +78,35 @@ Pour l'enregistrer dans le compte : passer `initialTheme` (préférence renvoyé
 <Button loading={envoi} loadingLabel="Enregistrement…">Confirmer le rendez-vous</Button>
 ```
 
+## Composants du lot 2 (métier)
+
+| Fichier | Contenu |
+|---|---|
+| `components/layout/AppShell.tsx` | `AppShell`, `Sidebar`, `TabBar` — navigation selon le rôle (`lib/navigation.ts`), barre latérale ≥ 1024 px, onglets flottants en dessous |
+| `components/rdv/AppointmentCard.tsx` | `AppointmentCard` (listes), `AppointmentCell` (grille semaine), `NextPatientCard`, `FreeSlot`, `NowLine` |
+| `components/rdv/DayStrip.tsx` | barre de jours (flèches du clavier, nombre de RDV) |
+| `components/rdv/SlotPicker.tsx` | `SlotPicker` (libres / pris barrés / choisi, matin et après-midi), `SlotConflict` (réponse 409 et alternatives) |
+| `components/rdv/AppointmentActions.tsx` | Marquer honoré, Absent, Reprogrammer, Annuler ; `CancelDialog` avec motif obligatoire |
+| `components/audit/AuditDiff.tsx` | `AuditRow`, `AuditDiff` (tableau Champ / Avant / Après, champs inchangés repliables), `AuditTypeIcon` |
+| `components/ui/Dialog.tsx` | fenêtre modale sur `<dialog>` natif : remonte du bas sur mobile, centrée sur ordinateur |
+| `components/ui/Segmented.tsx` | `Segmented` (Jour / Semaine…), `Chip` (filtres) |
+| `components/ui/Stepper.tsx` | étapes du parcours guidé (barre sur mobile, liste sur ordinateur) |
+| `components/ui/Avatar.tsx` | initiales, couleur stable par personne |
+
+Bibliothèques :
+
+- `lib/types.ts` — types alignés sur l'API (`Patient`, `Medecin`, `RendezVous`, `Creneau`, `Utilisateur`, `Session`, `AuditEntry`, `ProblemDetails`, `PageResult`…).
+- `lib/format.ts` — dates et heures en français, fuseau `Africa/Abidjan` : « lundi 7 décembre 2026 », « 09h30 », âge, « dans 10 min ».
+- `lib/api.ts` — client `fetch` avec jeton JWT, erreurs `ApiError` (401 session expirée, 403 accès refusé, 409 conflit, hors connexion) et `messageErreur()` en français.
+- `lib/navigation.ts` — menus par rôle (barre latérale et onglets).
+- `lib/demo.ts` — données de démonstration (à ne pas importer en production).
+
 ## Côté API .NET
 
-- `lib/types.ts` : `StatutRdv` (`Planifie`, `Honore`, `Annule`, `Absent`) et `Role` (`Secretaire`, `Medecin`, `Admin`) — sérialiser les énumérations C# en chaînes (`JsonStringEnumConverter`).
+- JSON en camelCase, énumérations en chaînes (`JsonStringEnumConverter`) : `StatutRdv` = `Planifie | Honore | Annule | Absent`, `Role` = `Secretaire | Medecin | Admin`.
+- Erreurs au format `ProblemDetails`. Pour un créneau pris entre-temps : **409** avec `creneauxProposes`.
+- `RendezVous.version` : jeton de concurrence (`xmin` PostgreSQL) renvoyé lors des mises à jour, pour détecter deux modifications simultanées.
+- Toujours appliquer les droits côté serveur : un médecin ne lit que ses patients et RDV (403 sinon). La navigation par rôle du front n'est qu'un confort.
 - `lib/phone.ts` : `toE164()` envoie `+2250708123456` ; appliquer la même règle de validation côté serveur (10 chiffres, préfixes 01, 05, 07, 21, 25, 27).
 
 ## Accessibilité

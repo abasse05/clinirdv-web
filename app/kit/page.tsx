@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { Logo, LogoMark } from "@/components/brand/Logo";
 import { BandeTissee, TrianglesVides, Zigzag } from "@/components/brand/Motif";
@@ -70,12 +71,15 @@ export default function KitPage() {
             <p className="mt-2 text-sm text-structure-texte-2">
               Kit de composants · thème actif : <strong>{theme === "bleu" ? "Bleu médical" : "Terracotta"}</strong>
             </p>
+            <Link href="/kit/metier" className="mt-3 inline-flex h-11 items-center gap-2 rounded-bouton bg-accent-pale px-4 text-sm font-bold text-structure">
+              Voir les composants métier →
+            </Link>
           </div>
           <ThemeSwitcher surface="sombre" className="w-full max-w-sm" />
         </div>
       </header>
 
-      <main className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-8 sm:px-6">
+      <main className="mx-auto flex min-w-0 max-w-6xl flex-col gap-6 px-4 py-8 sm:px-6">
         <Section id="palette" title="Palette" description="Variables CSS du thème actif. Changer de thème change toutes les valeurs, pas les noms.">
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-6">
             {TOKENS.map((t) => (

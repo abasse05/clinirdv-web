@@ -1,0 +1,145 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import type { ReactNode } from "react";
+import { cn } from "@/lib/cn";
+import { initiales } from "@/lib/format";
+import { NAVIGATION, isActive } from "@/lib/navigation";
+import { ROLE_LIBELLES, type Session } from "@/lib/types";
+import { Logo } from "@/components/brand/Logo";
+import { BandeTissee } from "@/components/brand/Motif";
+import { Icon } from "@/components/icons/Icon";
+import { ThemeSwitcher } from "@/components/theme/ThemeSwitcher";
+
+type ShellProps = {
+  session: Session;
+  /** Clinique affichée sous le logo. */
+  clinique?: string;
+  onLogout?: () => void;
+  /** Chemin actif forcé (utile pour les démonstrations). Sinon : URL courante. */
+  pathname?: string;
+  children: ReactNode;
+};
+
+/**
+ * Coque de l'application : barre latérale sur ordinateur (≥ 1024 px),
+ * barre d'onglets flottante en bas sur mobile et tablette.
+ * Le contenu de navigation dépend du rôle de la session.
+ */
+export function AppShell({ session, clinique = "Clinique Les Palmiers – Cocody", onLogout, pathname, children }: ShellProps) {
+  const current = usePathname();
+  const path = pathname ?? current ?? "/";
+  return (
+    <div className="min-h-screen bg-fond lg:flex">
+      <Sidebar session={session} clinique={clinique} onLogout={onLogout} pathname={path} />
+      <div className="min-w-0 flex-1 pb-28 lg:pb-0">{children}</div>
+      <TabBar session={session} pathname={path} />
+    </div>
+  );
+}
+
+export function Sidebar({
+  session,
+  clinique,
+  onLogout,
+  pathname,
+  className,
+}: {
+  session: Session;
+  clinique: string;
+  onLogout?: () => void;
+  pathname: string;
+  className?: string;
+}) {
+  const items = NAVIGATION[session.role].sidebar;
+  return (
+    <aside
+      className={cn(
+        "hidden w-64 shrink-0 flex-col bg-structure text-sur-structure lg:sticky lg:top-0 lg:flex lg:h-screen",
+        className,
+      )}
+    >
+      <BandeTissee />
+      <div className="flex flex-1 flex-col gap-8 overflow-y-auto px-5 py-7">
+        <div>
+          <Logo surface="sombre" />
+          <p className="mt-2 text-[13px] text-structure-texte-2">{clinique}</p>
+        </div>
+        <nav aria-label="Navigation principale" className="flex flex-col gap-1.5">
+          {items.map((item) => {
+            const active = isActive(pathname, item.href);
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                aria-current={active ? "page" : undefined}
+                className={cn(
+                  "flex h-[50px] items-center gap-3 rounded-[18px] px-4 text-[15px] font-bold transition-colors",
+                  active ? "bg-accent-pale text-structure" : "text-sur-structure/90 hover:bg-white/10",
+                )}
+              >
+                <Icon name={item.icon} size={20} strokeWidth={1.9} />
+                {item.label}
+              </Link>
+            );
+          })}
+        </nav>
+        <div className="mt-auto flex flex-col gap-3">
+          <ThemeSwitcher surface="sombre" orientation="vertical" />
+          <div className="flex items-center gap-3 rounded-[20px] bg-white/10 p-3.5">
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-accent-pale font-bold text-structure">
+              {initiales(session.nomComplet)}
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-bold">{session.nomComplet}</p>
+              <p className="text-[13px] text-structure-texte-2">{ROLE_LIBELLES[session.role]}</p>
+            </div>
+            {onLogout && (
+              <button
+                type="button"
+                onClick={onLogout}
+                aria-label="Se déconnecter"
+                className="flex size-10 items-center justify-center rounded-xl text-structure-texte-2 hover:bg-white/10 hover:text-sur-structure"
+              >
+                <Icon name="logout" size={18} />
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+    </aside>
+  );
+}
+
+export function TabBar({ session, pathname, className }: { session: Session; pathname: string; className?: string }) {
+  const items = NAVIGATION[session.role].tabs;
+  return (
+    <nav
+      aria-label="Navigation principale"
+      className={cn(
+        "fixed inset-x-3.5 bottom-[max(18px,env(safe-area-inset-bottom))] z-40 grid h-[72px] gap-1 rounded-[28px] bg-encre p-2 shadow-lg lg:hidden",
+        className,
+      )}
+      style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}
+    >
+      {items.map((item) => {
+        const active = isActive(pathname, item.href);
+        return (
+          <Link
+            key={item.href}
+            href={item.href}
+            aria-current={active ? "page" : undefined}
+            className={cn(
+              "flex flex-col items-center justify-center gap-0.5 rounded-[20px] text-[11px] font-bold transition-colors",
+              active ? "bg-accent-pale text-encre" : "text-fond/70 hover:text-fond",
+            )}
+          >
+            <Icon name={item.icon} size={22} strokeWidth={1.9} />
+            {item.short}
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}

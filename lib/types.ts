@@ -1,8 +1,17 @@
 /**
- * Types partagés avec l'API .NET.
- * Les valeurs des énumérations sont celles sérialisées par l'API (chaînes).
- * Le lot 2 complétera ce fichier (Patient, RendezVous, Medecin, AuditEntry).
+ * Types partagés avec l'API .NET 10 de CliniRdv.
+ *
+ * Conventions attendues côté API :
+ * - JSON en camelCase (comportement par défaut de System.Text.Json) ;
+ * - énumérations sérialisées en chaînes (JsonStringEnumConverter) ;
+ * - dates en ISO 8601 : "2026-12-07" pour une date, "2026-12-07T09:30:00Z" pour un instant ;
+ * - téléphones au format E.164 : "+2250708123456" ;
+ * - erreurs au format ProblemDetails (RFC 9457).
  */
+
+/* ------------------------------------------------------------------ */
+/* Énumérations                                                        */
+/* ------------------------------------------------------------------ */
 
 export const STATUTS_RDV = ["Planifie", "Honore", "Annule", "Absent"] as const;
 export type StatutRdv = (typeof STATUTS_RDV)[number];
@@ -10,5 +19,201 @@ export type StatutRdv = (typeof STATUTS_RDV)[number];
 export const ROLES = ["Secretaire", "Medecin", "Admin"] as const;
 export type Role = (typeof ROLES)[number];
 
+export const ROLE_LIBELLES: Record<Role, string> = {
+  Secretaire: "Secrétaire",
+  Medecin: "Médecin",
+  Admin: "Administrateur",
+};
+
 export const THEMES = ["terracotta", "bleu"] as const;
 export type Theme = (typeof THEMES)[number];
+
+export type Sexe = "Homme" | "Femme";
+
+/** 1 = lundi … 6 = samedi (la clinique est fermée le dimanche). */
+export type JourSemaine = 1 | 2 | 3 | 4 | 5 | 6;
+
+export const MOTIFS_ANNULATION = [
+  "DemandePatient",
+  "MedecinIndisponible",
+  "PatientHospitalise",
+  "ErreurSaisie",
+  "Autre",
+] as const;
+export type MotifAnnulation = (typeof MOTIFS_ANNULATION)[number];
+
+export const MOTIF_ANNULATION_LIBELLES: Record<MotifAnnulation, string> = {
+  DemandePatient: "Demande du patient",
+  MedecinIndisponible: "Médecin indisponible",
+  PatientHospitalise: "Patient hospitalisé ailleurs",
+  ErreurSaisie: "Erreur de saisie",
+  Autre: "Autre motif",
+};
+
+export const TYPES_AUDIT = [
+  "Connexion",
+  "ConnexionRefusee",
+  "Creation",
+  "Modification",
+  "Annulation",
+  "Compte",
+  "Conflit",
+] as const;
+export type TypeAudit = (typeof TYPES_AUDIT)[number];
+
+export type TypeEntite = "Patient" | "RendezVous" | "Medecin" | "Utilisateur" | "Session";
+
+/* ------------------------------------------------------------------ */
+/* Entités                                                             */
+/* ------------------------------------------------------------------ */
+
+export type Patient = {
+  id: string;
+  /** Numéro de dossier lisible, ex. "P-00412". */
+  numeroDossier: string;
+  nom: string;
+  prenoms: string;
+  sexe: Sexe;
+  /** Date ISO "1981-03-14". */
+  dateNaissance: string;
+  /** E.164, ex. "+2250708123456". */
+  telephone: string;
+  adresse?: string | null;
+  creeLe: string;
+  creePar?: string | null;
+};
+
+/** Version allégée renvoyée dans les listes et dans un rendez-vous. */
+export type PatientResume = Pick<Patient, "id" | "nom" | "prenoms" | "telephone" | "sexe" | "dateNaissance">;
+
+export type PlageHoraire = {
+  jour: JourSemaine;
+  /** "08:00" */
+  debut: string;
+  /** "12:00" */
+  fin: string;
+};
+
+export type Medecin = {
+  id: string;
+  nom: string;
+  prenoms: string;
+  specialite: string;
+  actif: boolean;
+  /** Raison affichée quand le médecin est inactif, ex. "En congé jusqu'au 14 décembre". */
+  motifInactivite?: string | null;
+  /** Durée d'un créneau en minutes (30 par défaut). */
+  dureeCreneau: number;
+  horaires: PlageHoraire[];
+  utilisateurId?: string | null;
+};
+
+export type MedecinResume = Pick<Medecin, "id" | "nom" | "prenoms" | "specialite">;
+
+export type RendezVous = {
+  id: string;
+  patient: PatientResume;
+  medecin: MedecinResume;
+  /** Instant ISO de début. */
+  debut: string;
+  /** Instant ISO de fin. */
+  fin: string;
+  motif: string;
+  precisions?: string | null;
+  statut: StatutRdv;
+  motifAnnulation?: MotifAnnulation | null;
+  commentaireAnnulation?: string | null;
+  rappelSms: boolean;
+  creePar: string;
+  creeLe: string;
+  /** Jeton de concurrence (rowversion / xmin PostgreSQL) renvoyé dans les mises à jour. */
+  version: string;
+};
+
+/** Créneau proposé par GET /api/medecins/{id}/creneaux?date=… */
+export type Creneau = {
+  debut: string;
+  fin: string;
+  disponible: boolean;
+};
+
+export type Utilisateur = {
+  id: string;
+  nomComplet: string;
+  email: string;
+  role: Role;
+  actif: boolean;
+  derniereConnexion?: string | null;
+  medecinId?: string | null;
+  doitChangerMotDePasse: boolean;
+  theme?: Theme | null;
+};
+
+/** Utilisateur connecté, extrait du JWT ou de GET /api/me. */
+export type Session = Pick<Utilisateur, "id" | "nomComplet" | "email" | "role" | "medecinId" | "theme">;
+
+export type ChangementChamp = {
+  champ: string;
+  libelle: string;
+  avant: string | null;
+  apres: string | null;
+};
+
+export type AuditEntry = {
+  id: string;
+  /** Référence lisible, ex. "AUD-20261207-0418". */
+  reference: string;
+  date: string;
+  utilisateur: { id: string | null; nomComplet: string; role: Role | null };
+  type: TypeAudit;
+  /** Libellé de l'action, ex. "Modification de patient". */
+  action: string;
+  entite: { type: TypeEntite; id: string | null; libelle: string };
+  poste?: string | null;
+  adresseIp?: string | null;
+  /** Présent pour les modifications : valeurs avant / après. */
+  changements?: ChangementChamp[];
+  /** Champs restés identiques, pour l'affichage complet. */
+  champsInchanges?: { libelle: string; valeur: string | null }[];
+};
+
+/* ------------------------------------------------------------------ */
+/* Requêtes et réponses                                                */
+/* ------------------------------------------------------------------ */
+
+export type PageResult<T> = {
+  items: T[];
+  total: number;
+  page: number;
+  taillePage: number;
+};
+
+export type CreerRendezVous = {
+  patientId: string;
+  medecinId: string;
+  debut: string;
+  motif: string;
+  precisions?: string | null;
+  rappelSms: boolean;
+};
+
+export type AnnulerRendezVous = {
+  motif: MotifAnnulation;
+  commentaire?: string | null;
+  prevenirPatient: boolean;
+  version: string;
+};
+
+/**
+ * Erreur ProblemDetails renvoyée par l'API.
+ * Pour un créneau déjà pris : status 409 et `creneauxProposes` renseigné.
+ */
+export type ProblemDetails = {
+  type?: string;
+  title: string;
+  status: number;
+  detail?: string;
+  /** Erreurs de validation par champ (status 400). */
+  errors?: Record<string, string[]>;
+  creneauxProposes?: Creneau[];
+};
