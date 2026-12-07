@@ -1,7 +1,6 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { useRouter } from "next/navigation";
 import { createContext, useContext, type ReactNode } from "react";
 import { AppShell } from "@/components/layout/AppShell";
 import { useToast } from "@/components/ui/Toast";
@@ -33,7 +32,6 @@ export function useSession(): SessionUtilisateur {
  */
 export function SessionAppShell({ children }: { children: ReactNode }) {
   const session = useSession();
-  const router = useRouter();
   const queryClient = useQueryClient();
   const { show } = useToast();
 
@@ -42,8 +40,9 @@ export function SessionAppShell({ children }: { children: ReactNode }) {
       await seDeconnecter();
       // Le client de requêtes survit à la navigation : rien ne doit rester pour le compte suivant.
       queryClient.clear();
-      router.replace(ROUTE_CONNEXION);
-      router.refresh();
+      // Chargement complet, et non navigation douce : l'état React et le cache du routeur sont effacés,
+      // et « Précédent » redemande la page au serveur (Cache-Control: private, no-store), qui redirige.
+      window.location.replace(ROUTE_CONNEXION);
     } catch (erreur) {
       show({ kind: "erreur", message: messageErreur(erreur) });
     }

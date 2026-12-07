@@ -8,7 +8,8 @@ export const DEFAULT_THEME: Theme = "terracotta";
 
 /**
  * Script exécuté avant l'affichage pour appliquer le thème mémorisé
- * sans « flash » de l'autre thème. Injecté dans <head> par app/layout.tsx.
+ * sans « flash » de l'autre thème. Injecté dans <head> par app/layout.tsx, avec le nonce
+ * de la CSP (sans lui, le navigateur le bloque).
  */
 export const themeInitScript = `(function(){try{var t=localStorage.getItem("${THEME_STORAGE_KEY}");if(t!=="terracotta"&&t!=="bleu"){t="${DEFAULT_THEME}"}document.documentElement.dataset.theme=t}catch(e){document.documentElement.dataset.theme="${DEFAULT_THEME}"}})();`;
 

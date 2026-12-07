@@ -7,20 +7,35 @@ import {
   isActive,
   roleAutorise,
 } from "@/lib/navigation";
+import { CACHE_PRIVE, construireCsp, genererNonce, requeteLocale } from "@/lib/server/securite";
 import { lireEtatSession } from "@/lib/server/session";
 
+/** Vitrines du kit : CSP appliquée, mais aucune vérification de session. */
+const ROUTE_KIT = "/kit";
+
 /*
- * Vérifications « optimistes » avant le rendu : lecture du cookie de session uniquement.
- * Ce n'est pas la seule barrière : les layouts revérifient (lireSession, exigerRole),
- * les route handlers /api/* se protègent eux-mêmes (protegerRoute), et l'API .NET répond 403.
+ * Deux rôles :
+ * 1. CSP à nonce sur chaque page (lib/server/securite.ts) : le nonce part dans l'en-tête de la requête
+ *    (Next l'y lit et l'appose sur ses scripts et styles ; app/layout.tsx le lit via `x-nonce`)
+ *    et dans l'en-tête de la réponse (le navigateur l'applique).
+ * 2. Vérifications « optimistes » avant le rendu : lecture du cookie de session uniquement.
+ *    Ce n'est pas la seule barrière : les layouts revérifient (lireSession, exigerRole),
+ *    les route handlers /api/* se protègent eux-mêmes (protegerRoute), et l'API .NET répond 403.
  */
 export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
+  const dev = process.env.NODE_ENV === "development";
+  const nonce = genererNonce();
+  const csp = construireCsp(nonce, { dev, upgrade: !dev && !requeteLocale(request.headers) });
+
+  // Kit : CSP seulement.
+  if (isActive(pathname, ROUTE_KIT)) return suivant(request, nonce, csp);
+
   const { session, perimee } = await lireEtatSession();
 
   // Page de connexion : déjà connecté → accueil.
   if (isActive(pathname, ROUTE_CONNEXION)) {
-    return session ? rediriger(request, ROUTE_ACCUEIL) : NextResponse.next();
+    return session ? rediriger(request, ROUTE_ACCUEIL) : suivant(request, nonce, csp);
   }
 
   // Toute autre route couverte appartient à (app) : session obligatoire.
@@ -34,7 +49,20 @@ export async function proxy(request: NextRequest) {
     return rediriger(request, ROUTE_ACCES_REFUSE);
   }
 
-  return NextResponse.next();
+  // Écran connecté : données patients, rien en cache après la déconnexion.
+  return suivant(request, nonce, csp, { prive: true });
+}
+
+/** Poursuit le rendu avec le nonce et la CSP (requête et réponse). */
+function suivant(request: NextRequest, nonce: string, csp: string, options: { prive?: boolean } = {}) {
+  const enTetes = new Headers(request.headers);
+  enTetes.set("x-nonce", nonce);
+  enTetes.set("Content-Security-Policy", csp);
+
+  const reponse = NextResponse.next({ request: { headers: enTetes } });
+  reponse.headers.set("Content-Security-Policy", csp);
+  if (options.prive) reponse.headers.set("Cache-Control", CACHE_PRIVE);
+  return reponse;
 }
 
 /** Redirection vers un chemin interne, toujours sur la même origine. */
@@ -46,11 +74,12 @@ export const config = {
   matcher: [
     /*
      * Toutes les routes sauf :
-     * - /api/* (les route handlers vérifient eux-mêmes et répondent 401/403 en JSON) ;
-     * - /kit et /kit/metier (vitrines du kit) ;
+     * - /api/* (les route handlers vérifient eux-mêmes et répondent 401/403 en JSON ;
+     *   leurs en-têtes de sécurité viennent de next.config.ts) ;
      * - _next/static, _next/image et les fichiers statiques de public/ (liste fermée d'extensions :
      *   un chemin applicatif contenant un point, ex. /patients/jean.dupont, reste couvert).
+     * /kit et /kit/metier sont couverts pour la CSP, sans vérification de session.
      */
-    "/((?!api/|kit$|kit/|_next/static|_next/image|.*\\.(?:ico|png|jpe?g|gif|svg|webp|avif|txt|xml|webmanifest|woff2?)$).*)",
+    "/((?!api/|_next/static|_next/image|.*\\.(?:ico|png|jpe?g|gif|svg|webp|avif|txt|xml|webmanifest|woff2?)$).*)",
   ],
 };

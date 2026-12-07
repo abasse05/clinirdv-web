@@ -16,7 +16,9 @@ import { probleme } from "./http";
  *   (lib/server/session.ts)>. Jamais le Cookie ni l'Authorization du navigateur.
  * - 401 de l'API : tenter un rafraîchissement du jeton (cookie de rafraîchissement), sinon 401.
  * - Réponse : statut et corps JSON / ProblemDetails relayés tels quels (dont 409 `creneauxProposes`,
- *   `version-perimee`, `etat-incompatible`), avec l'en-tête ETag, sans en-têtes Set-Cookie de l'API.
+ *   `version-perimee`, `etat-incompatible`). En-têtes de l'API recopiés : liste fermée (Content-Type,
+ *   ETag, Retry-After, Location) ; jamais Set-Cookie, Server, ni les en-têtes CORS ou de sécurité de
+ *   l'API (ceux du navigateur viennent de next.config.ts). Voir docs/api/regles-securite-http.md.
  * - Aucune donnée patient ni jeton dans les logs.
  */
 
