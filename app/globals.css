@@ -23,6 +23,10 @@
   --structure: #1f4d3a;
   --sur-structure: #faf3e8;
   --structure-texte-2: #cfe0d6;
+  /* Voiles translucides posés sur fond structure (pastilles, survols, blocs de la barre latérale).
+     Contraste AA vérifié : sur-structure 6,71 / 5,72 ; structure-texte-2 5,38 / 4,59 ; accent-pale 5,86 / 5,00. */
+  --voile: rgb(250 243 232 / 0.1); /* sur-structure à 10 % */
+  --voile-fort: rgb(250 243 232 / 0.16); /* sur-structure à 16 % */
 
   --action: #b4532f;
   --sur-action: #ffffff;
@@ -63,6 +67,9 @@
   --structure: #0f3b66;
   --sur-structure: #f3f7fc;
   --structure-texte-2: #c9ddf2;
+  /* Contraste AA vérifié : sur-structure 8,06 / 6,79 ; structure-texte-2 6,24 / 5,25 ; accent-pale 7,13 / 6,01. */
+  --voile: rgb(243 247 252 / 0.1); /* sur-structure à 10 % */
+  --voile-fort: rgb(243 247 252 / 0.16); /* sur-structure à 16 % */
 
   --action: #1e6fb8;
   --sur-action: #ffffff;
@@ -91,6 +98,16 @@
   --logo-pavillon: #7fd3cc;
 }
 
+/*
+ * Mise en page commune aux deux thèmes : encombrement de la barre d'onglets mobile (TabBar),
+ * partagé par la marge basse du contenu, les toasts et le bouton flottant.
+ */
+:root {
+  --tabbar-hauteur: 72px;
+  --tabbar-marge: max(18px, env(safe-area-inset-bottom));
+  --tabbar-encombrement: calc(var(--tabbar-hauteur) + var(--tabbar-marge));
+}
+
 /* Les jetons deviennent des utilitaires Tailwind : bg-action, text-encre… */
 @theme inline {
   --color-fond: var(--fond);
@@ -104,6 +121,8 @@
   --color-structure: var(--structure);
   --color-sur-structure: var(--sur-structure);
   --color-structure-texte-2: var(--structure-texte-2);
+  --color-voile: var(--voile);
+  --color-voile-fort: var(--voile-fort);
 
   --color-action: var(--action);
   --color-sur-action: var(--sur-action);

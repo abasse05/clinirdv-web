@@ -21,9 +21,6 @@ const RE_ARBITRAIRE = new RegExp(`\\[[^\\]]*(?:#[0-9a-fA-F]{3,8}\\b|(?:${FONCTIO
 const RE_HEX_SEUL = /^#(?:[0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/;
 const RE_FONCTION_SEULE = new RegExp(`^(?:${FONCTIONS_COULEUR})\\(`, "i");
 
-// Écarts tolérés partout (CLAUDE.md) : voiles sur fond structure.
-const TOUJOURS_AUTORISES = ["bg-white/10", "bg-white/15"];
-
 const clinirdv = {
   rules: {
     "pas-de-couleur-en-dur": {
@@ -47,7 +44,7 @@ const clinirdv = {
       },
       create(context) {
         const options = context.options[0] ?? {};
-        const autorises = new Set([...TOUJOURS_AUTORISES, ...(options.autorises ?? [])]);
+        const autorises = new Set(options.autorises ?? []);
 
         const verifier = (node, texte) => {
           const nu = texte.trim();

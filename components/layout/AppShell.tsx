@@ -33,7 +33,7 @@ export function AppShell({ session, clinique = "Clinique Les Palmiers – Cocody
   return (
     <div className="min-h-screen bg-fond lg:flex">
       <Sidebar session={session} clinique={clinique} onLogout={onLogout} pathname={path} />
-      <div className="min-w-0 flex-1 pb-28 lg:pb-0">{children}</div>
+      <div className="min-w-0 flex-1 pb-[calc(var(--tabbar-encombrement)+22px)] lg:pb-0">{children}</div>
       <TabBar session={session} pathname={path} />
     </div>
   );
@@ -76,7 +76,7 @@ export function Sidebar({
                 aria-current={active ? "page" : undefined}
                 className={cn(
                   "flex h-[50px] items-center gap-3 rounded-[18px] px-4 text-[15px] font-bold transition-colors",
-                  active ? "bg-accent-pale text-structure" : "text-sur-structure/90 hover:bg-white/10",
+                  active ? "bg-accent-pale text-structure" : "text-sur-structure/90 hover:bg-voile",
                 )}
               >
                 <Icon name={item.icon} size={20} strokeWidth={1.9} />
@@ -87,7 +87,7 @@ export function Sidebar({
         </nav>
         <div className="mt-auto flex flex-col gap-3">
           <ThemeSwitcher surface="sombre" orientation="vertical" />
-          <div className="flex items-center gap-3 rounded-[20px] bg-white/10 p-3.5">
+          <div className="flex items-center gap-3 rounded-[20px] bg-voile p-3.5">
             <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-accent-pale font-bold text-structure">
               {initiales(session.nomComplet)}
             </span>
@@ -100,7 +100,7 @@ export function Sidebar({
                 type="button"
                 onClick={onLogout}
                 aria-label="Se déconnecter"
-                className="flex size-10 items-center justify-center rounded-xl text-structure-texte-2 hover:bg-white/10 hover:text-sur-structure"
+                className="flex size-10 items-center justify-center rounded-xl text-structure-texte-2 hover:bg-voile hover:text-sur-structure"
               >
                 <Icon name="logout" size={18} />
               </button>
@@ -118,7 +118,7 @@ export function TabBar({ session, pathname, className }: { session: SessionUtili
     <nav
       aria-label="Navigation principale"
       className={cn(
-        "fixed inset-x-3.5 bottom-[max(18px,env(safe-area-inset-bottom))] z-40 grid h-[72px] gap-1 rounded-[28px] bg-encre p-2 shadow-lg lg:hidden",
+        "fixed inset-x-3.5 bottom-[var(--tabbar-marge)] z-40 grid h-[var(--tabbar-hauteur)] gap-1 rounded-[28px] bg-encre p-2 shadow-lg lg:hidden",
         className,
       )}
       style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}

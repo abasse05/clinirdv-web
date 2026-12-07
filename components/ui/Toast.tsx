@@ -33,7 +33,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastContext.Provider value={{ show }}>
       {children}
-      <div className="pointer-events-none fixed inset-x-0 bottom-0 z-50 flex flex-col items-center gap-2 p-4 pb-24 sm:items-end sm:pb-6">
+      <div className="pointer-events-none fixed inset-x-0 bottom-0 z-50 flex flex-col items-center gap-2 p-4 pb-[calc(var(--tabbar-encombrement)+6px)] sm:items-end lg:pb-6">
         {toasts.map((toast) => (
           <ToastView key={toast.id} toast={toast} onDismiss={() => dismiss(toast.id)} />
         ))}
@@ -75,7 +75,7 @@ function ToastView({ toast, onDismiss }: { toast: ToastItem; onDismiss: () => vo
           }}
           className={cn(
             "h-10 rounded-xl px-3 text-sm font-bold",
-            success ? "bg-white/15 text-accent-pale" : "bg-danger text-sur-action",
+            success ? "bg-voile-fort text-accent-pale" : "bg-danger text-sur-action",
           )}
         >
           {toast.action.label}

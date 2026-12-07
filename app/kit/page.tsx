@@ -17,6 +17,7 @@ import { EmptyState, ErrorState, Notice, Skeleton, SkeletonList } from "@/compon
 import { Switch } from "@/components/ui/Switch";
 import { useToast } from "@/components/ui/Toast";
 import { formatInternational, phoneError } from "@/lib/phone";
+import { cn } from "@/lib/cn";
 import { STATUTS_RDV } from "@/lib/types";
 
 const TOKENS: { name: string; label: string }[] = [
@@ -89,6 +90,21 @@ export default function KitPage() {
                 <code className="text-xs text-texte-2">--{t.name}</code>
               </div>
             ))}
+          </div>
+          <div className="flex flex-col gap-3 rounded-carte bg-structure p-4 text-sur-structure">
+            <p className="text-xs font-bold uppercase tracking-wider text-structure-texte-2">Voiles, uniquement sur fond structure</p>
+            <div className="grid gap-3 sm:grid-cols-2">
+              {[
+                { name: "voile", classe: "bg-voile", usage: "Survols, bloc profil, sélecteur de thème" },
+                { name: "voile-fort", classe: "bg-voile-fort", usage: "Pastilles de compteurs, bouton d’un toast" },
+              ].map((v) => (
+                <div key={v.name} className={cn("flex flex-col gap-1 rounded-xl p-3", v.classe)}>
+                  <span className="text-sm font-bold">Texte sur-structure</span>
+                  <span className="text-[13px] text-structure-texte-2">{v.usage}</span>
+                  <code className="text-xs text-accent-pale">--{v.name}</code>
+                </div>
+              ))}
+            </div>
           </div>
         </Section>
 

@@ -63,8 +63,8 @@ export function ThemeSwitcher({ surface = "clair", orientation = "horizontal", c
                 orientation === "vertical" ? "justify-start" : "flex-1 justify-center",
                 dark
                   ? checked
-                    ? "border-accent-pale bg-white/10 text-sur-structure"
-                    : "border-transparent bg-white/10 text-structure-texte-2"
+                    ? "border-accent-pale bg-voile text-sur-structure"
+                    : "border-transparent bg-voile text-structure-texte-2"
                   : checked
                     ? "border-action bg-accent-pale text-encre"
                     : "border-filet bg-fond text-encre",

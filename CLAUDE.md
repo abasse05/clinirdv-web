@@ -41,13 +41,14 @@ S'utilisent comme utilitaires Tailwind (`bg-*`, `text-*`, `border-*`, `ring-*`�
 |---|---|
 | Fonds et textes | `fond`, `surface`, `lin`, `filet`, `encre`, `texte-2`, `texte-3` |
 | Structure (barre latérale, en-têtes) | `structure`, `sur-structure`, `structure-texte-2` |
+| Voiles sur fond structure (pastilles, survols, blocs) | `voile` (10 %), `voile-fort` (16 %) : uniquement posés sur `structure`, contraste AA vérifié pour `sur-structure`, `structure-texte-2` et `accent-pale` |
 | Action (boutons, liens) | `action`, `sur-action`, `action-fonce` |
 | Accent | `accent`, `accent-pale`, `accent-pale-texte` |
 | Danger et succès | `danger`, `danger-pale`, `danger-texte`, `succes-pale` |
 | Statuts RDV | `planifie-bg`/`-fg`, `honore-bg`/`-fg`, `annule-bg`/`-fg`, `absent-bg`/`-fg` |
 
 Autres jetons : rayons `rounded-champ`, `rounded-bouton`, `rounded-carte`, `rounded-panneau` ; polices `font-titre` (Bricolage) et `font-sans` (Figtree) ; animation `animate-pulse-doux`. `--logo-fond`, `--logo-trait` et `--logo-pavillon` sont réservés à `components/brand/Logo.tsx`.
-Écarts tolérés, déjà présents dans le kit : voiles `bg-white/10` et `bg-white/15` sur fond `structure`, pastille `bg-white` du `Switch`, pastilles hex de `ThemeSwitcher`. Ne pas les reproduire, ne pas les corriger sans demande.
+Écarts tolérés, déjà présents dans le kit : pastille `bg-white` du `Switch`, pastilles hex de `ThemeSwitcher`. Ne pas les reproduire, ne pas les corriger sans demande. Pour un voile sur fond `structure`, utiliser `bg-voile` ou `bg-voile-fort`, jamais `bg-white/…`.
 Vérifié par la règle ESLint `clinirdv/pas-de-couleur-en-dur`.
 
 **Réutiliser le kit, ne rien dupliquer.** Avant de créer quoi que ce soit, chercher dans :
@@ -64,7 +65,7 @@ Les pages `/kit` et `/kit/metier` montrent chaque composant en situation. **Si u
 
 **Deux thèmes** : Terracotta (défaut) et Bleu médical, pilotés par `<html data-theme="terracotta|bleu">`. Tout écran doit fonctionner dans les deux, à vérifier avec `ThemeSwitcher`.
 
-**Mobile d'abord** : barre d'onglets en bas sur mobile (`TabBar`), barre latérale à partir de 1024 px (`lg:`). La navigation par rôle vient de `lib/navigation.ts`.
+**Mobile d'abord** : barre d'onglets en bas sur mobile (`TabBar`), barre latérale à partir de 1024 px (`lg:`). La navigation par rôle vient de `lib/navigation.ts`. Tout élément fixé en bas de l'écran sur mobile (toasts, bouton flottant, marge basse du contenu) se place avec les variables `--tabbar-hauteur`, `--tabbar-marge` (zone sûre comprise) et `--tabbar-encombrement` de `app/globals.css`, jamais avec une valeur en dur.
 
 **Accessibilité** : un statut est toujours signalé par couleur + icône + libellé (`StatusBadge`), cibles tactiles d'au moins 44 px, contrastes AA, focus visible (déjà global), respect de `prefers-reduced-motion`. Une icône seule porte un `label`.
 
