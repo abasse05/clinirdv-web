@@ -5,6 +5,7 @@ import { formatInternational } from "@/lib/phone";
 import type { RendezVous } from "@/lib/types";
 import { STATUT_META, StatusBadge } from "@/components/ui/StatusBadge";
 import { Icon } from "@/components/icons/Icon";
+import { ZigzagCoin } from "@/components/brand/Motif";
 
 type Common = {
   rdv: RendezVous;
@@ -60,32 +61,87 @@ export function ArrivalBadge({ arriveLe, className }: { arriveLe: string; classN
 }
 
 /**
- * Carte de rendez-vous pour les listes (agenda jour, journée du médecin, tableau de bord).
- * Les RDV passés (honorés, absents, annulés) sont légèrement estompés.
+ * Carte de rendez-vous pour les listes. Trois dispositions :
+ * - "carte" (défaut) : agenda jour, journée du médecin ; heure, patient, sous-titre (`point`), statut.
+ *   Les RDV passés (honorés, absents, annulés) sont légèrement estompés.
+ * - "colonnes" : ligne de tableau sur ordinateur (C-Bureau-Tableau, « La journée ») :
+ *   heure | patient et motif | médecin | statut, sans estompage.
+ * - "compacte" : ligne courte sur mobile (C-Mobile, « Ensuite ») : heure, patient, « médecin · spécialité », sans statut.
+ * L'arrivée en salle d'attente (`ArrivalBadge`) s'affiche dans les trois dispositions.
  */
-export function AppointmentCard({ rdv, point = "medecin", selected, ...rest }: Common) {
+export function AppointmentCard({
+  rdv,
+  point = "medecin",
+  disposition = "carte",
+  selected,
+  ...rest
+}: Common & { disposition?: "carte" | "colonnes" | "compacte" }) {
   const annule = rdv.statut === "Annule";
   const termine = rdv.statut !== "Planifie";
-  const sousTitre = point === "medecin" ? `${nomMedecin(rdv.medecin)} · ${rdv.motif}` : rdv.motif;
   const arrivee = arriveeAffichee(rdv);
   const statut = `Statut : ${rdv.statut === "Planifie" ? "planifié" : rdv.statut.toLowerCase()}`;
+  const label = `${ariaLabel(rdv)}. ${statut}${arrivee ? `, en salle d’attente depuis ${formatHeure(arrivee)}` : ""}`;
+  const fond = selected ? "bg-accent-pale shadow-[0_0_0_2px_var(--action)]" : "bg-surface shadow-[inset_0_0_0_1px_var(--filet)] hover:bg-lin/50";
+  const nom = <span className={cn("block truncate font-bold", annule && "line-through")}>{nomPatient(rdv.patient)}</span>;
+  const badgeArrivee = arrivee && <ArrivalBadge arriveLe={arrivee} className="mt-1" />;
+
+  if (disposition === "colonnes") {
+    return (
+      <Wrapper
+        {...rest}
+        rdv={rdv}
+        label={label}
+        className={cn(
+          "grid min-h-[54px] grid-cols-[64px_minmax(0,1.3fr)_minmax(0,1fr)_auto] items-center gap-3.5 rounded-carte px-4 py-1.5 text-encre transition-colors",
+          fond,
+          rest.className,
+        )}
+      >
+        <span className="font-titre text-[17px] font-bold">{formatHeure(rdv.debut)}</span>
+        <span className="min-w-0">
+          {nom}
+          <span className="block truncate text-[13px] text-texte-2">{rdv.motif}</span>
+          {badgeArrivee}
+        </span>
+        <span className="truncate text-sm text-texte-3">{nomMedecin(rdv.medecin)}</span>
+        <StatusBadge statut={rdv.statut} />
+      </Wrapper>
+    );
+  }
+
+  if (disposition === "compacte") {
+    return (
+      <Wrapper {...rest} rdv={rdv} label={label} className={cn("flex items-center gap-3.5 rounded-carte px-4 py-3 text-encre transition-colors", fond, rest.className)}>
+        <span className="w-[58px] shrink-0 font-titre text-lg font-bold">{formatHeure(rdv.debut)}</span>
+        <span className="min-w-0 flex-1 text-[15px]">
+          {nom}
+          <span className="block truncate text-[13px] text-texte-2">
+            {nomMedecin(rdv.medecin)} · {rdv.medecin.specialite}
+          </span>
+          {badgeArrivee}
+        </span>
+      </Wrapper>
+    );
+  }
+
+  const sousTitre = point === "medecin" ? `${nomMedecin(rdv.medecin)} · ${rdv.motif}` : rdv.motif;
   return (
     <Wrapper
       {...rest}
       rdv={rdv}
-      label={`${ariaLabel(rdv)}. ${statut}${arrivee ? `, en salle d’attente depuis ${formatHeure(arrivee)}` : ""}`}
+      label={label}
       className={cn(
         "flex min-h-[62px] items-center gap-3 rounded-carte px-3.5 py-2.5 text-encre transition-colors",
-        selected ? "bg-accent-pale shadow-[0_0_0_2px_var(--action)]" : "bg-surface shadow-[inset_0_0_0_1px_var(--filet)] hover:bg-lin/50",
+        fond,
         termine && !selected && "bg-fond opacity-85",
         rest.className,
       )}
     >
       <span className="w-[52px] shrink-0 font-titre text-base font-bold">{formatHeure(rdv.debut)}</span>
       <span className="min-w-0 flex-1">
-        <span className={cn("block truncate font-bold", annule && "line-through")}>{nomPatient(rdv.patient)}</span>
+        {nom}
         <span className="block truncate text-[13px] text-texte-2">{sousTitre}</span>
-        {arrivee && <ArrivalBadge arriveLe={arrivee} className="mt-1" />}
+        {badgeArrivee}
       </span>
       <StatusBadge statut={rdv.statut} />
     </Wrapper>
@@ -123,45 +179,98 @@ export function AppointmentCell({ rdv, selected, ...rest }: Common) {
   );
 }
 
-/**
- * Carte mise en avant « Prochain patient » (médecin) ou « Prochain arrivant » (secrétariat).
- * - `detail="patient"` (défaut) : sexe, âge et motif ; `detail="medecin"` : médecin et spécialité.
- * - `telephone` : ligne supplémentaire avec le téléphone du patient (précédé du motif en mode « medecin »).
- */
-export function NextPatientCard({
-  rdv,
-  maintenant = new Date(),
-  titre = "Prochain patient",
-  detail = "patient",
-  telephone = false,
-  actions,
-  className,
-}: {
+type NextPatientCommun = {
   rdv: RendezVous;
   maintenant?: Date;
+  /** « Prochain patient » (défaut) ou « Prochain arrivant ». */
   titre?: string;
+  /** "patient" (défaut) : sexe, âge et motif ; "medecin" : médecin et spécialité. */
   detail?: "patient" | "medecin";
-  telephone?: boolean;
-  actions?: React.ReactNode;
   className?: string;
-}) {
+};
+
+type NextPatientCardProps =
+  | (NextPatientCommun & {
+      /** "empilee" (défaut, M-Bureau) ; "colonnes" (C-Bureau-Tableau : heure à gauche, filet pointillé, détails et actions à droite). */
+      disposition?: "empilee" | "colonnes";
+      /** Ligne supplémentaire avec le téléphone du patient (précédé du motif en mode « medecin »). */
+      telephone?: boolean;
+      actions?: React.ReactNode;
+    })
+  | (NextPatientCommun & {
+      /** "compacte" (C-Mobile) : heure et délai à gauche, filet pointillé, titre, nom et détail à droite ; sans action. */
+      disposition: "compacte";
+      telephone?: never;
+      actions?: never;
+    });
+
+/**
+ * Carte mise en avant « Prochain patient » (médecin) ou « Prochain arrivant » (secrétariat).
+ * Trois dispositions (`disposition`) : "empilee" (défaut), "colonnes" (ordinateur), "compacte" (mobile).
+ * Le badge de statut n'apparaît qu'en "empilee" ; le décor `ZigzagCoin` qu'en "colonnes".
+ */
+export function NextPatientCard(props: NextPatientCardProps) {
+  const { rdv, maintenant = new Date(), titre = "Prochain patient", detail = "patient", className } = props;
+  const relatif = formatRelatif(rdv.debut, maintenant);
   const ligneDetail =
     detail === "medecin"
       ? `${nomMedecin(rdv.medecin)} · ${rdv.medecin.specialite}`
       : `${rdv.patient.sexe === "Femme" ? "Femme" : "Homme"} · ${formatAge(rdv.patient.dateNaissance, maintenant)} · ${rdv.motif}`;
+
+  if (props.disposition === "compacte") {
+    return (
+      <section aria-label={titre} className={cn("flex items-center gap-4 rounded-panneau bg-accent-pale px-5 py-[18px] text-encre", className)}>
+        <div className="shrink-0 text-center">
+          <p className="font-titre text-[32px] font-extrabold leading-none">{formatHeure(rdv.debut)}</p>
+          <p className="mt-1 text-xs font-bold text-accent-pale-texte">{relatif}</p>
+        </div>
+        <div className="min-w-0 flex-1 border-l-[1.5px] border-dashed border-accent/60 pl-4">
+          <p className="text-xs font-bold uppercase tracking-[0.06em] text-accent-pale-texte">{titre}</p>
+          <p className="mt-0.5 truncate text-lg font-bold">{nomPatient(rdv.patient)}</p>
+          <p className="text-sm text-texte-3">{ligneDetail}</p>
+        </div>
+      </section>
+    );
+  }
+
   const ligneTelephone = [detail === "medecin" ? rdv.motif : null, formatInternational(rdv.patient.telephone)].filter(Boolean).join(" · ");
+  const actions = props.actions;
+
+  if (props.disposition === "colonnes") {
+    return (
+      <section
+        aria-label={titre}
+        className={cn("relative flex items-center gap-7 overflow-hidden rounded-panneau bg-accent-pale px-[30px] py-[26px] text-encre", className)}
+      >
+        <div className="relative z-10">
+          <p className="text-[13px] font-bold uppercase tracking-[0.06em] text-accent-pale-texte">
+            {titre} · {relatif}
+          </p>
+          <p className="mt-1.5 font-titre text-[64px] font-extrabold leading-none">{formatHeure(rdv.debut)}</p>
+        </div>
+        <div className="relative z-10 min-w-0 border-l-2 border-dashed border-accent/60 pl-7">
+          <p className="font-titre text-[26px] font-bold">{nomPatient(rdv.patient)}</p>
+          <p className="mt-0.5 text-[15px] text-texte-3">{ligneDetail}</p>
+          {props.telephone && <p className="text-[15px] text-texte-3">{ligneTelephone}</p>}
+          {actions && <div className="mt-3 flex flex-wrap gap-2">{actions}</div>}
+        </div>
+        <ZigzagCoin />
+      </section>
+    );
+  }
+
   return (
-    <section aria-label={titre} className={cn("rounded-[26px] bg-accent-pale p-5 text-encre sm:p-7", className)}>
+    <section aria-label={titre} className={cn("rounded-panneau bg-accent-pale p-5 text-encre sm:p-7", className)}>
       <div className="flex items-center justify-between gap-3">
         <span className="text-xs font-bold uppercase tracking-wider text-accent-pale-texte">
-          {titre} · {formatRelatif(rdv.debut, maintenant)}
+          {titre} · {relatif}
         </span>
         <StatusBadge statut={rdv.statut} size="md" />
       </div>
       <p className="mt-2 font-titre text-4xl font-extrabold leading-none sm:text-6xl">{formatHeure(rdv.debut)}</p>
       <p className="mt-1.5 font-titre text-2xl font-bold sm:text-3xl">{nomPatient(rdv.patient)}</p>
       <p className="text-[15px] text-texte-3">{ligneDetail}</p>
-      {telephone && <p className="text-[15px] text-texte-3">{ligneTelephone}</p>}
+      {props.telephone && <p className="text-[15px] text-texte-3">{ligneTelephone}</p>}
       {actions && <div className="mt-4 flex flex-wrap gap-2">{actions}</div>}
     </section>
   );

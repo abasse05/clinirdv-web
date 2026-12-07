@@ -22,6 +22,49 @@ export function BandeTissee({ height = 14 }: { height?: number }) {
   );
 }
 
+/**
+ * Frise de triangles alternés (accent, action) sur fond transparent, en pied d'un en-tête
+ * sur fond structure (DashboardHero, maquettes C-Mobile et M-Mobile).
+ */
+export function FriseTriangles({ height = 10 }: { height?: number }) {
+  const id = useId();
+  return (
+    <svg width="100%" height={height} aria-hidden="true" className="block">
+      <defs>
+        <pattern id={id} width="40" height="10" patternUnits="userSpaceOnUse">
+          <path d="M0 10L10 0L20 10Z" fill="var(--accent)" fillOpacity="0.55" />
+          <path d="M20 10L30 0L40 10Z" fill="var(--action)" fillOpacity="0.55" />
+        </pattern>
+      </defs>
+      <rect width="100%" height={height} fill={`url(#${id})`} />
+    </svg>
+  );
+}
+
+/**
+ * Décor d'angle : trois zigzags au trait, en bas à droite de la carte mise en avant
+ * (NextPatientCard disposition="colonnes", maquette C-Bureau-Tableau).
+ * Exception à la règle du motif (CLAUDE.md) : 35 % d'opacité, toujours sous le contenu.
+ * Le parent porte `relative overflow-hidden` ; le contenu de la carte, `relative z-10`.
+ */
+export function ZigzagCoin() {
+  return (
+    <svg
+      width="120"
+      height="120"
+      aria-hidden="true"
+      className="pointer-events-none absolute -bottom-6 -right-6 opacity-35"
+    >
+      <path
+        d="M0 60L30 30L60 60L90 30L120 60M0 90L30 60L60 90L90 60L120 90M0 120L30 90L60 120L90 90L120 120"
+        fill="none"
+        stroke="var(--accent)"
+        strokeWidth="3"
+      />
+    </svg>
+  );
+}
+
 /** Zigzag fin pour séparer deux zones (pause déjeuner, sections). */
 export function Zigzag({ width = 60 }: { width?: number }) {
   const points = Array.from({ length: Math.floor(width / 5) + 1 }, (_, i) => `${i * 5} ${i % 2 ? 0 : 8}`);

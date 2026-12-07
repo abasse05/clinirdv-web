@@ -27,3 +27,4 @@ yarn-error.log*
 
 # Export du prototype Claude Design (référence locale)
 /docs/maquettes/prototype/
+/docs/maquettes/captures/

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { cn } from "@/lib/cn";
 import { Icon, type IconName } from "@/components/icons/Icon";
-import { buttonClasses } from "@/components/ui/Button";
+import { buttonTon } from "@/components/ui/Button";
 
 /**
  * Bouton flottant d'action principale (« Nouveau RDV »), sur mobile et tablette uniquement :
@@ -29,11 +29,13 @@ export function FloatingActionLink({
     <Link
       href={href}
       aria-label={labelAccessible}
-      className={buttonClasses({
-        variant: "principal",
-        size: "lg",
-        className: cn("fixed bottom-[calc(var(--tabbar-encombrement)+16px)] right-4 z-30 shadow-lg lg:hidden", className),
-      })}
+      className={cn(
+        "inline-flex items-center justify-center font-bold transition-colors",
+        buttonTon("principal"),
+        // Maquette C-Mobile : 58 px de haut, rayon 22 (jeton carte, 20), ombre teintée par le jeton action-fonce.
+        "fixed bottom-[calc(var(--tabbar-encombrement)+16px)] right-[18px] z-30 h-[58px] gap-2.5 rounded-carte pl-[18px] pr-6 text-base shadow-lg shadow-action-fonce/30 lg:hidden",
+        className,
+      )}
     >
       <Icon name={icon} size={22} strokeWidth={2.4} />
       {label}
@@ -41,5 +43,5 @@ export function FloatingActionLink({
   );
 }
 
-/** Marge basse d'un écran qui affiche un `FloatingActionLink` : hauteur du bouton (56 px) et son écart. */
-export const ESPACE_ACTION_FLOTTANTE = "pb-[72px] lg:pb-0";
+/** Marge basse d'un écran qui affiche un `FloatingActionLink` : hauteur du bouton (58 px) et son écart (16 px). */
+export const ESPACE_ACTION_FLOTTANTE = "pb-[74px] lg:pb-0";

@@ -47,16 +47,16 @@ S'utilisent comme utilitaires Tailwind (`bg-*`, `text-*`, `border-*`, `ring-*`�
 | Danger et succès | `danger`, `danger-pale`, `danger-texte`, `succes-pale` |
 | Statuts RDV | `planifie-bg`/`-fg`, `honore-bg`/`-fg`, `annule-bg`/`-fg`, `absent-bg`/`-fg` |
 
-Autres jetons : rayons `rounded-champ`, `rounded-bouton`, `rounded-carte`, `rounded-panneau` ; polices `font-titre` (Bricolage) et `font-sans` (Figtree) ; animation `animate-pulse-doux`. `--logo-fond`, `--logo-trait` et `--logo-pavillon` sont réservés à `components/brand/Logo.tsx`.
+Autres jetons : rayons `rounded-champ` (16), `rounded-bouton` (16), `rounded-carte` (20), `rounded-panneau` (28), `rounded-entete` (32, bas des en-têtes mobiles sur fond structure : `rounded-b-entete` dans `DashboardHero` et l'écran de connexion) — pour un rayon de maquette, prendre le jeton le plus proche si l'écart est de 2 px au plus ; au-delà, s'il revient sur plusieurs planches, proposer un nouveau jeton plutôt qu'une valeur arbitraire ; polices `font-titre` (Bricolage) et `font-sans` (Figtree) ; animation `animate-pulse-doux`. `--logo-fond`, `--logo-trait` et `--logo-pavillon` sont réservés à `components/brand/Logo.tsx`.
 Écarts tolérés, déjà présents dans le kit : pastille `bg-white` du `Switch`, pastilles hex de `ThemeSwitcher`. Ne pas les reproduire, ne pas les corriger sans demande. Pour un voile sur fond `structure`, utiliser `bg-voile` ou `bg-voile-fort`, jamais `bg-white/…`.
 Vérifié par la règle ESLint `clinirdv/pas-de-couleur-en-dur`.
 
 **Réutiliser le kit, ne rien dupliquer.** Avant de créer quoi que ce soit, chercher dans :
-- `components/ui` : `Button` (variantes `principal`, `structure`, `secondaire`, `danger`, `danger-contour`, `fantome`), `Field`, `Input`/`PasswordInput`/`SearchInput`/`Textarea`/`Select`, `PhoneInput`, `Switch`, `RadioCards`, `Segmented`/`Chip`, `Stepper`, `Dialog`, `Avatar`, `StatusBadge`, `Spinner`, `EmptyState`/`ErrorState`/`Skeleton`/`SkeletonList`, `Notice` (tons `info`, `erreur`, `hors-ligne`), `useToast`
-- `components/rdv` : `AppointmentCard` (avec `ArrivalBadge` si `arriveLe`), `AppointmentCell`, `NextPatientCard` (`titre`, `detail`, `telephone`), `FreeSlot`, `NowLine`, `DayStrip`, `SlotPicker`, `SlotConflict`, `AppointmentActions`, `CancelDialog` ; `DaySummary` : `DayCounters`, `CancelledRow`, `DoctorPresenceRow`, `compterParStatut`
+- `components/ui` : `Button` (variantes `principal`, `structure`, `secondaire`, `contour`, `danger`, `danger-contour`, `fantome` ; tailles `sm` 44 px, `md` 48 px, `lg` 56 px ; `buttonTon` pour les couleurs seules), `Field`, `Input`/`PasswordInput`/`SearchInput`/`Textarea`/`Select`, `PhoneInput`, `Switch`, `RadioCards`, `Segmented`/`Chip`, `Stepper`, `Dialog`, `Avatar` (`variante="profil"` pour l'utilisateur connecté), `StatusBadge`, `Spinner`, `EmptyState`/`ErrorState`/`Skeleton`/`SkeletonList`, `Notice` (tons `info`, `erreur`, `hors-ligne`), `useToast`
+- `components/rdv` : `AppointmentCard` (`disposition` `carte` / `colonnes` / `compacte` ; `ArrivalBadge` si `arriveLe`), `AppointmentCell`, `NextPatientCard` (`disposition` `empilee` / `colonnes` / `compacte`, `titre`, `detail`, `telephone`), `FreeSlot`, `NowLine`, `DayStrip`, `SlotPicker`, `SlotConflict`, `AppointmentActions`, `CancelDialog` ; `DaySummary` : `DayCounters`, `CancelledRow`, `DoctorPresenceRow`, `compterParStatut`
 - `components/layout` : `AppShell`, `Sidebar`, `TabBar`, `DashboardHero` (en-tête mobile d'un tableau de bord), `FloatingActionLink` (bouton flottant sous 1024 px, avec `ESPACE_ACTION_FLOTTANTE`)
 - `components/audit` : `AuditRow`, `AuditDiff`, `AuditTypeIcon`
-- `components/brand` : `Logo`, `LogoMark`, `BandeTissee`, `Zigzag`, `TrianglesVides`
+- `components/brand` : `Logo`, `LogoMark`, `BandeTissee`, `FriseTriangles`, `Zigzag`, `ZigzagCoin`, `TrianglesVides`
 - `components/theme` : `ThemeProvider`/`useTheme`, `ThemeSwitcher`
 - `components/horloge` : `HorlogeProvider`, `useMaintenant`, `useAujourdhui` ; `components/query` : `QueryProvider` (infrastructure, sans rendu visible)
 - `components/icons/Icon.tsx` : `<Icon name="…" />` (liste dans `ICON_NAMES`)
@@ -67,9 +67,9 @@ Les pages `/kit` et `/kit/metier` montrent chaque composant en situation. **Si u
 
 **Mobile d'abord** : barre d'onglets en bas sur mobile (`TabBar`), barre latérale à partir de 1024 px (`lg:`). La navigation par rôle vient de `lib/navigation.ts`. Tout élément fixé en bas de l'écran sur mobile (toasts, bouton flottant, marge basse du contenu) se place avec les variables `--tabbar-hauteur`, `--tabbar-marge` (zone sûre comprise) et `--tabbar-encombrement` de `app/globals.css`, jamais avec une valeur en dur.
 
-**Accessibilité** : un statut est toujours signalé par couleur + icône + libellé (`StatusBadge`), cibles tactiles d'au moins 44 px, contrastes AA, focus visible (déjà global), respect de `prefers-reduced-motion`. Une icône seule porte un `label`.
+**Accessibilité** : un statut est toujours signalé par couleur + icône + libellé (`StatusBadge`), cibles tactiles d'au moins 44 px (`Button size="sm"` est le minimum, même si une maquette dessine 40 px), contrastes AA, focus visible (déjà global), respect de `prefers-reduced-motion`. Une icône seule porte un `label`.
 
-**Motif tissé** (`BandeTissee`, `Zigzag`, `TrianglesVides`) : uniquement en en-têtes, séparateurs et états vides. Jamais en fond plein ni derrière du texte.
+**Motif tissé** (`BandeTissee`, `FriseTriangles`, `Zigzag`, `TrianglesVides`) : uniquement en en-têtes, séparateurs et états vides. Jamais en fond plein ni derrière du texte. **Exception** : `ZigzagCoin`, décor d'angle au trait à 35 % d'opacité, réservé à la carte mise en avant (`NextPatientCard disposition="colonnes"`, maquette C-Bureau-Tableau), toujours sous le contenu.
 
 ## Conventions de code
 

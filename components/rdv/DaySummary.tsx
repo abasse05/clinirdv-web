@@ -14,21 +14,34 @@ import { STATUT_META } from "@/components/ui/StatusBadge";
 /** Présentation d'une ligne : carte isolée (mobile) ou ligne séparée par un filet dans un panneau (ordinateur). */
 type Presentation = "carte" | "ligne";
 
-const PRESENTATION: Record<Presentation, string> = {
-  carte: "rounded-carte bg-surface px-4 py-3 shadow-[inset_0_0_0_1px_var(--filet)]",
-  ligne: "border-t border-lin py-2.5",
+const PRESENTATION: Record<Presentation, { ligne: string; pastille: string; icone: { size: number; strokeWidth: number }; nom: string }> = {
+  // C-Mobile : carte, contenu centré, pastille de 36 px.
+  carte: {
+    ligne: "items-center gap-3.5 rounded-carte bg-surface px-4 py-3 shadow-[inset_0_0_0_1px_var(--filet)]",
+    pastille: "size-9",
+    icone: { size: 16, strokeWidth: 2.6 },
+    nom: "text-[15px]",
+  },
+  // C-Bureau-Tableau : ligne sous filet, contenu aligné en haut, pastille de 34 px.
+  ligne: {
+    ligne: "items-start gap-3 border-t border-lin py-2.5",
+    pastille: "size-[34px]",
+    icone: { size: 14, strokeWidth: 2.8 },
+    nom: "",
+  },
 };
 
 /** Annulation du jour : « Dosso Karim · 10h30 », puis le commentaire ou le motif. */
 export function CancelledRow({ rdv, presentation = "carte", className }: { rdv: RendezVous; presentation?: Presentation; className?: string }) {
+  const style = PRESENTATION[presentation];
   const note = rdv.commentaireAnnulation || (rdv.motifAnnulation ? MOTIF_ANNULATION_LIBELLES[rdv.motifAnnulation] : null);
   return (
-    <div className={cn("flex items-center gap-3 text-encre", PRESENTATION[presentation], className)}>
-      <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-danger-pale text-danger">
-        <Icon name="close" size={16} strokeWidth={2.6} />
+    <div className={cn("flex text-encre", style.ligne, className)}>
+      <span className={cn("flex shrink-0 items-center justify-center rounded-full bg-danger-pale text-danger", style.pastille)}>
+        <Icon name="close" {...style.icone} />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block truncate font-bold">
+        <span className={cn("block truncate font-bold", style.nom)}>
           <span className="sr-only">Annulé : </span>
           {nomPatient(rdv.patient)} · {formatHeure(rdv.debut)}
         </span>
@@ -66,7 +79,8 @@ function libelleCompteur(statut: StatutRdv, n: number): string {
 }
 
 /**
- * Pastilles « 11 à venir · 3 honorés · 3 annulés · 2 absents » (icône + libellé, jamais la couleur seule).
+ * Pastilles « 11 à venir · 3 honorés · 3 annulés · 2 absents », sans icône (maquettes C-Mobile, C-Bureau-Tableau) :
+ * le libellé porte le sens, la couleur ne fait que le doubler.
  * - `surface="structure"` : posées sur un en-tête `bg-structure` (voile), annulés mis en évidence ;
  * - `surface="clair"` : couleurs des statuts, sur fond clair.
  */
@@ -82,19 +96,17 @@ export function DayCounters({
   return (
     <ul aria-label="Rendez-vous du jour par statut" className={cn("flex flex-wrap gap-1.5", className)}>
       {STATUTS_RDV.map((statut) => {
-        const meta = STATUT_META[statut];
         const tons =
           surface === "clair"
-            ? meta.classes
+            ? STATUT_META[statut].classes
             : statut === "Annule"
               ? "bg-annule-bg text-annule-fg"
               : "bg-voile-fort text-sur-structure";
         return (
           <li
             key={statut}
-            className={cn("inline-flex h-[30px] items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold", tons, statut === "Annule" && "font-bold")}
+            className={cn("inline-flex h-[30px] items-center rounded-full px-3 text-[13px] font-semibold", tons, statut === "Annule" && "font-bold")}
           >
-            <Icon name={meta.icon} size={12} strokeWidth={2.8} />
             {libelleCompteur(statut, compteurs[statut])}
           </li>
         );

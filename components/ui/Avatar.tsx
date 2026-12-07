@@ -18,20 +18,27 @@ function tonPour(nom: string) {
 type AvatarProps = {
   nom: string;
   size?: "sm" | "md" | "lg";
+  /**
+   * "personne" (défaut) : pastille carrée arrondie, ton stable calculé d'après le nom (patients, médecins).
+   * "profil" : rond de 40 px, accent pâle sur structure, pour l'utilisateur connecté (en-têtes) ; ignore `size`.
+   */
+  variante?: "personne" | "profil";
   className?: string;
 };
 
 /** Initiales dans une pastille arrondie (pas de photo de patient dans l'application). */
-export function Avatar({ nom, size = "md", className }: AvatarProps) {
+export function Avatar({ nom, size = "md", variante = "personne", className }: AvatarProps) {
+  const profil = variante === "profil";
   return (
     <span
       aria-hidden="true"
       className={cn(
         "flex shrink-0 items-center justify-center font-bold",
-        size === "sm" && "size-9 rounded-xl text-xs",
-        size === "md" && "size-11 rounded-2xl text-sm",
-        size === "lg" && "size-14 rounded-[18px] font-titre text-xl font-extrabold",
-        tonPour(nom),
+        profil && "size-10 rounded-full bg-accent-pale text-sm text-structure",
+        !profil && size === "sm" && "size-9 rounded-xl text-xs",
+        !profil && size === "md" && "size-11 rounded-2xl text-sm",
+        !profil && size === "lg" && "size-14 rounded-[18px] font-titre text-xl font-extrabold",
+        !profil && tonPour(nom),
         className,
       )}
     >

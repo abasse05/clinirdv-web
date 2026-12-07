@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { Logo, LogoMark } from "@/components/brand/Logo";
-import { BandeTissee, TrianglesVides, Zigzag } from "@/components/brand/Motif";
+import { BandeTissee, FriseTriangles, TrianglesVides, Zigzag, ZigzagCoin } from "@/components/brand/Motif";
+import { Avatar } from "@/components/ui/Avatar";
 import { Icon, ICON_NAMES } from "@/components/icons/Icon";
 import { ThemeSwitcher } from "@/components/theme/ThemeSwitcher";
 import { useTheme } from "@/components/theme/ThemeProvider";
@@ -106,6 +107,26 @@ export default function KitPage() {
               ))}
             </div>
           </div>
+          <div className="flex flex-col gap-3">
+            <p className="text-xs font-bold uppercase tracking-wider text-texte-2">Rayons</p>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+              {[
+                { classe: "rounded-champ", taille: "16 px", usage: "Champs de saisie" },
+                { classe: "rounded-bouton", taille: "16 px", usage: "Boutons" },
+                { classe: "rounded-carte", taille: "20 px", usage: "Cartes, lignes de liste" },
+                { classe: "rounded-panneau", taille: "28 px", usage: "Panneaux, cartes mises en avant" },
+                { classe: "rounded-b-entete", taille: "32 px", usage: "Bas des en-têtes mobiles" },
+              ].map((r) => (
+                <div key={r.classe}>
+                  <div className={cn("h-16 bg-structure", r.classe)} />
+                  <p className="mt-1.5 text-[13px] font-bold">
+                    {r.taille} · {r.usage}
+                  </p>
+                  <code className="text-xs text-texte-2">{r.classe}</code>
+                </div>
+              ))}
+            </div>
+          </div>
         </Section>
 
         <Section id="typo" title="Typographie et marque">
@@ -136,9 +157,29 @@ export default function KitPage() {
               <Zigzag /> Pause · 12h00 – 14h00 <Zigzag />
             </div>
           </div>
+          <div className="grid gap-4 md:grid-cols-2">
+            <div className="relative overflow-hidden rounded-b-entete bg-structure px-5 pb-6 pt-4 text-sm text-sur-structure">
+              FriseTriangles : pied d’un en-tête sur fond structure (DashboardHero).
+              <div className="absolute inset-x-0 bottom-0">
+                <FriseTriangles />
+              </div>
+            </div>
+            <div className="relative min-h-28 overflow-hidden rounded-panneau bg-accent-pale p-5 text-sm text-accent-pale-texte">
+              <p className="relative z-10 max-w-60">ZigzagCoin : décor d’angle de la carte mise en avant, à 35 % d’opacité, sous le contenu.</p>
+              <ZigzagCoin />
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-3">
+            <Avatar nom="Kouassi Aya" size="sm" />
+            <Avatar nom="Kouassi Aya" />
+            <Avatar nom="Kouassi Aya" size="lg" />
+            <span className="flex items-center gap-3 rounded-2xl bg-structure p-3 text-sm text-sur-structure">
+              <Avatar nom="Yapi Adjoua" variante="profil" /> Avatar « profil » (utilisateur connecté)
+            </span>
+          </div>
         </Section>
 
-        <Section id="boutons" title="Boutons" description="Hauteur 48 px (md) ou 56 px (lg). L'état de chargement bloque le bouton.">
+        <Section id="boutons" title="Boutons" description="Hauteur 44 px (sm, minimum tactile), 48 px (md) ou 56 px (lg). L'état de chargement bloque le bouton.">
           <div className="flex flex-wrap gap-3">
             <Button icon={<Icon name="plus" strokeWidth={2.4} />}>Nouveau RDV</Button>
             <Button variant="structure" icon={<Icon name="check" strokeWidth={2.6} />}>
@@ -161,6 +202,15 @@ export default function KitPage() {
               }}
             >
               Se connecter
+            </Button>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 rounded-panneau bg-accent-pale p-5">
+            <span className="mr-2 text-sm font-semibold text-accent-pale-texte">Taille sm, sur carte « Prochain arrivant » :</span>
+            <Button variant="structure" size="sm">
+              Patient arrivé
+            </Button>
+            <Button variant="contour" size="sm">
+              Appeler
             </Button>
           </div>
         </Section>

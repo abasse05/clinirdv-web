@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import { formatDateTitre } from "@/lib/format";
-import { BandeTissee } from "@/components/brand/Motif";
+import { FriseTriangles } from "@/components/brand/Motif";
 import { Avatar } from "@/components/ui/Avatar";
 
 /**
@@ -9,7 +9,7 @@ import { Avatar } from "@/components/ui/Avatar";
  * date du jour, initiales de l'utilisateur, « Bonjour Adjoua, 19 rendez-vous aujourd’hui »,
  * puis un contenu libre (pastilles `DayCounters surface="structure"`).
  * Sur un écran, le masquer à partir de 1024 px (`className="lg:hidden"`) : l'ordinateur a son propre en-tête.
- * Coins bas `rounded-b-panneau`, comme l'écran de connexion ; bande tissée en pied (en-tête uniquement).
+ * Coins bas `rounded-b-entete` (32 px), comme l'écran de connexion ; frise de triangles en pied (en-tête uniquement).
  */
 export function DashboardHero({
   jour,
@@ -34,11 +34,11 @@ export function DashboardHero({
   className?: string;
 }) {
   return (
-    <header className={cn("relative overflow-hidden rounded-b-panneau bg-structure text-sur-structure", className)}>
-      <div className="px-[22px] pb-7 pt-7">
+    <header className={cn("relative overflow-hidden rounded-b-entete bg-structure text-sur-structure", className)}>
+      <div className="px-[22px] pb-[22px] pt-7">
         <div className="flex items-center justify-between gap-3">
           <p className="text-sm font-semibold text-accent-pale">{formatDateTitre(jour)}</p>
-          <Avatar nom={utilisateur} size="sm" className="rounded-full" />
+          <Avatar nom={utilisateur} variante="profil" />
         </div>
         <h1 className="mt-3.5 font-titre text-[30px] font-bold leading-[1.1]">
           {salutation}
@@ -48,7 +48,7 @@ export function DashboardHero({
         {children && <div className="mt-4">{children}</div>}
       </div>
       <div className="absolute inset-x-0 bottom-0">
-        <BandeTissee height={10} />
+        <FriseTriangles />
       </div>
     </header>
   );

@@ -10,7 +10,6 @@ import { AppointmentCard, AppointmentCell, ArrivalBadge, FreeSlot, NextPatientCa
 import { CancelledRow, DayCounters, DoctorPresenceRow, compterParStatut } from "@/components/rdv/DaySummary";
 import { DayStrip } from "@/components/rdv/DayStrip";
 import { Button, buttonClasses } from "@/components/ui/Button";
-import { Icon } from "@/components/icons/Icon";
 import { SlotConflict, SlotPicker } from "@/components/rdv/SlotPicker";
 import { AuditDiff, AuditRow } from "@/components/audit/AuditDiff";
 import { Zigzag } from "@/components/brand/Motif";
@@ -191,7 +190,7 @@ export default function KitMetierPage() {
         </Section>
 
         {prochain && (
-          <Section id="prochain" title="Prochain patient (médecin)">
+          <Section id="prochain" title="Prochain patient (médecin)" description="NextPatientCard, disposition « empilee » (par défaut, maquette M-Bureau).">
             <NextPatientCard
               rdv={prochain}
               maintenant={MAINTENANT_DEMO}
@@ -228,7 +227,7 @@ export default function KitMetierPage() {
               <p className="p-4 text-xs text-texte-2">DashboardHero + DayCounters (surface structure) · mobile</p>
             </div>
             <div className="flex flex-col gap-4">
-              <section aria-label="Chiffres du jour" className="flex flex-col gap-3.5 rounded-panneau bg-structure p-6 text-sur-structure">
+              <section aria-label="Chiffres du jour" className="flex flex-col justify-between gap-3.5 rounded-panneau bg-structure px-7 py-[26px] text-sur-structure">
                 <p>
                   <span className="font-titre text-[64px] font-extrabold leading-none">{rdvs.length}</span>
                   <span className="ml-2 font-semibold">rendez-vous aujourd’hui</span>
@@ -246,35 +245,54 @@ export default function KitMetierPage() {
             </div>
           </div>
 
-          <div className="grid gap-6 lg:grid-cols-[1.3fr_1fr] [&>*]:min-w-0">
-            {arrivant ? (
+          {arrivant ? (
+            <div className="flex flex-col gap-4">
+              <p className="text-xs font-bold uppercase tracking-wider text-texte-2">NextPatientCard · disposition « colonnes » (ordinateur)</p>
               <NextPatientCard
                 rdv={arrivant}
                 maintenant={MAINTENANT_DEMO}
                 titre="Prochain arrivant"
                 detail="medecin"
+                disposition="colonnes"
                 telephone
                 actions={
                   <>
-                    <Button variant="structure" icon={<Icon name="check" strokeWidth={2.4} />} onClick={() => noterArrivee(arrivant)}>
+                    <Button variant="structure" size="sm" onClick={() => noterArrivee(arrivant)}>
                       Patient arrivé
                     </Button>
-                    <a href={`tel:${arrivant.patient.telephone}`} className={buttonClasses({ variant: "secondaire" })}>
-                      <Icon name="phone" />
+                    <a href={`tel:${arrivant.patient.telephone}`} className={buttonClasses({ variant: "contour", size: "sm" })}>
                       Appeler
                     </a>
                   </>
                 }
               />
-            ) : (
-              <p className="text-sm text-texte-2">Plus aucun patient attendu aujourd’hui.</p>
-            )}
-            <div className="flex flex-col gap-2">
-              <h3 className="font-titre text-xl font-bold">Ensuite</h3>
+              <p className="text-xs font-bold uppercase tracking-wider text-texte-2">NextPatientCard · disposition « compacte » (mobile, sans action)</p>
+              <NextPatientCard
+                rdv={arrivant}
+                maintenant={MAINTENANT_DEMO}
+                titre="Prochain arrivant"
+                detail="medecin"
+                disposition="compacte"
+                className="max-w-[390px]"
+              />
+            </div>
+          ) : (
+            <p className="text-sm text-texte-2">Plus aucun patient attendu aujourd’hui.</p>
+          )}
+
+          <div className="grid gap-6 lg:grid-cols-[1fr_1.4fr] [&>*]:min-w-0">
+            <div className="flex flex-col gap-3.5">
+              <h3 className="font-titre text-xl font-bold">Ensuite · AppointmentCard « compacte » (mobile)</h3>
               {ensuite.map((r) => (
-                <AppointmentCard key={r.id} rdv={r} onSelect={(x) => setSelection(x.id)} />
+                <AppointmentCard key={r.id} rdv={r} disposition="compacte" onSelect={(x) => setSelection(x.id)} />
               ))}
               <p className="text-xs text-texte-2">Après « Patient arrivé », la carte passe au patient suivant et la ligne affiche l’arrivée.</p>
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <h3 className="mb-1.5 font-titre text-xl font-bold">La journée · AppointmentCard « colonnes » (ordinateur)</h3>
+              {rdvs.slice(0, 6).map((r) => (
+                <AppointmentCard key={r.id} rdv={r} disposition="colonnes" onSelect={(x) => setSelection(x.id)} />
+              ))}
             </div>
           </div>
 
@@ -290,7 +308,7 @@ export default function KitMetierPage() {
               </ul>
             </div>
             <div className="flex flex-col gap-4">
-              <section aria-labelledby="kit-annulations" className="rounded-[26px] bg-surface p-[22px] shadow-[inset_0_0_0_1px_var(--filet)]">
+              <section aria-labelledby="kit-annulations" className="rounded-panneau bg-surface p-[22px] shadow-[inset_0_0_0_1px_var(--filet)]">
                 <h3 id="kit-annulations" className="mb-2.5 font-titre text-xl font-bold">
                   Annulations du jour · lignes (ordinateur)
                 </h3>
@@ -302,7 +320,7 @@ export default function KitMetierPage() {
                   ))}
                 </ul>
               </section>
-              <section aria-labelledby="kit-presents" className="rounded-[26px] bg-surface p-[22px] shadow-[inset_0_0_0_1px_var(--filet)]">
+              <section aria-labelledby="kit-presents" className="rounded-panneau bg-surface p-[22px] shadow-[inset_0_0_0_1px_var(--filet)]">
                 <h3 id="kit-presents" className="mb-2.5 font-titre text-xl font-bold">
                   Médecins présents
                 </h3>

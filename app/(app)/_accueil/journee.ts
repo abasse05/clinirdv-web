@@ -16,8 +16,6 @@ export type Journee = {
   /** Les RDV planifiés suivants (arrivés ou non), hors prochain arrivant. */
   ensuite: RendezVous[];
   annulations: RendezVous[];
-  /** Id du premier RDV qui commence après « maintenant » (la ligne « Maintenant » se place avant), sinon `null`. */
-  premierApresMaintenant: string | null;
 };
 
 const NOMBRE_ENSUITE = 2;
@@ -33,7 +31,6 @@ export function resumerJournee(rdvs: RendezVous[], maintenant: Date): Journee {
     prochain,
     ensuite: aVenir.filter((r) => r.id !== prochain?.id).slice(0, NOMBRE_ENSUITE),
     annulations: rdvs.filter((r) => r.statut === "Annule"),
-    premierApresMaintenant: rdvs.find((r) => Date.parse(r.debut) > t)?.id ?? null,
   };
 }
 

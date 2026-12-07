@@ -28,7 +28,7 @@ export default async function ConnexionPage({ searchParams }: Props) {
 
   return (
     <main className="flex min-h-dvh flex-col bg-fond lg:grid lg:grid-cols-2">
-      <header className="overflow-hidden rounded-b-panneau bg-structure text-sur-structure lg:flex lg:flex-col lg:rounded-none">
+      <header className="overflow-hidden rounded-b-entete bg-structure text-sur-structure lg:flex lg:flex-col lg:rounded-none">
         <BandeTissee />
         <div className="px-7 pb-9 pt-11 lg:flex lg:flex-1 lg:flex-col lg:justify-center lg:px-16 lg:py-16">
           <div className="flex flex-col gap-0.5">
