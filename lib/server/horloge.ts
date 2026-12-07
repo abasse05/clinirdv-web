@@ -8,9 +8,18 @@ import { modeDemoActif } from "./comptes-demo";
  * utilisent `maintenantServeur()` : serveur et navigateur voient la même journée.
  */
 
-/** Instant figé (ISO) en mode démo, `null` sinon (heure réelle). */
+/**
+ * Instant figé (ISO) en mode démo, `null` sinon (heure réelle).
+ * En mode démo seulement, `DEMO_MAINTENANT` (instant ISO avec fuseau, ex. 2026-12-12T09:00:00Z) remplace
+ * l'instant par défaut, pour tester une journée vide ou un RDV terminé. Ignorée hors démo, ou si invalide.
+ */
 export function horlogeFigee(): string | null {
-  return modeDemoActif() ? INSTANT_DEMO : null;
+  if (!modeDemoActif()) return null;
+  const valeur = process.env.DEMO_MAINTENANT?.trim();
+  if (valeur && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?(\.\d+)?(Z|[+-]\d{2}:\d{2})$/.test(valeur) && !Number.isNaN(Date.parse(valeur))) {
+    return new Date(valeur).toISOString();
+  }
+  return INSTANT_DEMO;
 }
 
 /** « Maintenant » côté serveur. */

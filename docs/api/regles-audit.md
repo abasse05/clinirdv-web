@@ -25,7 +25,7 @@ Cahier des charges de la lecture du journal, pour les « Dernières actions » d
 ### 3. Contenu des entrées
 
 - Jamais de mot de passe ni de jeton. Pour les données patient, le `libelle` de l’entité se limite au nom et au numéro de dossier ou à la date du RDV.
-- Les actions à journaliser sont listées dans `regles-auth.md` (§ 9) pour l’authentification. Pour les RDV : création, modification de statut (« Statut → Honoré »), annulation avec motif, arrivée en salle d’attente et son annulation (« Arrivée du patient », « Arrivée annulée »), conflit de créneau (409).
+- Les actions à journaliser sont listées dans `regles-auth.md` (§ 9) pour l’authentification. Pour les RDV : création, modification de statut (« Statut → Honoré », « Statut → Absent », type `Modification`), annulation avec motif (« Annulation du RDV », type `Annulation`, avec motif, commentaire et « SMS au patient demandé »), restauration par « Annuler » du toast (« Changement de statut annulé », type `Modification`), arrivée en salle d’attente et son annulation (« Arrivée du patient », « Arrivée annulée »), conflit de créneau (409). Détail des changements avant / après : `regles-rendez-vous.md`, § 7 à 10.
 
 ## Côté front
 

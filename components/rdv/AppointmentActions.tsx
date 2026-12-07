@@ -3,7 +3,15 @@
 import { useState } from "react";
 import { cn } from "@/lib/cn";
 import { formatDateLongue, formatHeure, nomPatient } from "@/lib/format";
-import { MOTIFS_ANNULATION, MOTIF_ANNULATION_LIBELLES, type AnnulerRendezVous, type MotifAnnulation, type RendezVous } from "@/lib/types";
+import { refusAnnulation, refusStatut } from "@/lib/regles-rdv";
+import {
+  COMMENTAIRE_ANNULATION_MAX,
+  MOTIFS_ANNULATION,
+  MOTIF_ANNULATION_LIBELLES,
+  type AnnulerRendezVous,
+  type MotifAnnulation,
+  type RendezVous,
+} from "@/lib/types";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import { Field } from "@/components/ui/Field";
@@ -16,7 +24,13 @@ type AppointmentActionsProps = {
   onAbsent: () => void;
   /** Absent : pas de bouton « Reprogrammer » (le médecin ne prend pas de RDV, il passe par le secrétariat). */
   onReprogrammer?: () => void;
-  onAnnuler: (demande: AnnulerRendezVous) => void | Promise<void>;
+  /** Renvoyer `false` (échec) garde la fenêtre d'annulation ouverte, avec la saisie. */
+  onAnnuler: (demande: AnnulerRendezVous) => void | boolean | Promise<void | boolean>;
+  /**
+   * « Maintenant » (horloge de l'application) : désactive les actions que les règles refusent
+   * (lib/regles-rdv.ts) et explique pourquoi. Sans lui, toutes les actions restent actives (vitrine).
+   */
+  maintenant?: Date;
   /** Action en cours (désactive les boutons et affiche un indicateur). */
   enCours?: "honorer" | "absent" | "annuler" | null;
   /** "pile" : boutons empilés pleine largeur (mobile) ; "ligne" : en ligne (ordinateur). */
@@ -37,6 +51,7 @@ export function AppointmentActions({
   onAnnuler,
   enCours = null,
   disposition = "pile",
+  maintenant,
   className,
 }: AppointmentActionsProps) {
   const [annulation, setAnnulation] = useState(false);
@@ -51,6 +66,15 @@ export function AppointmentActions({
 
   const occupe = enCours !== null;
   const pile = disposition === "pile";
+  const refus = maintenant
+    ? { honorer: refusStatut(rdv, "Honore", maintenant), absent: refusStatut(rdv, "Absent", maintenant), annuler: refusAnnulation(rdv, maintenant) }
+    : { honorer: null, absent: null, annuler: null };
+  const aide = [
+    refus.honorer === "pas-commence" && `« Marquer honoré » et « Absent » seront possibles à ${formatHeure(rdv.debut)}, ou dès l’arrivée du patient.`,
+    refus.honorer !== "pas-commence" && refus.absent === "pas-commence" && `« Absent » sera possible à ${formatHeure(rdv.debut)}.`,
+    refus.absent === "patient-arrive" && "Le patient est en salle d’attente : pour le déclarer absent ou annuler, annulez d’abord son arrivée.",
+    refus.annuler === "rdv-termine" && "Ce rendez-vous est passé : il ne peut plus être annulé.",
+  ].filter(Boolean);
 
   return (
     <div className={cn(pile ? "flex flex-col gap-2" : "flex flex-wrap gap-2", className)}>
@@ -60,7 +84,7 @@ export function AppointmentActions({
         fullWidth={pile}
         icon={<Icon name="check" strokeWidth={2.6} />}
         loading={enCours === "honorer"}
-        disabled={occupe}
+        disabled={occupe || refus.honorer !== null}
         onClick={onHonorer}
       >
         Marquer honoré
@@ -71,7 +95,7 @@ export function AppointmentActions({
           size={pile ? "lg" : "md"}
           icon={<Icon name="slash" />}
           loading={enCours === "absent"}
-          disabled={occupe}
+          disabled={occupe || refus.absent !== null}
           onClick={onAbsent}
         >
           Absent
@@ -87,7 +111,7 @@ export function AppointmentActions({
         size={pile ? "lg" : "md"}
         fullWidth={pile}
         icon={<Icon name="close" strokeWidth={2.4} />}
-        disabled={occupe}
+        disabled={occupe || refus.annuler !== null}
         onClick={() => setAnnulation(true)}
       >
         {pile ? "Annuler le rendez-vous…" : "Annuler…"}
@@ -99,10 +123,12 @@ export function AppointmentActions({
         enCours={enCours === "annuler"}
         onClose={() => setAnnulation(false)}
         onConfirm={async (demande) => {
-          await onAnnuler(demande);
-          setAnnulation(false);
+          if ((await onAnnuler(demande)) !== false) setAnnulation(false);
         }}
       />
+      {aide.length > 0 && (
+        <p className={cn("text-sm text-texte-2", !pile && "basis-full")}>{aide.join(" ")}</p>
+      )}
     </div>
   );
 }
@@ -142,7 +168,7 @@ export function CancelDialog({ rdv, open, enCours, onClose, onConfirm }: CancelD
             onClick={() => {
               setTente(true);
               if (!motif) return;
-              void onConfirm({ motif, commentaire: commentaire.trim() || null, prevenirPatient: prevenir, version: rdv.version });
+              void onConfirm({ motif, commentaire: commentaire.trim() || null, prevenirPatient: prevenir });
             }}
           >
             Confirmer l’annulation
@@ -174,7 +200,7 @@ export function CancelDialog({ rdv, open, enCours, onClose, onConfirm }: CancelD
         )}
       </fieldset>
       <Field label="Commentaire" optional>
-        <Textarea rows={2} value={commentaire} onChange={(e) => setCommentaire(e.target.value)} maxLength={250} />
+        <Textarea rows={2} value={commentaire} onChange={(e) => setCommentaire(e.target.value)} maxLength={COMMENTAIRE_ANNULATION_MAX} />
       </Field>
       <label className="flex items-center gap-2.5 text-sm font-semibold">
         <input type="checkbox" checked={prevenir} onChange={(e) => setPrevenir(e.target.checked)} className="size-5 accent-[var(--structure)]" />

@@ -1,0 +1,49 @@
+import type { RaisonRefus, RendezVous } from "./types";
+
+/*
+ * Règles de changement de statut d'un rendez-vous, partagées par les routes BFF (mode démo)
+ * et par l'interface (boutons désactivés) : les deux appliquent exactement les mêmes règles.
+ * Fonctions pures : « maintenant » est toujours passé en paramètre (horloge de l'application).
+ * Contrat côté API .NET : docs/api/regles-rendez-vous.md (§ 8 à 10).
+ */
+
+/** Délai pendant lequel l'auteur d'un changement de statut peut l'annuler (« Annuler » du toast). */
+export const DELAI_RESTAURATION_MS = 5 * 60_000;
+
+/** Phrases prêtes à afficher, sans donnée patient. */
+export const MESSAGES_REFUS: Record<RaisonRefus, string> = {
+  "statut-non-planifie": "Ce rendez-vous n’est plus planifié : son statut ne peut plus être changé.",
+  "pas-commence": "Ce rendez-vous n’a pas encore commencé.",
+  "patient-arrive": "Le patient est en salle d’attente : annulez d’abord son arrivée.",
+  "rdv-termine": "Ce rendez-vous est passé : il ne peut plus être annulé.",
+  "aucun-changement": "Aucun changement de statut à annuler sur ce rendez-vous.",
+  "restauration-autre-auteur": "Seule la personne qui a changé le statut peut annuler ce changement.",
+  "restauration-expiree": "Le délai pour annuler ce changement est dépassé.",
+  "creneau-repris": "Ce créneau a été repris par un autre rendez-vous : l’annulation ne peut plus être retirée.",
+  "pas-aujourdhui": "L’arrivée d’un patient ne se note que le jour de son rendez-vous.",
+  "deja-arrive": "Ce patient est déjà en salle d’attente.",
+  "non-arrive": "L’arrivée de ce patient n’est pas enregistrée.",
+};
+
+type Rdv = Pick<RendezVous, "statut" | "debut" | "fin" | "arriveLe">;
+
+const commence = (rdv: Rdv, maintenant: Date) => Date.parse(rdv.debut) <= maintenant.getTime();
+
+/**
+ * Honoré : RDV planifié, commencé — ou patient déjà en salle d'attente (la consultation peut commencer plus tôt).
+ * Absent : RDV planifié, commencé, patient non arrivé.
+ */
+export function refusStatut(rdv: Rdv, cible: "Honore" | "Absent", maintenant: Date): RaisonRefus | null {
+  if (rdv.statut !== "Planifie") return "statut-non-planifie";
+  if (cible === "Honore") return commence(rdv, maintenant) || rdv.arriveLe ? null : "pas-commence";
+  if (rdv.arriveLe) return "patient-arrive";
+  return commence(rdv, maintenant) ? null : "pas-commence";
+}
+
+/** Annulé : RDV planifié, pas terminé, patient non arrivé (annuler d'abord son arrivée). */
+export function refusAnnulation(rdv: Rdv, maintenant: Date): RaisonRefus | null {
+  if (rdv.statut !== "Planifie") return "statut-non-planifie";
+  if (Date.parse(rdv.fin) <= maintenant.getTime()) return "rdv-termine";
+  if (rdv.arriveLe) return "patient-arrive";
+  return null;
+}

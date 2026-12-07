@@ -1,15 +1,15 @@
 import { useMutation, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useMaintenant } from "@/components/horloge/HorlogeProvider";
-import { annulerArrivee, marquerArrivee } from "@/lib/services/rendez-vous";
-import type { RendezVous } from "@/lib/types";
+import { annulerArrivee, annulerRendezVous, changerStatut, marquerArrivee, restaurerStatut } from "@/lib/services/rendez-vous";
+import type { AnnulerRendezVous, RendezVous } from "@/lib/types";
 import { cles } from "./cles";
 
 /*
- * Mutations partagées par les écrans. Schéma commun :
+ * Mutations partagées par les écrans. Schéma commun (`useMutationRdv`) :
  * - onMutate  : arrêt des lectures en cours, sauvegarde des listes en cache, mise à jour optimiste ;
  * - onError   : retour aux listes sauvegardées ;
  * - onSuccess : le RDV renvoyé par le serveur (avec sa nouvelle `version`) remplace l'ancien ;
- * - onSettled : invalidation de la racine du domaine.
+ * - onSettled : invalidation des RDV et des dossiers patients (dernière visite).
  * Hors connexion, la mutation se met en pause (networkMode "online") et part au retour du réseau ;
  * l'affichage optimiste reste en place pendant l'attente.
  */
@@ -26,23 +26,32 @@ function remplacerDansListes(queryClient: QueryClient, id: string, modifier: (rd
   );
 }
 
-function useMutationArrivee(arrivee: boolean) {
+/**
+ * Mutation versionnée d'un RDV, optimiste sur toutes les listes en cache.
+ * `appliquer` : ce que l'écran affiche en attendant la réponse du serveur.
+ */
+function useMutationRdv<V extends CibleRendezVous>(
+  mutationFn: (variables: V) => Promise<RendezVous>,
+  appliquer: (rdv: RendezVous, variables: V) => RendezVous,
+) {
   const queryClient = useQueryClient();
-  const maintenant = useMaintenant();
-
-  return useMutation<RendezVous, Error, CibleRendezVous, Sauvegarde>({
-    mutationFn: ({ id, version }) => (arrivee ? marquerArrivee(id, version) : annulerArrivee(id, version)),
-    onMutate: async ({ id }) => {
+  return useMutation<RendezVous, Error, V, Sauvegarde>({
+    mutationFn,
+    onMutate: async (variables) => {
       await queryClient.cancelQueries({ queryKey: cles.rendezVous.listes });
       const listes = queryClient.getQueriesData<RendezVous[]>({ queryKey: cles.rendezVous.listes });
-      remplacerDansListes(queryClient, id, (r) => ({ ...r, arriveLe: arrivee ? maintenant.toISOString() : null }));
+      remplacerDansListes(queryClient, variables.id, (r) => appliquer(r, variables));
       return { listes };
     },
-    onError: (_erreur, _cible, sauvegarde) => {
+    onError: (_erreur, _variables, sauvegarde) => {
       sauvegarde?.listes.forEach(([cle, donnees]) => queryClient.setQueryData(cle, donnees));
     },
     onSuccess: (rdv) => remplacerDansListes(queryClient, rdv.id, () => rdv),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: cles.rendezVous.tout }),
+    onSettled: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: cles.rendezVous.tout }),
+        queryClient.invalidateQueries({ queryKey: cles.patients.tout }),
+      ]),
   });
 }
 
@@ -53,5 +62,42 @@ function useMutationArrivee(arrivee: boolean) {
  * Toujours passer le RDV renvoyé par le serveur à l'étape suivante : sa `version` a changé.
  */
 export function useArrivee() {
-  return { marquer: useMutationArrivee(true), annuler: useMutationArrivee(false) };
+  const maintenant = useMaintenant();
+  return {
+    marquer: useMutationRdv<CibleRendezVous>(
+      ({ id, version }) => marquerArrivee(id, version),
+      (r) => ({ ...r, arriveLe: maintenant.toISOString() }),
+    ),
+    annuler: useMutationRdv<CibleRendezVous>(
+      ({ id, version }) => annulerArrivee(id, version),
+      (r) => ({ ...r, arriveLe: null }),
+    ),
+  };
+}
+
+/** Avant restauration, l'affichage optimiste remet le RDV planifié (sans motif d'annulation). */
+const planifie = (r: RendezVous): RendezVous => ({ ...r, statut: "Planifie", motifAnnulation: null, commentaireAnnulation: null });
+
+/**
+ * Statut d'un RDV (médecin, secrétariat) :
+ *   const { honorer, absent, annuler, restaurer } = useStatutRdv();
+ *   honorer.mutateAsync(rdv) → toast « Annuler » → restaurer.mutateAsync(maj)   (version renvoyée par le serveur)
+ *   annuler.mutateAsync({ ...rdv, demande })
+ */
+export function useStatutRdv() {
+  return {
+    honorer: useMutationRdv<CibleRendezVous>(
+      ({ id, version }) => changerStatut(id, version, "Honore"),
+      (r) => ({ ...r, statut: "Honore" }),
+    ),
+    absent: useMutationRdv<CibleRendezVous>(
+      ({ id, version }) => changerStatut(id, version, "Absent"),
+      (r) => ({ ...r, statut: "Absent" }),
+    ),
+    annuler: useMutationRdv<CibleRendezVous & { demande: AnnulerRendezVous }>(
+      ({ id, version, demande }) => annulerRendezVous(id, version, demande),
+      (r, { demande }) => ({ ...r, statut: "Annule", motifAnnulation: demande.motif, commentaireAnnulation: demande.commentaire ?? null }),
+    ),
+    restaurer: useMutationRdv<CibleRendezVous>(({ id, version }) => restaurerStatut(id, version), planifie),
+  };
 }

@@ -12,6 +12,10 @@ export const cles = {
     listes: ["rendez-vous", "liste"] as const,
     liste: ({ du, au, medecinId }: FiltreRendezVous) => ["rendez-vous", "liste", { du, au, medecinId: medecinId ?? null }] as const,
   },
+  patients: {
+    tout: ["patients"] as const,
+    historique: (id: string) => ["patients", "historique", id] as const,
+  },
   medecins: {
     tout: ["medecins"] as const,
     liste: () => ["medecins", "liste"] as const,

@@ -1,6 +1,7 @@
 import { queryOptions } from "@tanstack/react-query";
 import { dernieresActions } from "@/lib/services/audit";
 import { listerMedecins } from "@/lib/services/medecins";
+import { historiquePatient } from "@/lib/services/patients";
 import { listerRendezVous, type FiltreRendezVous } from "@/lib/services/rendez-vous";
 import { statistiquesActivite } from "@/lib/services/statistiques";
 import { cles } from "./cles";
@@ -12,6 +13,8 @@ import { cles } from "./cles";
 export const requetes = {
   rendezVous: (filtre: FiltreRendezVous) =>
     queryOptions({ queryKey: cles.rendezVous.liste(filtre), queryFn: () => listerRendezVous(filtre) }),
+
+  historiquePatient: (id: string) => queryOptions({ queryKey: cles.patients.historique(id), queryFn: () => historiquePatient(id) }),
 
   medecins: () => queryOptions({ queryKey: cles.medecins.liste(), queryFn: listerMedecins, staleTime: 5 * 60_000 }),
 

@@ -1,7 +1,7 @@
 import "server-only";
-import type { Medecin, SessionUtilisateur } from "@/lib/types";
+import type { Medecin, RendezVous, SessionUtilisateur } from "@/lib/types";
 import { probleme } from "../http";
-import { lireMedecins } from "./magasin";
+import { lireMedecins, lireRendezVousDuPatient } from "./magasin";
 
 /*
  * Droits appliqués par les routes de démo, à l'image de ce que fera l'API .NET :
@@ -25,6 +25,27 @@ export function perimetreRendezVous(session: SessionUtilisateur, medecinIdDemand
   if (!moi) return accesRefuse();
   if (medecinIdDemande && medecinIdDemande !== moi.id) return accesRefuse();
   return { medecinId: moi.id };
+}
+
+/**
+ * Modification d'un RDV : Secrétaire et Admin sur tous ; Médecin sur ses seuls RDV (sinon 403).
+ * Renvoie `null` si l'accès est permis, sinon la réponse 403.
+ */
+export function refusProprietaire(session: SessionUtilisateur, rdv: Pick<RendezVous, "medecin">): Response | null {
+  if (session.role !== "Medecin") return null;
+  const moi = medecinDeSession(session);
+  return moi && moi.id === rdv.medecin.id ? null : accesRefuse();
+}
+
+/**
+ * Lecture du dossier d'un patient : Secrétaire et Admin, tous les patients (filtre `null`) ;
+ * Médecin, un patient qui a au moins un RDV avec lui, et seulement ces RDV-là (filtre = son id). Sinon 403.
+ */
+export function perimetrePatient(session: SessionUtilisateur, patientId: string): { medecinId: string | null } | Response {
+  if (session.role !== "Medecin") return { medecinId: null };
+  const moi = medecinDeSession(session);
+  if (!moi) return accesRefuse();
+  return lireRendezVousDuPatient(patientId, moi.id).length > 0 ? { medecinId: moi.id } : accesRefuse();
 }
 
 export function accesRefuse(): Response {

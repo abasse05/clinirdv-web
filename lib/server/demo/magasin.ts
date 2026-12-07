@@ -1,7 +1,7 @@
 import "server-only";
 import { AUDIT_DEMO, MEDECINS, PATIENTS, RDV_DEMO } from "@/lib/demo";
 import { jourIso } from "@/lib/horloge";
-import type { AuditEntry, Medecin, Patient, RendezVous } from "@/lib/types";
+import type { AuditEntry, Medecin, MotifAnnulation, Patient, RendezVous, StatutRdv } from "@/lib/types";
 
 /*
  * Magasin de démonstration en mémoire, côté serveur uniquement.
@@ -14,11 +14,25 @@ import type { AuditEntry, Medecin, Patient, RendezVous } from "@/lib/types";
  *   comme le fera l'API (409), et inscription au journal d'audit.
  */
 
+/**
+ * Dernier changement de statut d'un RDV, gardé pour la restauration (« Annuler » du toast).
+ * Interne au magasin : jamais renvoyé au navigateur.
+ */
+export type ChangementStatut = {
+  auteurId: string;
+  /** Instant réel du serveur (Date.now()), indépendant de l'horloge figée de la démo. */
+  faitLe: number;
+  /** Version du RDV juste après le changement. */
+  versionApres: string;
+  avant: { statut: StatutRdv; motifAnnulation: MotifAnnulation | null; commentaireAnnulation: string | null };
+};
+
 type EtatMagasin = {
   medecins: Medecin[];
   patients: Patient[];
   rendezVous: RendezVous[];
   audit: AuditEntry[];
+  changementsStatut: Map<string, ChangementStatut>;
 };
 
 const CLE = Symbol.for("clinirdv.magasin-demo");
@@ -26,7 +40,10 @@ type AvecMagasin = typeof globalThis & { [CLE]?: EtatMagasin };
 
 function etat(): EtatMagasin {
   const g = globalThis as AvecMagasin;
-  g[CLE] ??= structuredClone({ medecins: MEDECINS, patients: PATIENTS, rendezVous: RDV_DEMO, audit: AUDIT_DEMO });
+  g[CLE] ??= {
+    ...structuredClone({ medecins: MEDECINS, patients: PATIENTS, rendezVous: RDV_DEMO, audit: AUDIT_DEMO }),
+    changementsStatut: new Map(),
+  };
   return g[CLE];
 }
 
@@ -49,6 +66,23 @@ export function lireRendezVous({ du, au, medecinId }: { du: string; au: string; 
     return jour >= du && jour <= au && (!medecinId || r.medecin.id === medecinId);
   });
   return structuredClone(liste).sort((a, b) => a.debut.localeCompare(b.debut) || a.id.localeCompare(b.id));
+}
+
+/** Un patient par son identifiant, ou `null`. */
+export function lirePatientParId(id: string): Patient | null {
+  const patient = etat().patients.find((p) => p.id === id);
+  return patient ? structuredClone(patient) : null;
+}
+
+/** RDV d'un patient (d'un seul médecin si `medecinId`), du plus récent au plus ancien. */
+export function lireRendezVousDuPatient(patientId: string, medecinId?: string | null): RendezVous[] {
+  const liste = etat().rendezVous.filter((r) => r.patient.id === patientId && (!medecinId || r.medecin.id === medecinId));
+  return structuredClone(liste).sort((a, b) => b.debut.localeCompare(a.debut) || b.id.localeCompare(a.id));
+}
+
+/** Un autre RDV non annulé du même médecin commence-t-il au même instant ? (restauration d'une annulation) */
+export function creneauOccupe(medecinId: string, debut: string, saufId: string): boolean {
+  return etat().rendezVous.some((r) => r.id !== saufId && r.medecin.id === medecinId && r.debut === debut && r.statut !== "Annule");
 }
 
 /** Un RDV par son identifiant, ou `null`. */
@@ -101,6 +135,21 @@ export function ajouterAudit(entree: Omit<AuditEntry, "id" | "reference">): Audi
   };
   journal.push(complete);
   return structuredClone(complete);
+}
+
+/** Mémorise le dernier changement de statut d'un RDV (remplace le précédent). */
+export function enregistrerChangementStatut(rdvId: string, changement: ChangementStatut): void {
+  etat().changementsStatut.set(rdvId, structuredClone(changement));
+}
+
+export function lireChangementStatut(rdvId: string): ChangementStatut | null {
+  const changement = etat().changementsStatut.get(rdvId);
+  return changement ? structuredClone(changement) : null;
+}
+
+/** Oublie le changement mémorisé (après restauration, ou après une autre modification du RDV). */
+export function oublierChangementStatut(rdvId: string): void {
+  etat().changementsStatut.delete(rdvId);
 }
 
 /** Jeton de concurrence opaque, comme un rowversion encodé en base64. */

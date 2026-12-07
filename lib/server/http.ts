@@ -1,6 +1,7 @@
 import "server-only";
 import { ecartJours, estJourIso } from "@/lib/horloge";
-import type { ProblemDetails, Role, SessionUtilisateur } from "@/lib/types";
+import { MESSAGES_REFUS } from "@/lib/regles-rdv";
+import { TYPES_PROBLEME, type ProblemDetails, type RaisonRefus, type Role, type SessionUtilisateur } from "@/lib/types";
 import { lireSession } from "./session";
 
 /*
@@ -21,8 +22,9 @@ export function probleme(
   detail?: string,
   enTetes?: Record<string, string>,
   type: string = "about:blank",
+  extensions?: Pick<ProblemDetails, "raison">,
 ): Response {
-  const corps: ProblemDetails = { type, title, status, ...(detail ? { detail } : {}) };
+  const corps: ProblemDetails = { type, title, status, ...(detail ? { detail } : {}), ...extensions };
   return Response.json(corps, {
     status,
     headers: { ...enTetes, "Content-Type": "application/problem+json", "Cache-Control": "no-store" },
@@ -136,4 +138,25 @@ export function lirePlage(params: URLSearchParams, maxJours: number): { du: stri
   if (jours < 1) return probleme(400, "Requête invalide", "La date « du » doit précéder ou égaler la date « au ».");
   if (jours > maxJours) return probleme(400, "Requête invalide", `La période demandée dépasse ${maxJours} jours.`);
   return { du, au };
+}
+
+/** 409 `version-perimee` : la version de `If-Match` ne correspond plus (modifié sur un autre poste). */
+export function versionPerimee(): Response {
+  return probleme(409, "Version périmée", "Ce rendez-vous vient d’être modifié sur un autre poste.", undefined, TYPES_PROBLEME.versionPerimee);
+}
+
+/** 409 `etat-incompatible` avec sa `raison` stable et la phrase prête à afficher (lib/regles-rdv.ts). */
+export function refus(raison: RaisonRefus): Response {
+  return probleme(409, "Action impossible", MESSAGES_REFUS[raison], undefined, TYPES_PROBLEME.etatIncompatible, { raison });
+}
+
+/** Corps JSON d'une requête : un objet, ou une réponse 400 (corps absent, invalide ou non objet). */
+export async function lireCorpsJson(request: Request): Promise<Record<string, unknown> | Response> {
+  const invalide = () => probleme(400, "Requête invalide", "Le corps de la requête doit être un objet JSON.");
+  try {
+    const corps: unknown = await request.json();
+    return corps && typeof corps === "object" && !Array.isArray(corps) ? (corps as Record<string, unknown>) : invalide();
+  } catch {
+    return invalide();
+  }
 }

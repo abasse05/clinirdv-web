@@ -16,6 +16,13 @@
 export const STATUTS_RDV = ["Planifie", "Honore", "Annule", "Absent"] as const;
 export type StatutRdv = (typeof STATUTS_RDV)[number];
 
+export const STATUT_LIBELLES: Record<StatutRdv, string> = {
+  Planifie: "Planifié",
+  Honore: "Honoré",
+  Annule: "Annulé",
+  Absent: "Absent",
+};
+
 export const ROLES = ["Secretaire", "Medecin", "Admin"] as const;
 export type Role = (typeof ROLES)[number];
 
@@ -211,11 +218,35 @@ export type CreerRendezVous = {
   rappelSms: boolean;
 };
 
+/**
+ * Corps de POST /api/rendez-vous/{id}/statut. Planifié et Annulé n'y passent pas :
+ * l'annulation a sa route (motif obligatoire), le retour à Planifié passe par la restauration.
+ */
+export type ChangerStatutRdv = { statut: "Honore" | "Absent" };
+
+/**
+ * Corps de POST /api/rendez-vous/{id}/annulation. La version attendue passe dans `If-Match`, jamais ici.
+ * `prevenirPatient` est enregistré et journalisé ; l'envoi du SMS est fait par l'API, hors de la réponse.
+ */
 export type AnnulerRendezVous = {
   motif: MotifAnnulation;
+  /** 250 caractères au plus. */
   commentaire?: string | null;
   prevenirPatient: boolean;
-  version: string;
+};
+
+/** Longueur maximale du commentaire d'annulation. */
+export const COMMENTAIRE_ANNULATION_MAX = 250;
+
+/**
+ * Historique d'un patient (GET /api/patients/{id}/historique). Pour un médecin : ses seuls RDV avec ce patient.
+ */
+export type HistoriquePatient = {
+  patient: PatientResume;
+  /** Dernier RDV honoré commencé avant maintenant, dans le périmètre de l'appelant ; sinon `null`. */
+  derniereVisite: { rendezVousId: string; debut: string; medecin: MedecinResume } | null;
+  /** RDV du patient, du plus récent au plus ancien (`taille` de 1 à 50, 20 par défaut). */
+  rendezVous: RendezVous[];
 };
 
 /**
@@ -254,6 +285,29 @@ export const TYPES_PROBLEME = {
 } as const;
 
 /**
+ * Raison stable d'un refus 409 `etat-incompatible` (extension `raison` du ProblemDetails),
+ * pour les tests et le support ; le `detail` porte la phrase à afficher.
+ * Règles : lib/regles-rdv.ts et docs/api/regles-rendez-vous.md (§ 7 à 10).
+ */
+export const RAISONS_REFUS = [
+  // Statut, annulation
+  "statut-non-planifie",
+  "pas-commence",
+  "patient-arrive",
+  "rdv-termine",
+  // Restauration
+  "aucun-changement",
+  "restauration-autre-auteur",
+  "restauration-expiree",
+  "creneau-repris",
+  // Arrivée en salle d'attente
+  "pas-aujourdhui",
+  "deja-arrive",
+  "non-arrive",
+] as const;
+export type RaisonRefus = (typeof RAISONS_REFUS)[number];
+
+/**
  * Erreur ProblemDetails renvoyée par l'API.
  * Pour un créneau déjà pris : status 409 et `creneauxProposes` renseigné.
  */
@@ -262,6 +316,8 @@ export type ProblemDetails = {
   title: string;
   status: number;
   detail?: string;
+  /** Avec `type` = `etat-incompatible` : la règle qui refuse l'action. */
+  raison?: RaisonRefus;
   /** Erreurs de validation par champ (status 400). */
   errors?: Record<string, string[]>;
   creneauxProposes?: Creneau[];
