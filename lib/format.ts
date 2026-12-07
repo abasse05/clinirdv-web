@@ -101,6 +101,15 @@ export function initiales(nomComplet: string): string {
     .join("");
 }
 
+/**
+ * Prénom d'usage pour une salutation : « Yapi Adjoua » → « Adjoua », « Dr N'Guessan Paul » → « Paul ».
+ * Convention ivoirienne nom puis prénoms : le premier prénom suit le nom ; un nom seul est renvoyé tel quel.
+ */
+export function prenomDe(nomComplet: string): string {
+  const mots = nomComplet.replace(/^Dr\.?\s+/i, "").split(/\s+/).filter(Boolean);
+  return mots[1] ?? mots[0] ?? "";
+}
+
 /** "Kouassi Aya" à partir d'un patient. */
 export function nomPatient(p: { nom: string; prenoms: string }): string {
   return `${p.nom} ${p.prenoms}`;

@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { ROUTE_CONNEXION } from "@/lib/navigation";
 import { lireSession } from "@/lib/server/session";
 import type { Role } from "@/lib/types";
+import { TableauSecretaire } from "./_accueil/TableauSecretaire";
 import { EcranAVenir } from "./_ecran-a-venir/EcranAVenir";
 
 export const metadata: Metadata = { title: "Accueil" };
@@ -16,6 +17,8 @@ const ECRANS: Record<Role, { titre: string; planches: readonly string[] }> = {
 export default async function AccueilPage() {
   const session = await lireSession();
   if (!session) redirect(ROUTE_CONNEXION);
+  if (session.role === "Secretaire") return <TableauSecretaire />;
+  // Médecin (4c) et Admin (4d) : à venir.
   const ecran = ECRANS[session.role];
   return <EcranAVenir titre={ecran.titre} planches={ecran.planches} />;
 }
