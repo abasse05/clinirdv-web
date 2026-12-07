@@ -155,6 +155,8 @@
   --radius-champ: 16px;
   --radius-bouton: 16px;
   --radius-carte: 20px;
+  /* Blocs du tableau de bord médecin : tuiles d'indicateur, carte « Prochain patient » de l'en-tête (M-Mobile, M-Bureau). */
+  --radius-bloc: 24px;
   --radius-panneau: 28px;
   /* Bas des en-têtes mobiles sur fond structure (DashboardHero, connexion) : maquettes C-Mobile, M-Mobile. */
   --radius-entete: 32px;

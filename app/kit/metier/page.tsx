@@ -6,19 +6,19 @@ import { AppShell } from "@/components/layout/AppShell";
 import { DashboardHero } from "@/components/layout/DashboardHero";
 import { FloatingActionLink } from "@/components/layout/FloatingAction";
 import { AppointmentActions } from "@/components/rdv/AppointmentActions";
-import { AppointmentCard, AppointmentCell, ArrivalBadge, FreeSlot, NextPatientCard, NowLine } from "@/components/rdv/AppointmentCard";
+import { AppointmentCard, AppointmentCell, ArrivalBadge, FreeSlot, NextPatientCard, NowLine, PauseRow } from "@/components/rdv/AppointmentCard";
 import { CancelledRow, DayCounters, DoctorPresenceRow, compterParStatut } from "@/components/rdv/DaySummary";
 import { DayStrip } from "@/components/rdv/DayStrip";
 import { Button, buttonClasses } from "@/components/ui/Button";
 import { SlotConflict, SlotPicker } from "@/components/rdv/SlotPicker";
 import { AuditDiff, AuditRow } from "@/components/audit/AuditDiff";
-import { Zigzag } from "@/components/brand/Motif";
 import { Avatar } from "@/components/ui/Avatar";
+import { StatTile } from "@/components/ui/StatTile";
 import { Chip, Segmented } from "@/components/ui/Segmented";
 import { Stepper } from "@/components/ui/Stepper";
 import { useToast } from "@/components/ui/Toast";
 import { AUDIT_DEMO, JOUR_DEMO, MAINTENANT_DEMO, MEDECINS, RDV_DU_JOUR, SESSIONS, creneauxDemo } from "@/lib/demo";
-import { formatDateLongue, formatHeure, nomMedecin, nomPatient } from "@/lib/format";
+import { formatDateLongue, formatDateTitre, formatHeure, nomMedecin, nomPatient } from "@/lib/format";
 import { jourDeSemaine } from "@/lib/horloge";
 import { MOTIF_ANNULATION_LIBELLES, type RendezVous } from "@/lib/types";
 
@@ -54,7 +54,6 @@ export default function KitMetierPage() {
   const [specialite, setSpecialite] = useState("Toutes");
 
   const rdvSel = rdvs.find((r) => r.id === selection) ?? rdvs[0];
-  const prochain = useMemo(() => rdvs.find((r) => r.statut === "Planifie" && new Date(r.debut) > MAINTENANT_DEMO), [rdvs]);
   const creneaux = useMemo(() => creneauxDemo(), []);
   const proposes = creneaux.filter((c) => c.disponible).slice(2, 6);
 
@@ -96,6 +95,17 @@ export default function KitMetierPage() {
       action: { label: "Annuler", onAction: () => setRdvs((list) => list.map((r) => (r.id === rdv.id ? { ...r, arriveLe: null } : r))) },
     });
   }
+
+  /* Journée du médecin (Dr N'Guessan) : ses RDV, ses créneaux libres et sa pause, d'après ses horaires du jour. */
+  const medecinDemo = MEDECINS[0];
+  const journeeMedecin = useMemo(() => construireJourneeKit(rdvs, medecinDemo), [rdvs, medecinDemo]);
+  const rdvsMedecin = rdvs.filter((r) => r.medecin.id === medecinDemo.id);
+  const prochainMedecin = rdvsMedecin.find((r) => r.statut === "Planifie" && new Date(r.fin) > MAINTENANT_DEMO);
+  const tuilesMedecin = [
+    { valeur: rdvsMedecin.filter((r) => r.statut === "Honore").length, libelle: "honorés" },
+    { valeur: rdvsMedecin.filter((r) => r.statut === "Planifie").length, libelle: "restants" },
+    { valeur: rdvsMedecin.filter((r) => r.statut === "Absent" || r.statut === "Annule").length, libelle: "absent · annulé" },
+  ];
 
   const avantMidi = rdvs.filter((r) => new Date(r.debut).getUTCHours() < 12);
   const apresMidi = rdvs.filter((r) => new Date(r.debut).getUTCHours() >= 12);
@@ -151,9 +161,7 @@ export default function KitMetierPage() {
                 </div>
               ))}
               <FreeSlot heure="11h30" onSelect={() => show({ message: "Ouverture de la prise de RDV à 11h30 (démonstration)." })} />
-              <div className="flex items-center justify-center gap-3 py-1 text-xs font-semibold text-texte-2">
-                <Zigzag /> Pause · 12h00 – 14h00 <Zigzag />
-              </div>
+              <PauseRow debut="12h00" fin="14h00" />
               {apresMidi.map((r) => (
                 <AppointmentCard key={r.id} rdv={r} selected={r.id === selection} onSelect={(x) => setSelection(x.id)} />
               ))}
@@ -189,22 +197,102 @@ export default function KitMetierPage() {
           </div>
         </Section>
 
-        {prochain && (
-          <Section id="prochain" title="Prochain patient (médecin)" description="NextPatientCard, disposition « empilee » (par défaut, maquette M-Bureau).">
-            <NextPatientCard
-              rdv={prochain}
-              maintenant={MAINTENANT_DEMO}
-              actions={
-                <AppointmentActions
-                  rdv={prochain}
-                  disposition="ligne"
-                  onHonorer={() => changerStatut(prochain.id, "Honore")}
-                  onAbsent={() => changerStatut(prochain.id, "Absent")}
-                  onReprogrammer={() => undefined}
-                  onAnnuler={(d) => changerStatut(prochain.id, "Annule", { motifAnnulation: d.motif })}
+        {prochainMedecin && (
+          <Section
+            id="medecin"
+            title="Ma journée du médecin"
+            description="M-Mobile : en-tête sans chiffre, carte-lien NextPatientCard « entete », tuiles StatTile voile sm, lignes « carte ». M-Bureau : NextPatientCard « empilee » avec complément et actions sans « Reprogrammer », StatTile md, lignes « colonnes » sans colonne médecin. Créneaux libres non réservables et pause."
+          >
+            <div className="grid gap-6 lg:grid-cols-[390px_1fr] [&>*]:min-w-0">
+              <div className="overflow-hidden rounded-panneau shadow-[inset_0_0_0_1px_var(--filet)]">
+                <DashboardHero jour={JOUR_DEMO} utilisateur={SESSIONS.medecin.nomComplet} salutation={`Bonjour Dr ${medecinDemo.nom}`}>
+                  <NextPatientCard rdv={prochainMedecin} maintenant={MAINTENANT_DEMO} disposition="entete" href="#medecin" />
+                  <div className="mt-3 grid grid-cols-3 gap-2">
+                    {tuilesMedecin.map((t) => (
+                      <StatTile key={t.libelle} ton="voile" taille="sm" valeur={t.valeur} libelle={t.libelle.replace(" · ", " / ")} />
+                    ))}
+                  </div>
+                </DashboardHero>
+                <div className="flex flex-col gap-2 px-4 pb-5 pt-3.5">
+                  <h3 className="mx-1 mb-0.5 mt-1 font-titre text-[19px] font-bold">Ma journée</h3>
+                  {journeeMedecin.map((e) =>
+                    e.type === "rdv" ? (
+                      <AppointmentCard key={e.rdv.id} rdv={e.rdv} point="motif" onSelect={(x) => setSelection(x.id)} />
+                    ) : e.type === "libre" ? (
+                      <FreeSlot key={`libre-${e.heure}`} heure={e.heure} reservable={false} />
+                    ) : e.type === "pause" ? (
+                      <PauseRow key="pause" debut={e.debut} fin={e.fin} />
+                    ) : (
+                      <NowLine key="maintenant" heure={formatHeure(MAINTENANT_DEMO)} />
+                    ),
+                  )}
+                </div>
+              </div>
+
+              <div className="flex flex-col gap-6">
+                <div>
+                  <p className="text-[15px] font-semibold text-texte-2">
+                    {formatDateTitre(JOUR_DEMO)} · {formatHeure(MAINTENANT_DEMO)}
+                  </p>
+                  <p className="mt-1 font-titre text-[42px] font-extrabold leading-none tracking-[-0.02em]">Bonjour Dr {medecinDemo.nom}.</p>
+                </div>
+                <NextPatientCard
+                  rdv={prochainMedecin}
+                  maintenant={MAINTENANT_DEMO}
+                  complement={
+                    <>
+                      Dernière visite : 12 août 2026 ·{" "}
+                      <a href="#medecin" className="font-semibold text-action underline underline-offset-2">
+                        fiche patient
+                      </a>
+                    </>
+                  }
+                  actions={
+                    <AppointmentActions
+                      rdv={prochainMedecin}
+                      disposition="ligne"
+                      onHonorer={() => changerStatut(prochainMedecin.id, "Honore")}
+                      onAbsent={() => changerStatut(prochainMedecin.id, "Absent")}
+                      onAnnuler={(d) => changerStatut(prochainMedecin.id, "Annule", { motifAnnulation: d.motif, commentaireAnnulation: d.commentaire })}
+                    />
+                  }
                 />
-              }
-            />
+                <div className="grid grid-cols-3 gap-3">
+                  {tuilesMedecin.map((t, i) => (
+                    <StatTile key={t.libelle} ton={i === 0 ? "structure" : "surface"} valeur={t.valeur} libelle={t.libelle} />
+                  ))}
+                </div>
+                <p className="text-sm leading-normal text-texte-2">
+                  Vous ne voyez que vos propres patients et rendez-vous. Pour prendre un nouveau RDV, adressez-vous au secrétariat.
+                </p>
+                <div className="flex flex-col gap-2">
+                  <div className="flex items-center justify-between gap-3">
+                    <h3 className="font-titre text-2xl font-bold">Ma journée</h3>
+                    <span className="text-sm text-texte-2">
+                      {rdvsMedecin.length} RDV · {journeeMedecin.filter((e) => e.type === "libre").length} créneaux libres
+                    </span>
+                  </div>
+                  {journeeMedecin.map((e) =>
+                    e.type === "rdv" ? (
+                      <AppointmentCard
+                        key={e.rdv.id}
+                        rdv={e.rdv}
+                        disposition="colonnes"
+                        point="motif"
+                        selected={e.rdv.id === prochainMedecin.id}
+                        onSelect={(x) => setSelection(x.id)}
+                      />
+                    ) : e.type === "libre" ? (
+                      <FreeSlot key={`libre-${e.heure}`} heure={e.heure} reservable={false} disposition="colonnes" />
+                    ) : e.type === "pause" ? (
+                      <PauseRow key="pause" debut={e.debut} fin={e.fin} />
+                    ) : (
+                      <NowLine key="maintenant" heure={formatHeure(MAINTENANT_DEMO)} />
+                    ),
+                  )}
+                </div>
+              </div>
+            </div>
           </Section>
         )}
 
@@ -385,4 +473,32 @@ export default function KitMetierPage() {
       </main>
     </AppShell>
   );
+}
+
+type ElementJourneeKit =
+  | { type: "rdv"; rdv: RendezVous }
+  | { type: "libre"; heure: string }
+  | { type: "pause"; debut: string; fin: string }
+  | { type: "maintenant" };
+
+/**
+ * Vitrine seulement : journée d'un médecin le jour de démonstration (RDV, créneaux sans RDV, pause entre
+ * deux plages, ligne « Maintenant »). L'écran aura son propre calcul (app/(app)/_accueil).
+ */
+function construireJourneeKit(rdvs: RendezVous[], medecin: (typeof MEDECINS)[number]): ElementJourneeKit[] {
+  const enMinutes = (h: string) => Number(h.slice(0, 2)) * 60 + Number(h.slice(3));
+  const enHeure = (t: number) => `${String(Math.floor(t / 60)).padStart(2, "0")}h${String(t % 60).padStart(2, "0")}`;
+  const plages = medecin.horaires.filter((h) => h.jour === jourDeSemaine(JOUR_DEMO));
+  const aMoi = rdvs.filter((r) => r.medecin.id === medecin.id);
+  const elements: { t: number; e: ElementJourneeKit }[] = aMoi.map((r) => ({ t: enMinutes(formatHeure(r.debut).replace("h", ":")), e: { type: "rdv", rdv: r } }));
+  plages.forEach((p, i) => {
+    for (let t = enMinutes(p.debut); t + medecin.dureeCreneau <= enMinutes(p.fin); t += medecin.dureeCreneau) {
+      if (!aMoi.some((r) => formatHeure(r.debut) === enHeure(t))) elements.push({ t, e: { type: "libre", heure: enHeure(t) } });
+    }
+    const suivante = plages[i + 1];
+    if (suivante) elements.push({ t: enMinutes(p.fin), e: { type: "pause", debut: enHeure(enMinutes(p.fin)), fin: enHeure(enMinutes(suivante.debut)) } });
+  });
+  const maintenant = MAINTENANT_DEMO.getUTCHours() * 60 + MAINTENANT_DEMO.getUTCMinutes();
+  elements.push({ t: maintenant + 0.5, e: { type: "maintenant" } });
+  return elements.sort((a, b) => a.t - b.t).map((x) => x.e);
 }

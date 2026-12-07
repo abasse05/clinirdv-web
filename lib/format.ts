@@ -119,3 +119,8 @@ export function nomPatient(p: { nom: string; prenoms: string }): string {
 export function nomMedecin(m: { nom: string; prenoms: string }): string {
   return `Dr ${m.nom} ${m.prenoms}`;
 }
+
+/** Sexe abrégé pour une ligne courte (carte de l'en-tête mobile) : « H » ou « F ». */
+export function sexeCourt(sexe: "Homme" | "Femme"): string {
+  return sexe === "Femme" ? "F" : "H";
+}

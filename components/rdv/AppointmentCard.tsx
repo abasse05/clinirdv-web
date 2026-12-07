@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { cn } from "@/lib/cn";
-import { formatAge, formatHeure, formatRelatif, nomMedecin, nomPatient } from "@/lib/format";
+import { formatAge, formatHeure, formatRelatif, nomMedecin, nomPatient, sexeCourt } from "@/lib/format";
 import { formatInternational } from "@/lib/phone";
 import type { RendezVous } from "@/lib/types";
 import { STATUT_META, StatusBadge } from "@/components/ui/StatusBadge";
 import { Icon } from "@/components/icons/Icon";
-import { ZigzagCoin } from "@/components/brand/Motif";
+import { Zigzag, ZigzagCoin } from "@/components/brand/Motif";
 
 type Common = {
   rdv: RendezVous;
@@ -64,8 +64,9 @@ export function ArrivalBadge({ arriveLe, className }: { arriveLe: string; classN
  * Carte de rendez-vous pour les listes. Trois dispositions :
  * - "carte" (défaut) : agenda jour, journée du médecin ; heure, patient, sous-titre (`point`), statut.
  *   Les RDV passés (honorés, absents, annulés) sont légèrement estompés.
- * - "colonnes" : ligne de tableau sur ordinateur (C-Bureau-Tableau, « La journée ») :
- *   heure | patient et motif | médecin | statut, sans estompage.
+ * - "colonnes" : ligne de tableau sur ordinateur, sans estompage :
+ *   heure | patient et motif | médecin | statut (C-Bureau-Tableau, « La journée ») ;
+ *   avec `point="motif"`, sans la colonne médecin : heure | patient et motif | statut (M-Bureau, « Ma journée »).
  * - "compacte" : ligne courte sur mobile (C-Mobile, « Ensuite ») : heure, patient, « médecin · spécialité », sans statut.
  * L'arrivée en salle d'attente (`ArrivalBadge`) s'affiche dans les trois dispositions.
  */
@@ -86,13 +87,17 @@ export function AppointmentCard({
   const badgeArrivee = arrivee && <ArrivalBadge arriveLe={arrivee} className="mt-1" />;
 
   if (disposition === "colonnes") {
+    const avecMedecin = point === "medecin";
     return (
       <Wrapper
         {...rest}
         rdv={rdv}
         label={label}
         className={cn(
-          "grid min-h-[54px] grid-cols-[64px_minmax(0,1.3fr)_minmax(0,1fr)_auto] items-center gap-3.5 rounded-carte px-4 py-1.5 text-encre transition-colors",
+          "grid items-center rounded-carte px-4 py-1.5 text-encre transition-colors",
+          avecMedecin
+            ? "min-h-[54px] grid-cols-[64px_minmax(0,1.3fr)_minmax(0,1fr)_auto] gap-3.5"
+            : "min-h-14 grid-cols-[70px_minmax(0,1fr)_auto] gap-3",
           fond,
           rest.className,
         )}
@@ -103,7 +108,7 @@ export function AppointmentCard({
           <span className="block truncate text-[13px] text-texte-2">{rdv.motif}</span>
           {badgeArrivee}
         </span>
-        <span className="truncate text-sm text-texte-3">{nomMedecin(rdv.medecin)}</span>
+        {avecMedecin && <span className="truncate text-sm text-texte-3">{nomMedecin(rdv.medecin)}</span>}
         <StatusBadge statut={rdv.statut} />
       </Wrapper>
     );
@@ -131,7 +136,7 @@ export function AppointmentCard({
       rdv={rdv}
       label={label}
       className={cn(
-        "flex min-h-[62px] items-center gap-3 rounded-carte px-3.5 py-2.5 text-encre transition-colors",
+        "flex min-h-[58px] items-center gap-3 rounded-carte px-3.5 py-2 text-encre transition-colors",
         fond,
         termine && !selected && "bg-fond opacity-85",
         rest.className,
@@ -195,19 +200,36 @@ type NextPatientCardProps =
       disposition?: "empilee" | "colonnes";
       /** Ligne supplémentaire avec le téléphone du patient (précédé du motif en mode « medecin »). */
       telephone?: boolean;
+      /** Ligne libre sous le détail, en "empilee" : « Dernière visite : 12 août 2026 · fiche patient ». */
+      complement?: React.ReactNode;
       actions?: React.ReactNode;
+      href?: never;
     })
   | (NextPatientCommun & {
       /** "compacte" (C-Mobile) : heure et délai à gauche, filet pointillé, titre, nom et détail à droite ; sans action. */
       disposition: "compacte";
       telephone?: never;
+      complement?: never;
+      actions?: never;
+      href?: never;
+    })
+  | (NextPatientCommun & {
+      /**
+       * "entete" (M-Mobile 01) : carte-lien posée dans l'en-tête `DashboardHero` ; titre et badge,
+       * heure et nom sur une même ligne de base, puis « H · 34 ans · motif ». Mène au détail (`href`).
+       */
+      disposition: "entete";
+      href: string;
+      telephone?: never;
+      complement?: never;
       actions?: never;
     });
 
 /**
  * Carte mise en avant « Prochain patient » (médecin) ou « Prochain arrivant » (secrétariat).
- * Trois dispositions (`disposition`) : "empilee" (défaut), "colonnes" (ordinateur), "compacte" (mobile).
- * Le badge de statut n'apparaît qu'en "empilee" ; le décor `ZigzagCoin` qu'en "colonnes".
+ * Quatre dispositions (`disposition`) : "empilee" (défaut, M-Bureau), "colonnes" (C-Bureau-Tableau),
+ * "compacte" (C-Mobile) et "entete" (carte-lien de l'en-tête mobile, M-Mobile).
+ * Le badge de statut n'apparaît qu'en "empilee" et "entete" ; le décor `ZigzagCoin` qu'en "colonnes".
  */
 export function NextPatientCard(props: NextPatientCardProps) {
   const { rdv, maintenant = new Date(), titre = "Prochain patient", detail = "patient", className } = props;
@@ -216,6 +238,30 @@ export function NextPatientCard(props: NextPatientCardProps) {
     detail === "medecin"
       ? `${nomMedecin(rdv.medecin)} · ${rdv.medecin.specialite}`
       : `${rdv.patient.sexe === "Femme" ? "Femme" : "Homme"} · ${formatAge(rdv.patient.dateNaissance, maintenant)} · ${rdv.motif}`;
+
+  if (props.disposition === "entete") {
+    const nom = nomPatient(rdv.patient);
+    const detailCourt = `${sexeCourt(rdv.patient.sexe)} · ${formatAge(rdv.patient.dateNaissance, maintenant)} · ${rdv.motif}`;
+    return (
+      <Link
+        href={props.href}
+        aria-label={`${titre}, ${relatif} : ${formatHeure(rdv.debut)}, ${nom}, ${rdv.motif}. Voir le détail.`}
+        className={cn("block rounded-bloc bg-accent-pale px-[18px] py-4 text-encre", className)}
+      >
+        <span className="flex items-center justify-between gap-2">
+          <span className="text-xs font-bold uppercase tracking-[0.06em] text-accent-pale-texte">
+            {titre} · {relatif}
+          </span>
+          <StatusBadge statut={rdv.statut} />
+        </span>
+        <span className="mt-1.5 flex min-w-0 items-baseline gap-3">
+          <span className="shrink-0 font-titre text-[34px] font-extrabold leading-none">{formatHeure(rdv.debut)}</span>
+          <span className="truncate font-titre text-[21px] font-bold">{nom}</span>
+        </span>
+        <span className="mt-1 block truncate text-sm text-texte-3">{detailCourt}</span>
+      </Link>
+    );
+  }
 
   if (props.disposition === "compacte") {
     return (
@@ -262,29 +308,69 @@ export function NextPatientCard(props: NextPatientCardProps) {
   return (
     <section aria-label={titre} className={cn("rounded-panneau bg-accent-pale p-5 text-encre sm:p-7", className)}>
       <div className="flex items-center justify-between gap-3">
-        <span className="text-xs font-bold uppercase tracking-wider text-accent-pale-texte">
+        <span className="text-[13px] font-bold uppercase tracking-[0.06em] text-accent-pale-texte">
           {titre} · {relatif}
         </span>
         <StatusBadge statut={rdv.statut} size="md" />
       </div>
       <p className="mt-2 font-titre text-4xl font-extrabold leading-none sm:text-6xl">{formatHeure(rdv.debut)}</p>
-      <p className="mt-1.5 font-titre text-2xl font-bold sm:text-3xl">{nomPatient(rdv.patient)}</p>
-      <p className="text-[15px] text-texte-3">{ligneDetail}</p>
+      <p className="mt-1 font-titre text-2xl font-bold sm:text-3xl">{nomPatient(rdv.patient)}</p>
+      <p className="mt-0.5 text-[15px] text-texte-3">{ligneDetail}</p>
       {props.telephone && <p className="text-[15px] text-texte-3">{ligneTelephone}</p>}
-      {actions && <div className="mt-4 flex flex-wrap gap-2">{actions}</div>}
+      {props.complement && <p className="text-sm text-texte-3">{props.complement}</p>}
+      {actions && <div className="mt-[18px] flex flex-wrap gap-2">{actions}</div>}
     </section>
   );
 }
 
-/** Créneau libre cliquable (réserver). */
-export function FreeSlot({ heure, href, onSelect, className }: { heure?: string; href?: string; onSelect?: () => void; className?: string }) {
+/**
+ * Créneau libre d'une liste chronologique.
+ * - `reservable` (défaut) : lien ou bouton « Réserver le créneau de 11h00 », avec le « + » ;
+ * - `reservable={false}` : simple mention, sans action (journée du médecin, qui ne prend pas de RDV).
+ * - `disposition="colonnes"` : aligné sur `AppointmentCard disposition="colonnes"` (colonne d'heure de 70 px).
+ */
+export function FreeSlot({
+  heure,
+  href,
+  onSelect,
+  reservable = true,
+  disposition = "carte",
+  className,
+}: {
+  heure?: string;
+  href?: string;
+  onSelect?: () => void;
+  reservable?: boolean;
+  disposition?: "carte" | "colonnes";
+  className?: string;
+}) {
+  const colonnes = disposition === "colonnes";
+  const heureEl = heure && <span className={cn("font-titre font-bold", colonnes ? "w-[70px] shrink-0" : "w-[52px] shrink-0")}>{heure}</span>;
+
+  if (!reservable) {
+    return (
+      <div
+        className={cn(
+          "flex items-center rounded-2xl border-2 border-dotted border-accent/60 text-sm text-texte-2",
+          // Ordinateur (M-Bureau) : grille 70 px | texte, comme les lignes ; mobile (M-Mobile) : 44 px.
+          colonnes ? "min-h-[46px] px-4" : "min-h-11 gap-3 px-3.5",
+          className,
+        )}
+      >
+        {heureEl}
+        <span className="flex-1">Créneau libre</span>
+      </div>
+    );
+  }
+
   const classes = cn(
-    "flex min-h-[50px] items-center gap-3 rounded-carte border-2 border-dotted border-accent/60 px-3.5 text-texte-3 hover:bg-surface",
+    "flex min-h-[50px] items-center rounded-carte border-2 border-dotted border-accent/60 text-texte-3 hover:bg-surface",
+    colonnes ? "px-4" : "gap-3 px-3.5",
     className,
   );
   const content = (
     <>
-      {heure && <span className="w-[52px] font-titre font-bold">{heure}</span>}
+      {heureEl}
       <span className="flex-1 text-sm font-semibold">Créneau libre</span>
       <span className="flex size-8 items-center justify-center rounded-full bg-structure text-sur-structure">
         <Icon name="plus" size={16} strokeWidth={2.6} />
@@ -300,6 +386,19 @@ export function FreeSlot({ heure, href, onSelect, className }: { heure?: string;
     <button type="button" aria-label={label} onClick={onSelect} className={cn("w-full text-left", classes)}>
       {content}
     </button>
+  );
+}
+
+/** Pause d'un médecin dans une liste chronologique : « Pause · 12h00 – 14h00 », entre deux zigzags. */
+export function PauseRow({ debut, fin, className }: { debut: string; fin: string; className?: string }) {
+  return (
+    <div
+      role="separator"
+      aria-label={`Pause de ${debut} à ${fin}`}
+      className={cn("flex items-center justify-center gap-3 py-0.5 text-xs font-semibold text-texte-2", className)}
+    >
+      <Zigzag /> Pause · {debut} – {fin} <Zigzag />
+    </div>
   );
 }
 

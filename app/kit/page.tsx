@@ -13,6 +13,7 @@ import { Field } from "@/components/ui/Field";
 import { Input, PasswordInput, SearchInput, Select, Textarea } from "@/components/ui/Input";
 import { PhoneInput } from "@/components/ui/PhoneInput";
 import { RadioCards } from "@/components/ui/RadioCards";
+import { StatTile } from "@/components/ui/StatTile";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { EmptyState, ErrorState, Notice, Skeleton, SkeletonList } from "@/components/ui/States";
 import { Switch } from "@/components/ui/Switch";
@@ -109,11 +110,12 @@ export default function KitPage() {
           </div>
           <div className="flex flex-col gap-3">
             <p className="text-xs font-bold uppercase tracking-wider text-texte-2">Rayons</p>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-6">
               {[
                 { classe: "rounded-champ", taille: "16 px", usage: "Champs de saisie" },
                 { classe: "rounded-bouton", taille: "16 px", usage: "Boutons" },
                 { classe: "rounded-carte", taille: "20 px", usage: "Cartes, lignes de liste" },
+                { classe: "rounded-bloc", taille: "24 px", usage: "Tuiles d’indicateur, carte de l’en-tête médecin" },
                 { classe: "rounded-panneau", taille: "28 px", usage: "Panneaux, cartes mises en avant" },
                 { classe: "rounded-b-entete", taille: "32 px", usage: "Bas des en-têtes mobiles" },
               ].map((r) => (
@@ -282,6 +284,27 @@ export default function KitPage() {
             {STATUTS_RDV.map((s) => (
               <StatusBadge key={s} statut={s} size="md" />
             ))}
+          </div>
+        </Section>
+
+        <Section
+          id="tuiles"
+          title="Tuiles d’indicateur"
+          description="StatTile : un chiffre et son libellé. Taille md (tableau de bord ordinateur, rayon 24) ou sm (en-tête mobile). Le ton « voile » se pose uniquement sur un fond structure."
+        >
+          <div className="grid gap-3 sm:grid-cols-4">
+            <StatTile ton="structure" valeur={2} libelle="honorés" />
+            <StatTile ton="surface" valeur={6} libelle="restants" />
+            <StatTile ton="accent-pale" valeur="5 / 6" libelle="médecins actifs" />
+            <StatTile ton="danger-pale" valeur="8,8 %" libelle="taux d’annulation" />
+          </div>
+          <div className="rounded-panneau bg-structure p-5">
+            <p className="mb-3 text-xs font-bold uppercase tracking-wider text-structure-texte-2">Ton voile, taille sm · sur fond structure</p>
+            <div className="grid max-w-[350px] grid-cols-3 gap-2">
+              <StatTile ton="voile" taille="sm" valeur={2} libelle="honorés" />
+              <StatTile ton="voile" taille="sm" valeur={6} libelle="restants" />
+              <StatTile ton="voile" taille="sm" valeur={2} libelle="absent / annulé" />
+            </div>
           </div>
         </Section>
 

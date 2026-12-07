@@ -14,7 +14,8 @@ type AppointmentActionsProps = {
   rdv: RendezVous;
   onHonorer: () => void;
   onAbsent: () => void;
-  onReprogrammer: () => void;
+  /** Absent : pas de bouton « Reprogrammer » (le médecin ne prend pas de RDV, il passe par le secrétariat). */
+  onReprogrammer?: () => void;
   onAnnuler: (demande: AnnulerRendezVous) => void | Promise<void>;
   /** Action en cours (désactive les boutons et affiche un indicateur). */
   enCours?: "honorer" | "absent" | "annuler" | null;
@@ -26,6 +27,7 @@ type AppointmentActionsProps = {
 /**
  * Actions de statut d'un rendez-vous planifié.
  * L'annulation ouvre une fenêtre qui impose un motif.
+ * "Reprogrammer" n'apparaît que si `onReprogrammer` est fourni (masqué pour le médecin).
  */
 export function AppointmentActions({
   rdv,
@@ -63,7 +65,7 @@ export function AppointmentActions({
       >
         Marquer honoré
       </Button>
-      <div className={cn(pile ? "grid grid-cols-2 gap-2" : "contents")}>
+      <div className={cn(pile ? (onReprogrammer ? "grid grid-cols-2 gap-2" : "grid grid-cols-1") : "contents")}>
         <Button
           variant="secondaire"
           size={pile ? "lg" : "md"}
@@ -74,9 +76,11 @@ export function AppointmentActions({
         >
           Absent
         </Button>
-        <Button variant="secondaire" size={pile ? "lg" : "md"} icon={<Icon name="calendar" />} disabled={occupe} onClick={onReprogrammer}>
-          Reprogrammer
-        </Button>
+        {onReprogrammer && (
+          <Button variant="secondaire" size={pile ? "lg" : "md"} icon={<Icon name="calendar" />} disabled={occupe} onClick={onReprogrammer}>
+            Reprogrammer
+          </Button>
+        )}
       </div>
       <Button
         variant="danger-contour"
@@ -86,7 +90,7 @@ export function AppointmentActions({
         disabled={occupe}
         onClick={() => setAnnulation(true)}
       >
-        Annuler le rendez-vous…
+        {pile ? "Annuler le rendez-vous…" : "Annuler…"}
       </Button>
 
       <CancelDialog

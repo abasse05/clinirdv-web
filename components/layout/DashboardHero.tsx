@@ -8,6 +8,8 @@ import { Avatar } from "@/components/ui/Avatar";
  * En-tête mobile d'un tableau de bord (maquette C-Mobile 02), sur fond structure :
  * date du jour, initiales de l'utilisateur, « Bonjour Adjoua, 19 rendez-vous aujourd’hui »,
  * puis un contenu libre (pastilles `DayCounters surface="structure"`).
+ * Sans `chiffre` (M-Mobile, médecin) : la salutation seule, en 26 px (« Bonjour Dr N’Guessan »),
+ * suivie du contenu libre (carte `NextPatientCard disposition="entete"`, tuiles `StatTile ton="voile"`).
  * Sur un écran, le masquer à partir de 1024 px (`className="lg:hidden"`) : l'ordinateur a son propre en-tête.
  * Coins bas `rounded-b-entete` (32 px), comme l'écran de connexion ; frise de triangles en pied (en-tête uniquement).
  */
@@ -26,10 +28,10 @@ export function DashboardHero({
   utilisateur: string;
   /** « Bonjour Adjoua, » */
   salutation: string;
-  /** Le nombre mis en avant, ou un `Skeleton` pendant le chargement. */
-  chiffre: ReactNode;
-  /** « rendez-vous aujourd’hui » */
-  libelle: string;
+  /** Le nombre mis en avant, ou un `Skeleton` pendant le chargement. Facultatif (en-tête du médecin). */
+  chiffre?: ReactNode;
+  /** « rendez-vous aujourd’hui », avec `chiffre`. */
+  libelle?: string;
   children?: ReactNode;
   className?: string;
 }) {
@@ -40,12 +42,16 @@ export function DashboardHero({
           <p className="text-sm font-semibold text-accent-pale">{formatDateTitre(jour)}</p>
           <Avatar nom={utilisateur} variante="profil" />
         </div>
-        <h1 className="mt-3.5 font-titre text-[30px] font-bold leading-[1.1]">
-          {salutation}
-          <br />
-          <span className="inline-flex items-baseline text-[56px] font-extrabold tracking-[-0.03em]">{chiffre}</span> {libelle}
-        </h1>
-        {children && <div className="mt-4">{children}</div>}
+        {chiffre !== undefined ? (
+          <h1 className="mt-3.5 font-titre text-[30px] font-bold leading-[1.1]">
+            {salutation}
+            <br />
+            <span className="inline-flex items-baseline text-[56px] font-extrabold tracking-[-0.03em]">{chiffre}</span> {libelle}
+          </h1>
+        ) : (
+          <h1 className="mt-2.5 font-titre text-[26px] font-bold leading-[1.1]">{salutation}</h1>
+        )}
+        {children && <div className={chiffre !== undefined ? "mt-4" : "mt-3.5"}>{children}</div>}
       </div>
       <div className="absolute inset-x-0 bottom-0">
         <FriseTriangles />
