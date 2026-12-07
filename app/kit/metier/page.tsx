@@ -42,7 +42,7 @@ export default function KitMetierPage() {
   const [role, setRole] = useState<RoleDemo>("secretaire");
   const [jour, setJour] = useState(JOURS[0]);
   const [rdvs, setRdvs] = useState<RendezVous[]>(RDV_DU_JOUR);
-  const [selection, setSelection] = useState<string>("r-4");
+  const [selection, setSelection] = useState<string>(() => (RDV_DU_JOUR.find((r) => new Date(r.debut) > MAINTENANT_DEMO) ?? RDV_DU_JOUR[0]).id);
   const [creneau, setCreneau] = useState<string | null>("2026-12-08T10:00:00Z");
   const [etape, setEtape] = useState(2);
   const [auditSel, setAuditSel] = useState(AUDIT_DEMO[0].id);
@@ -72,6 +72,8 @@ export default function KitMetierPage() {
 
   const avantMidi = rdvs.filter((r) => new Date(r.debut).getUTCHours() < 12);
   const apresMidi = rdvs.filter((r) => new Date(r.debut).getUTCHours() >= 12);
+  /** Premier RDV après « maintenant » : la ligne « Maintenant » se place juste avant. */
+  const apresMaintenant = rdvs.find((r) => new Date(r.debut) > MAINTENANT_DEMO)?.id;
 
   return (
     <AppShell session={SESSIONS[role]} pathname="/" onLogout={() => show({ message: "Déconnexion (démonstration)." })}>
@@ -117,7 +119,7 @@ export default function KitMetierPage() {
             <div className="flex flex-col gap-2">
               {avantMidi.map((r) => (
                 <div key={r.id} className="contents">
-                  {r.id === "r-4" && <NowLine heure={formatHeure(MAINTENANT_DEMO)} />}
+                  {r.id === apresMaintenant && <NowLine heure={formatHeure(MAINTENANT_DEMO)} />}
                   <AppointmentCard rdv={r} selected={r.id === selection} onSelect={(x) => setSelection(x.id)} point={role === "medecin" ? "motif" : "medecin"} />
                 </div>
               ))}

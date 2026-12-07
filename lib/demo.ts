@@ -1,19 +1,58 @@
 /**
- * Données de démonstration (Clinique Les Palmiers – Cocody, lundi 7 décembre 2026).
- * Utilisées par la page /kit/metier et, plus tard, par les maquettes avant
- * branchement de l'API. À ne jamais importer dans le code de production.
+ * Données de démonstration (Clinique Les Palmiers – Cocody, semaines 49 à 51 de 2026).
+ *
+ * Importées uniquement par :
+ * - les vitrines /kit et /kit/metier ;
+ * - le magasin de démo du serveur (lib/server/demo/), qui sert les routes BFF /api/... en mode démo.
+ * Un écran ne l'importe jamais : il passe par lib/services/* (règle ESLint).
+ *
+ * Jeu cohérent entre les rôles :
+ * - lundi 7 décembre écrit à la main : journée de Dr N'Guessan = maquette M-Bureau,
+ *   autres médecins = maquette C-Bureau-Tableau ;
+ * - semaines 49 à 51 complétées par un générateur déterministe (graine fixe) ;
+ * - « maintenant » = INSTANT_DEMO (lib/horloge.ts), lundi 7 décembre 2026 à 09h20.
  */
-import type { AuditEntry, Creneau, Medecin, MedecinResume, PatientResume, RendezVous, Session, StatutRdv } from "./types";
+import { INSTANT_DEMO, ajouterJours, jourDeSemaine, jourIso } from "./horloge";
+import type {
+  AuditEntry,
+  Creneau,
+  Medecin,
+  MedecinResume,
+  MotifAnnulation,
+  Patient,
+  PatientResume,
+  PlageHoraire,
+  RendezVous,
+  Session,
+  StatutRdv,
+} from "./types";
 
-export const JOUR_DEMO = "2026-12-07";
-/** 09h20 heure d'Abidjan (UTC+0). */
-export const MAINTENANT_DEMO = new Date("2026-12-07T09:20:00Z");
+export const MAINTENANT_DEMO = new Date(INSTANT_DEMO);
+export const JOUR_DEMO = jourIso(MAINTENANT_DEMO);
+
+/* ------------------------------------------------------------------ */
+/* Médecins                                                            */
+/* ------------------------------------------------------------------ */
+
+const plages = (jours: number[], ...creneaux: [string, string][]): PlageHoraire[] =>
+  jours.flatMap((j) => creneaux.map(([debut, fin]) => ({ jour: j as PlageHoraire["jour"], debut, fin })));
 
 export const MEDECINS: Medecin[] = [
-  { id: "m-np", nom: "N’Guessan", prenoms: "Paul", specialite: "Médecine générale", actif: true, dureeCreneau: 30, horaires: [1, 2, 3, 4, 5].flatMap((j) => [{ jour: j as 1, debut: "08:00", fin: "12:00" }, { jour: j as 1, debut: "14:00", fin: "17:00" }]) },
-  { id: "m-km", nom: "Koné", prenoms: "Mariam", specialite: "Pédiatrie", actif: true, dureeCreneau: 30, horaires: [1, 2, 3, 4, 5, 6].map((j) => ({ jour: j as 1, debut: "08:00", fin: "12:00" })) },
-  { id: "m-bf", nom: "Bamba", prenoms: "Fatou", specialite: "Gynécologie", actif: true, dureeCreneau: 30, horaires: [1, 3, 5].flatMap((j) => [{ jour: j as 1, debut: "08:00", fin: "12:00" }, { jour: j as 1, debut: "14:00", fin: "17:00" }]) },
-  { id: "m-yk", nom: "Yao", prenoms: "Kouadio", specialite: "Cardiologie", actif: true, dureeCreneau: 30, horaires: [1, 4].map((j) => ({ jour: j as 1, debut: "08:00", fin: "17:00" })) },
+  {
+    id: "m-np",
+    nom: "N’Guessan",
+    prenoms: "Paul",
+    specialite: "Médecine générale",
+    actif: true,
+    dureeCreneau: 30,
+    // Le lundi après-midi s'arrête à 16h00 (maquette M-Bureau : « 2 créneaux libres »).
+    horaires: [...plages([1], ["08:00", "12:00"], ["14:00", "16:00"]), ...plages([2, 3, 4, 5], ["08:00", "12:00"], ["14:00", "17:00"])],
+    utilisateurId: "u-np",
+  },
+  { id: "m-km", nom: "Koné", prenoms: "Mariam", specialite: "Pédiatrie", actif: true, dureeCreneau: 30, horaires: plages([1, 2, 3, 4, 5, 6], ["08:00", "12:00"]) },
+  { id: "m-bf", nom: "Bamba", prenoms: "Fatou", specialite: "Gynécologie", actif: true, dureeCreneau: 30, horaires: plages([1, 3, 5], ["08:00", "12:00"], ["14:00", "17:00"]) },
+  { id: "m-yk", nom: "Yao", prenoms: "Kouadio", specialite: "Cardiologie", actif: true, dureeCreneau: 30, horaires: plages([1, 4], ["08:00", "17:00"]) },
+  { id: "m-kd", nom: "Kambiré", prenoms: "Désiré", specialite: "Ophtalmologie", actif: true, dureeCreneau: 30, horaires: plages([2, 4, 6], ["08:00", "12:00"]) },
   { id: "m-ec", nom: "Ehui", prenoms: "Clarisse", specialite: "Médecine générale", actif: false, motifInactivite: "En congé jusqu’au lundi 14 décembre", dureeCreneau: 30, horaires: [] },
 ];
 
@@ -22,48 +61,252 @@ const med = (id: string): MedecinResume => {
   return { id: m.id, nom: m.nom, prenoms: m.prenoms, specialite: m.specialite };
 };
 
-export const PATIENTS: PatientResume[] = [
-  { id: "p-412", nom: "Kouassi", prenoms: "Aya", sexe: "Femme", dateNaissance: "1981-03-14", telephone: "+2250708123456" },
-  { id: "p-087", nom: "Traoré", prenoms: "Ibrahim", sexe: "Homme", dateNaissance: "2021-05-02", telephone: "+2250747901123" },
-  { id: "p-233", nom: "Diabaté", prenoms: "Awa", sexe: "Femme", dateNaissance: "1997-08-21", telephone: "+2250758332109" },
-  { id: "p-301", nom: "Ouattara", prenoms: "Seydou", sexe: "Homme", dateNaissance: "1968-02-11", telephone: "+2250707648815" },
-  { id: "p-519", nom: "Konan", prenoms: "Affoué", sexe: "Femme", dateNaissance: "1989-06-30", telephone: "+2250749127044" },
-  { id: "p-144", nom: "Coulibaly", prenoms: "Adama", sexe: "Homme", dateNaissance: "2020-01-09", telephone: "+2250788054162" },
-  { id: "p-608", nom: "Gnagne", prenoms: "Christelle", sexe: "Femme", dateNaissance: "1995-04-17", telephone: "+2250759261307" },
-  { id: "p-377", nom: "Kacou", prenoms: "Jean-Marc", sexe: "Homme", dateNaissance: "1960-10-03", telephone: "+2250777415230" },
+/* ------------------------------------------------------------------ */
+/* Patients                                                            */
+/* ------------------------------------------------------------------ */
+
+type LignePatient = [id: string, nom: string, prenoms: string, sexe: "Homme" | "Femme", naissance: string, telephone: string, creeLe: string, adresse?: string];
+
+const LIGNES_PATIENTS: LignePatient[] = [
+  ["p-412", "Kouassi", "Aya", "Femme", "1981-03-14", "+2250708123456", "2023-02-10T10:12:00Z", "Cocody Angré, 8ᵉ tranche, Abidjan"],
+  ["p-087", "Traoré", "Ibrahim", "Homme", "2021-05-02", "+2250747901123", "2021-06-14T09:30:00Z", "Cocody Riviera 3, Abidjan"],
+  ["p-233", "Diabaté", "Awa", "Femme", "1997-08-21", "+2250758332109", "2024-04-02T11:05:00Z"],
+  ["p-301", "Ouattara", "Seydou", "Homme", "1968-02-11", "+2250707648815", "2022-09-19T08:40:00Z", "Bingerville, Abidjan"],
+  ["p-519", "Konan", "Affoué", "Femme", "1989-06-30", "+2250749127044", "2025-01-08T15:22:00Z"],
+  ["p-144", "Coulibaly", "Adama", "Homme", "2020-01-09", "+2250788054162", "2020-02-03T10:00:00Z"],
+  ["p-608", "Gnagne", "Christelle", "Femme", "1995-04-17", "+2250759261307", "2026-06-11T09:48:00Z"],
+  ["p-377", "Kacou", "Jean-Marc", "Homme", "1960-10-03", "+2250777415230", "2021-11-23T14:15:00Z", "Cocody Saint-Jean, Abidjan"],
+  ["p-205", "Koffi", "Ange", "Homme", "1992-05-19", "+2250741296308", "2024-08-12T09:05:00Z", "Cocody Danga, Abidjan"],
+  ["p-118", "Bamba", "Koffi", "Homme", "1975-09-02", "+2250505318742", "2022-03-29T16:10:00Z"],
+  ["p-266", "Yao", "Adjoua", "Femme", "1986-12-23", "+2250102457719", "2023-07-04T08:25:00Z"],
+  ["p-342", "Dosso", "Karim", "Homme", "1979-07-08", "+2250701839264", "2022-12-12T10:45:00Z"],
+  ["p-455", "Ehui", "Marcelle", "Femme", "1971-01-27", "+2250545902318", "2024-10-21T13:30:00Z"],
+  ["p-489", "Sylla", "Mariétou", "Femme", "1983-11-05", "+2250778216493", "2025-05-16T09:00:00Z"],
+  ["p-398", "Brou", "Estelle", "Femme", "1964-08-14", "+2252722445170", "2021-03-08T11:20:00Z", "Cocody II Plateaux, Abidjan"],
+  ["p-704", "Aka", "Bénédicte", "Femme", "1958-02-19", "+2250767104582", "2025-09-30T10:35:00Z"],
+  ["p-621", "Diallo", "Moussa", "Homme", "1955-06-25", "+2250171624058", "2023-12-05T08:50:00Z"],
+  ["p-633", "Kambou", "Rokia", "Femme", "2019-09-14", "+2250749552871", "2019-10-01T09:10:00Z"],
+  ["p-640", "N’Dri", "Yann", "Homme", "2022-02-03", "+2250708991244", "2022-03-15T10:30:00Z"],
+  ["p-646", "Assi", "Grâce", "Femme", "2017-07-21", "+2250556120938", "2018-01-09T14:00:00Z"],
+  ["p-657", "Soro", "Fatim", "Femme", "2015-12-01", "+2250104772369", "2016-02-22T11:40:00Z"],
+  ["p-662", "Kouadio", "Emmanuel", "Homme", "2018-03-26", "+2250767551832", "2018-05-07T09:15:00Z"],
+  ["p-673", "Adou", "Michel", "Homme", "1972-04-15", "+2250727839105", "2024-01-17T15:05:00Z"],
+  ["p-684", "Kra", "Lucien", "Homme", "1948-11-30", "+2250708456213", "2020-08-26T10:20:00Z"],
+  ["p-695", "Coulibaly", "Aminata", "Femme", "1978-05-05", "+2250759817426", "2025-11-03T08:55:00Z"],
+  ["p-697", "Konaté", "Ali", "Homme", "1985-10-17", "+2250712983470", "2023-05-25T12:10:00Z"],
+  // Créés pendant la semaine 49.
+  ["p-668", "Tanoh", "Prisca", "Femme", "1987-09-09", "+2250574126630", "2026-12-01T08:35:00Z"],
+  ["p-679", "Yéo", "Mariam", "Femme", "2001-06-18", "+2250140593827", "2026-12-02T10:05:00Z"],
+  ["p-651", "Beugré", "Junior", "Homme", "2023-04-11", "+2250789340216", "2026-12-03T09:20:00Z"],
+  ["p-690", "Amani", "Ruth", "Femme", "1994-01-22", "+2250597245108", "2026-12-04T14:45:00Z"],
+  // Créés le lundi 7 décembre, avant 09h20 (semaine 50).
+  ["p-702", "Zadi", "Hervé", "Homme", "1999-03-30", "+2250150734286", "2026-12-07T07:52:00Z"],
+  ["p-703", "Touré", "Salimata", "Femme", "1993-10-11", "+2250586231947", "2026-12-07T08:20:00Z"],
+  ["p-701", "Kouamé", "Nadège", "Femme", "1990-04-02", "+2250709883152", "2026-12-07T09:11:00Z"],
 ];
 
-const pat = (id: string) => PATIENTS.find((p) => p.id === id)!;
+export const PATIENTS: Patient[] = LIGNES_PATIENTS.map(([id, nom, prenoms, sexe, dateNaissance, telephone, creeLe, adresse]) => ({
+  id,
+  numeroDossier: `P-${id.slice(2).padStart(5, "0")}`,
+  nom,
+  prenoms,
+  sexe,
+  dateNaissance,
+  telephone,
+  adresse: adresse ?? null,
+  creeLe,
+  creePar: "Yapi Adjoua",
+}));
 
-function rdv(id: string, heure: string, patientId: string, medecinId: string, motif: string, statut: StatutRdv, extra: Partial<RendezVous> = {}): RendezVous {
-  const debut = new Date(`${JOUR_DEMO}T${heure}:00Z`);
-  const fin = new Date(debut.getTime() + 30 * 60000);
+const patient = (id: string): Patient => {
+  const p = PATIENTS.find((x) => x.id === id);
+  if (!p) throw new Error(`Patient de démo inconnu : ${id}`);
+  return p;
+};
+
+const resume = (p: Patient): PatientResume => ({
+  id: p.id,
+  nom: p.nom,
+  prenoms: p.prenoms,
+  telephone: p.telephone,
+  sexe: p.sexe,
+  dateNaissance: p.dateNaissance,
+});
+
+/* ------------------------------------------------------------------ */
+/* Rendez-vous écrits à la main                                        */
+/* ------------------------------------------------------------------ */
+
+const VERSION_INITIALE = "AAAAAAAAB9E=";
+
+function rdv(
+  id: string,
+  jour: string,
+  heure: string,
+  patientId: string,
+  medecinId: string,
+  motif: string,
+  statut: StatutRdv,
+  extra: Partial<RendezVous> = {},
+): RendezVous {
+  const debut = new Date(`${jour}T${heure}:00Z`);
+  const duree = MEDECINS.find((m) => m.id === medecinId)!.dureeCreneau;
   return {
     id,
-    patient: pat(patientId),
+    patient: resume(patient(patientId)),
     medecin: med(medecinId),
     debut: debut.toISOString(),
-    fin: fin.toISOString(),
+    fin: new Date(debut.getTime() + duree * 60_000).toISOString(),
     motif,
     statut,
     rappelSms: true,
     creePar: "Yapi Adjoua",
     creeLe: "2026-12-02T09:14:00Z",
-    version: "AAAAAAAAB9E=",
+    version: VERSION_INITIALE,
     ...extra,
   };
 }
 
-export const RDV_DU_JOUR: RendezVous[] = [
-  rdv("r-1", "08:00", "p-412", "m-np", "Suivi tension", "Honore"),
-  rdv("r-2", "08:30", "p-087", "m-km", "Vaccin ROR", "Honore"),
-  rdv("r-3", "09:00", "p-233", "m-bf", "Échographie T2", "Absent"),
-  rdv("r-4", "09:30", "p-301", "m-yk", "ECG de contrôle", "Planifie"),
-  rdv("r-5", "10:00", "p-519", "m-np", "Fièvre persistante", "Planifie", { precisions: "Contrôle après traitement." }),
-  rdv("r-6", "10:30", "p-144", "m-km", "Toux", "Annule", { motifAnnulation: "DemandePatient", commentaireAnnulation: "Patient en déplacement à Bouaké" }),
-  rdv("r-7", "11:00", "p-608", "m-bf", "Consultation prénatale", "Planifie"),
-  rdv("r-8", "14:00", "p-377", "m-yk", "Bilan tensionnel", "Planifie"),
+const J = JOUR_DEMO;
+
+const RDV_ECRITS: RendezVous[] = [
+  // Lundi 7 décembre, ordre chronologique.
+  rdv("r-0701", J, "08:00", "p-412", "m-np", "Suivi tension", "Honore"),
+  rdv("r-0702", J, "08:30", "p-118", "m-np", "Douleurs lombaires", "Honore"),
+  rdv("r-0703", J, "08:30", "p-087", "m-km", "Vaccin ROR", "Honore"),
+  rdv("r-0704", J, "09:00", "p-266", "m-np", "Consultation", "Absent"),
+  rdv("r-0705", J, "09:00", "p-233", "m-bf", "Échographie T2", "Absent"),
+  rdv("r-0706", J, "09:30", "p-301", "m-yk", "ECG de contrôle", "Planifie"),
+  rdv("r-0707", J, "09:30", "p-205", "m-np", "Toux persistante", "Planifie", { precisions: "Depuis une semaine, sans fièvre.", creeLe: "2026-12-04T10:02:00Z" }),
+  rdv("r-0708", J, "10:00", "p-519", "m-np", "Suivi · fièvre persistante", "Planifie", { precisions: "Contrôle après traitement." }),
+  rdv("r-0709", J, "10:30", "p-342", "m-np", "Renouvellement ordonnance", "Annule", { motifAnnulation: "DemandePatient", commentaireAnnulation: "Le patient rappellera pour une nouvelle date." }),
+  rdv("r-0710", J, "10:30", "p-144", "m-km", "Toux", "Annule", { motifAnnulation: "DemandePatient", commentaireAnnulation: "Patient en déplacement à Bouaké" }),
+  rdv("r-0711", J, "11:00", "p-608", "m-bf", "Consultation prénatale", "Planifie"),
+  rdv("r-0712", J, "11:30", "p-455", "m-np", "Résultats d’analyses", "Planifie"),
+  rdv("r-0713", J, "14:00", "p-489", "m-np", "Renouvellement ordonnance", "Planifie"),
+  rdv("r-0714", J, "14:00", "p-377", "m-yk", "Bilan tensionnel", "Planifie"),
+  rdv("r-0715", J, "14:30", "p-702", "m-np", "Certificat médical", "Planifie", { creeLe: "2026-12-07T07:55:00Z" }),
+  rdv("r-0716", J, "15:30", "p-398", "m-np", "Suivi diabète", "Planifie"),
+  rdv("r-0717", J, "15:30", "p-704", "m-bf", "Contrôle", "Annule", { motifAnnulation: "DemandePatient", commentaireAnnulation: "Reporté à la demande de la famille" }),
+  rdv("r-0718", J, "16:00", "p-703", "m-bf", "Suivi post-natal", "Planifie", { creeLe: "2026-12-07T08:22:00Z" }),
+  rdv("r-0719", J, "16:30", "p-621", "m-yk", "Résultats Holter", "Planifie"),
+  // Mardi 8 : créneau en conflit à 10h00 et RDV créé à 09h14 (journal d'AD-Bureau).
+  rdv("r-0801", "2026-12-08", "10:00", "p-684", "m-kd", "Baisse de vision", "Planifie"),
+  rdv("r-0802", "2026-12-08", "10:30", "p-519", "m-kd", "Contrôle de la vue", "Planifie", { creeLe: "2026-12-07T09:14:00Z" }),
+  // Lundi 14 : prochaine consultation de Dr N'Guessan après sa journée vide du samedi 12 (M-Mobile 04).
+  rdv("r-1401", "2026-12-14", "08:00", "p-701", "m-np", "Consultation", "Planifie", { creeLe: "2026-12-07T09:12:00Z" }),
+  // Historique : « Dernière visite : 12 août 2026 » de Koffi Ange (M-Bureau).
+  rdv("r-h001", "2026-08-12", "10:00", "p-205", "m-np", "Bronchite", "Honore", { creeLe: "2026-08-10T15:40:00Z" }),
 ];
+
+/* ------------------------------------------------------------------ */
+/* Rendez-vous générés (semaines 49 à 51)                              */
+/* ------------------------------------------------------------------ */
+
+const MOTIFS_PAR_SPECIALITE: Record<string, string[]> = {
+  "Médecine générale": ["Consultation", "Fièvre", "Toux", "Maux de tête", "Suivi tension", "Renouvellement ordonnance", "Certificat médical", "Douleurs abdominales", "Bilan de santé"],
+  Pédiatrie: ["Vaccin", "Fièvre", "Toux", "Suivi de croissance", "Diarrhée", "Éruption cutanée"],
+  Gynécologie: ["Consultation prénatale", "Échographie", "Suivi post-natal", "Contraception", "Frottis de dépistage"],
+  Cardiologie: ["ECG de contrôle", "Bilan tensionnel", "Résultats Holter", "Essoufflement", "Palpitations"],
+  Ophtalmologie: ["Baisse de vision", "Contrôle de la vue", "Conjonctivite", "Fond d’œil"],
+};
+
+const MOTIFS_ANNULATION_GENERES: MotifAnnulation[] = ["DemandePatient", "DemandePatient", "MedecinIndisponible", "PatientHospitalise", "ErreurSaisie"];
+
+/** Générateur pseudo-aléatoire à graine fixe (mulberry32) : mêmes données à chaque démarrage. */
+function generateur(graine: number) {
+  let a = graine;
+  return () => {
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function ageAu(dateNaissance: string, jour: string): number {
+  const [an, mois, j] = dateNaissance.split("-").map(Number);
+  const [ra, rm, rj] = jour.split("-").map(Number);
+  return ra - an - (rm < mois || (rm === mois && rj < j) ? 1 : 0);
+}
+
+/** Patients qui peuvent consulter ce médecin ce jour-là (enfants en pédiatrie, femmes en gynécologie). */
+function eligible(p: Patient, m: Medecin, jour: string): boolean {
+  if (p.creeLe.slice(0, 10) > jour) return false;
+  const age = ageAu(p.dateNaissance, jour);
+  if (m.specialite === "Pédiatrie") return age < 16;
+  if (m.specialite === "Gynécologie") return p.sexe === "Femme" && age >= 16;
+  return age >= 16;
+}
+
+function heuresDuCreneau(plage: PlageHoraire, duree: number): string[] {
+  const enMinutes = (h: string) => Number(h.slice(0, 2)) * 60 + Number(h.slice(3));
+  const heures: string[] = [];
+  for (let t = enMinutes(plage.debut); t + duree <= enMinutes(plage.fin); t += duree) {
+    heures.push(`${String(Math.floor(t / 60)).padStart(2, "0")}:${String(t % 60).padStart(2, "0")}`);
+  }
+  return heures;
+}
+
+function genererRendezVous(existants: RendezVous[]): RendezVous[] {
+  const alea = generateur(20261207);
+  const choisir = <T,>(liste: readonly T[]): T => liste[Math.floor(alea() * liste.length)];
+  const maintenant = MAINTENANT_DEMO.getTime();
+
+  const occupes = new Set(existants.map((r) => `${r.medecin.id}|${r.debut}`));
+  const patientsDuJour = new Set(existants.map((r) => `${r.debut.slice(0, 10)}|${r.patient.id}`));
+  const generes: RendezVous[] = [];
+
+  for (let jour = "2026-11-30"; jour <= "2026-12-19"; jour = ajouterJours(jour, 1)) {
+    const js = jourDeSemaine(jour);
+    if (js === 7 || jour === JOUR_DEMO) continue; // dimanche fermé ; lundi 7 écrit à la main
+    // Semaine 49 un peu moins chargée que la 50 (AD-Bureau : activité en hausse), semaine 51 en cours de remplissage.
+    const remplissage = jour < JOUR_DEMO ? 0.24 : jour < "2026-12-14" ? 0.25 : 0.2;
+
+    for (const m of MEDECINS) {
+      if (!m.actif) continue;
+      for (const plage of m.horaires.filter((p) => p.jour === js)) {
+        for (const heure of heuresDuCreneau(plage, m.dureeCreneau)) {
+          const debut = new Date(`${jour}T${heure}:00Z`);
+          if (occupes.has(`${m.id}|${debut.toISOString()}`) || alea() > remplissage) continue;
+
+          const candidats = PATIENTS.filter((p) => eligible(p, m, jour) && !patientsDuJour.has(`${jour}|${p.id}`));
+          if (candidats.length === 0) continue;
+          const p = choisir(candidats);
+
+          const passe = debut.getTime() < maintenant;
+          const tirage = alea();
+          const statut: StatutRdv = passe ? (tirage < 0.82 ? "Honore" : tirage < 0.92 ? "Annule" : "Absent") : tirage < 0.93 ? "Planifie" : "Annule";
+
+          // Pris entre 1 et 10 jours avant, jamais après « maintenant » ni avant la création du dossier.
+          let creeLe = debut.getTime() - (1 + Math.floor(alea() * 10)) * 86_400_000 - Math.floor(alea() * 8) * 3_600_000;
+          creeLe = Math.min(creeLe, maintenant - 10 * 60_000);
+          creeLe = Math.max(creeLe, Date.parse(p.creeLe) + 5 * 60_000);
+
+          const numero = String(generes.length + 1).padStart(3, "0");
+          generes.push(
+            rdv(`r-g${numero}`, jour, heure, p.id, m.id, choisir(MOTIFS_PAR_SPECIALITE[m.specialite] ?? ["Consultation"]), statut, {
+              creeLe: new Date(creeLe).toISOString(),
+              rappelSms: alea() < 0.85,
+              ...(statut === "Annule" ? { motifAnnulation: choisir(MOTIFS_ANNULATION_GENERES), commentaireAnnulation: null } : {}),
+            }),
+          );
+          occupes.add(`${m.id}|${debut.toISOString()}`);
+          patientsDuJour.add(`${jour}|${p.id}`);
+        }
+      }
+    }
+  }
+  return generes;
+}
+
+/** Tous les rendez-vous de démonstration, triés par début. */
+export const RDV_DEMO: RendezVous[] = [...RDV_ECRITS, ...genererRendezVous(RDV_ECRITS)].sort(
+  (a, b) => a.debut.localeCompare(b.debut) || a.id.localeCompare(b.id),
+);
+
+/** Rendez-vous du lundi 7 décembre, tous médecins (vitrine /kit/metier). */
+export const RDV_DU_JOUR: RendezVous[] = RDV_DEMO.filter((r) => r.debut.startsWith(JOUR_DEMO));
 
 /** Créneaux de Dr N'Guessan le mardi 8 décembre (pour SlotPicker). */
 export function creneauxDemo(date = "2026-12-08"): Creneau[] {
@@ -75,11 +318,19 @@ export function creneauxDemo(date = "2026-12-08"): Creneau[] {
   });
 }
 
+/* ------------------------------------------------------------------ */
+/* Sessions (vitrines du kit)                                          */
+/* ------------------------------------------------------------------ */
+
 export const SESSIONS: Record<"secretaire" | "medecin" | "admin", Session> = {
   secretaire: { id: "u-ya", nomComplet: "Yapi Adjoua", email: "secretariat@lespalmiers.ci", role: "Secretaire", medecinId: null, theme: "terracotta" },
   medecin: { id: "u-np", nomComplet: "Dr N’Guessan Paul", email: "n.paul@lespalmiers.ci", role: "Medecin", medecinId: "m-np", theme: "terracotta" },
   admin: { id: "u-ks", nomComplet: "Kouadio Serge", email: "s.kouadio@lespalmiers.ci", role: "Admin", medecinId: null, theme: "bleu" },
 };
+
+/* ------------------------------------------------------------------ */
+/* Journal d'audit (lundi 7 décembre au matin)                         */
+/* ------------------------------------------------------------------ */
 
 export const AUDIT_DEMO: AuditEntry[] = [
   {
@@ -110,17 +361,71 @@ export const AUDIT_DEMO: AuditEntry[] = [
     utilisateur: { id: "u-km", nomComplet: "Dr Koné Mariam", role: "Medecin" },
     type: "Annulation",
     action: "Annulation de RDV",
-    entite: { type: "RendezVous", id: "r-6", libelle: "Coulibaly Adama · lun. 7 déc. 10h30" },
+    entite: { type: "RendezVous", id: "r-0710", libelle: "Coulibaly Adama · lun. 7 déc. 10h30" },
     poste: "Consultation 3",
   },
   {
     id: "a-415",
     reference: "AUD-20261207-0415",
-    date: "2026-12-07T08:44:03Z",
+    date: "2026-12-07T08:53:03Z",
     utilisateur: { id: null, nomComplet: "p.assi@lespalmiers.ci", role: null },
     type: "ConnexionRefusee",
     action: "Connexion refusée",
     entite: { type: "Session", id: null, libelle: "Compte désactivé · 3ᵉ tentative" },
     adresseIp: "10.0.0.31",
+  },
+  {
+    id: "a-424",
+    reference: "AUD-20261207-0424",
+    date: "2026-12-07T09:14:21Z",
+    utilisateur: { id: "u-ya", nomComplet: "Yapi Adjoua", role: "Secretaire" },
+    type: "Creation",
+    action: "Création de RDV",
+    entite: { type: "RendezVous", id: "r-0802", libelle: "Konan Affoué · mar. 8 déc. 10h30" },
+    poste: "Accueil 1",
+    adresseIp: "10.0.0.24",
+  },
+  {
+    id: "a-423",
+    reference: "AUD-20261207-0423",
+    date: "2026-12-07T09:06:55Z",
+    utilisateur: { id: "u-ya", nomComplet: "Yapi Adjoua", role: "Secretaire" },
+    type: "Conflit",
+    action: "Conflit de créneau",
+    entite: { type: "RendezVous", id: null, libelle: "Mar. 8 déc. 10h00 déjà pris · Dr Kambiré Désiré" },
+    poste: "Accueil 1",
+    adresseIp: "10.0.0.24",
+  },
+  {
+    id: "a-413",
+    reference: "AUD-20261207-0413",
+    date: "2026-12-07T08:51:30Z",
+    utilisateur: { id: "u-np", nomComplet: "Dr N’Guessan Paul", role: "Medecin" },
+    type: "Modification",
+    action: "Statut → Honoré",
+    entite: { type: "RendezVous", id: "r-0702", libelle: "Bamba Koffi · lun. 7 déc. 08h30" },
+    poste: "Consultation 2",
+    changements: [{ champ: "statut", libelle: "Statut", avant: "Planifié", apres: "Honoré" }],
+  },
+  {
+    id: "a-412",
+    reference: "AUD-20261207-0412",
+    date: "2026-12-07T08:47:10Z",
+    utilisateur: { id: "u-ks", nomComplet: "Kouadio Serge", role: "Admin" },
+    type: "Compte",
+    action: "Compte désactivé",
+    entite: { type: "Utilisateur", id: "u-pa", libelle: "p.assi@lespalmiers.ci" },
+    poste: "Direction",
+  },
+  {
+    id: "a-410",
+    reference: "AUD-20261207-0410",
+    date: "2026-12-07T08:02:05Z",
+    utilisateur: { id: "u-np", nomComplet: "Dr N’Guessan Paul", role: "Medecin" },
+    type: "Connexion",
+    action: "Connexion",
+    entite: { type: "Session", id: null, libelle: "Poste Consultation 2" },
+    poste: "Consultation 2",
+    adresseIp: "10.0.0.42",
   },
 ];

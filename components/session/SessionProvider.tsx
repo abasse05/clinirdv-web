@@ -1,5 +1,6 @@
 "use client";
 
+import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { createContext, useContext, type ReactNode } from "react";
 import { AppShell } from "@/components/layout/AppShell";
@@ -26,15 +27,21 @@ export function useSession(): SessionUtilisateur {
   return session;
 }
 
-/** Coque de l'application branchée sur la session courante, avec la déconnexion. */
+/**
+ * Coque de l'application branchée sur la session courante, avec la déconnexion.
+ * À placer sous `QueryProvider` : la déconnexion vide le cache de données.
+ */
 export function SessionAppShell({ children }: { children: ReactNode }) {
   const session = useSession();
   const router = useRouter();
+  const queryClient = useQueryClient();
   const { show } = useToast();
 
   async function deconnecter() {
     try {
       await seDeconnecter();
+      // Le client de requêtes survit à la navigation : rien ne doit rester pour le compte suivant.
+      queryClient.clear();
       router.replace(ROUTE_CONNEXION);
       router.refresh();
     } catch (erreur) {

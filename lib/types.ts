@@ -211,6 +211,30 @@ export type AnnulerRendezVous = {
 };
 
 /**
+ * Activité de la clinique sur une période (GET /api/statistiques/activite?du=…&au=…, Admin).
+ * Les jours sont des dates ISO "2026-12-07" (fuseau d'Abidjan), bornes incluses.
+ */
+export type StatistiquesActivite = {
+  du: string;
+  au: string;
+  /** Nombre de RDV de la période, tous statuts confondus. */
+  total: number;
+  parStatut: Record<StatutRdv, number>;
+  /**
+   * Période de comparaison (« +9 % vs semaine 49 ») : mois civil précédent pour un mois complet,
+   * sinon la même période décalée d'un nombre entier de semaines (mêmes jours ouvrés).
+   */
+  periodePrecedente: { du: string; au: string; total: number };
+  /** Un élément par jour d'ouverture de la période (dimanches exclus). */
+  parJour: { jour: string; total: number }[];
+  /** Tous les médecins, du plus chargé au moins chargé. */
+  parMedecin: { medecin: MedecinResume; total: number; annules: number }[];
+  medecins: { actifs: number; total: number; inactifs: { medecin: MedecinResume; motif: string | null }[] };
+  /** Dossiers patients créés pendant la période. */
+  nouveauxPatients: number;
+};
+
+/**
  * Erreur ProblemDetails renvoyée par l'API.
  * Pour un créneau déjà pris : status 409 et `creneauxProposes` renseigné.
  */

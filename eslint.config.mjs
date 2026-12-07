@@ -96,6 +96,40 @@ export default defineConfig([
     files: ["components/theme/ThemeSwitcher.tsx"], // pastilles d'aperçu des deux thèmes
     rules: { "clinirdv/pas-de-couleur-en-dur": ["error", { valeursSeulesAutorisees: true }] },
   },
+  /*
+   * Frontières des données (CLAUDE.md, « Données et état ») :
+   * - les écrans passent par lib/services/* ; lib/demo.ts n'est lu que par /kit et le magasin du serveur ;
+   * - les composants, services et requêtes s'exécutent dans le navigateur : rien de lib/server/.
+   * Les pages et layouts (app) gardent l'accès à lib/server/session et lib/server/horloge.
+   */
+  {
+    files: ["app/(app)/**/*.{ts,tsx}"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            { group: ["@/lib/demo", "**/lib/demo"], message: "Un écran n’importe jamais lib/demo.ts : passer par lib/services/*." },
+            { group: ["@/lib/server/demo/*", "**/lib/server/demo/*"], message: "Le magasin de démo est réservé aux routes /api." },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: ["components/**/*.{ts,tsx}", "lib/services/**/*.ts", "lib/query/**/*.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            { group: ["@/lib/demo", "**/lib/demo"], message: "lib/demo.ts est réservé à /kit et à lib/server/demo/." },
+            { group: ["@/lib/server/*", "@/lib/server/**", "**/lib/server/*"], message: "Code exécuté dans le navigateur : passer par une route /api et lib/services/*." },
+          ],
+        },
+      ],
+    },
+  },
   // Remplace les exclusions par défaut d'eslint-config-next (.next, out, build, next-env.d.ts).
   globalIgnores([
     ".next/**",

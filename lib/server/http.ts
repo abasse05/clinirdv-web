@@ -1,4 +1,5 @@
 import "server-only";
+import { ecartJours, estJourIso } from "@/lib/horloge";
 import type { ProblemDetails, Role, SessionUtilisateur } from "@/lib/types";
 import { lireSession } from "./session";
 
@@ -75,4 +76,30 @@ export async function protegerRoute(
     return probleme(403, "Accès refusé", "Vous n’avez pas accès à cet élément.");
   }
   return session;
+}
+
+/** Réponse JSON d'une route /api, jamais mise en cache (données propres à l'utilisateur). */
+export function reponseJson(donnees: unknown, status = 200): Response {
+  return Response.json(donnees, { status, headers: { "Cache-Control": "no-store" } });
+}
+
+/** Jour ISO « AAAA-MM-JJ » valide, ou `null`. */
+export function lireJourIso(valeur: string | null): string | null {
+  return valeur && estJourIso(valeur) ? valeur : null;
+}
+
+/**
+ * Plage de jours `?du=AAAA-MM-JJ&au=AAAA-MM-JJ` (bornes incluses) : `du ≤ au` et au plus `maxJours` jours.
+ * Renvoie la plage, ou une réponse 400 en ProblemDetails.
+ */
+export function lirePlage(params: URLSearchParams, maxJours: number): { du: string; au: string } | Response {
+  const du = lireJourIso(params.get("du"));
+  const au = lireJourIso(params.get("au"));
+  if (!du || !au) {
+    return probleme(400, "Requête invalide", "Les paramètres « du » et « au » sont obligatoires, au format AAAA-MM-JJ.");
+  }
+  const jours = ecartJours(du, au) + 1;
+  if (jours < 1) return probleme(400, "Requête invalide", "La date « du » doit précéder ou égaler la date « au ».");
+  if (jours > maxJours) return probleme(400, "Requête invalide", `La période demandée dépasse ${maxJours} jours.`);
+  return { du, au };
 }

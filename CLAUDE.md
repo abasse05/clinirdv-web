@@ -57,6 +57,7 @@ Vérifié par la règle ESLint `clinirdv/pas-de-couleur-en-dur`.
 - `components/audit` : `AuditRow`, `AuditDiff`, `AuditTypeIcon`
 - `components/brand` : `Logo`, `LogoMark`, `BandeTissee`, `Zigzag`, `TrianglesVides`
 - `components/theme` : `ThemeProvider`/`useTheme`, `ThemeSwitcher`
+- `components/horloge` : `HorlogeProvider`, `useMaintenant`, `useAujourdhui` ; `components/query` : `QueryProvider` (infrastructure, sans rendu visible)
 - `components/icons/Icon.tsx` : `<Icon name="…" />` (liste dans `ICON_NAMES`)
 
 Les pages `/kit` et `/kit/metier` montrent chaque composant en situation. **Si un besoin n'est pas couvert, me le signaler avant de créer un composant ou un style.** Ne jamais inventer un nouveau style.
@@ -72,11 +73,12 @@ Les pages `/kit` et `/kit/metier` montrent chaque composant en situation. **Si u
 ## Conventions de code
 
 - **Textes d'interface en français**, avec apostrophe typographique (`’`) et points de suspension `…`.
-- **Dates et heures** : uniquement via `lib/format.ts` (fuseau `Africa/Abidjan`, `formatDateLongue`, `formatHeure`, `formatPlage`, `formatRelatif`, `formatAge`, `nomPatient`, `nomMedecin`…). Jamais de `toLocaleString` direct.
+- **Dates et heures** : uniquement via `lib/format.ts` (fuseau `Africa/Abidjan`, `formatDateLongue`, `formatHeure`, `formatPlage`, `formatRelatif`, `formatAge`, `nomPatient`, `nomMedecin`…). Jamais de `toLocaleString` direct. Calculs sur les jours (ISO `AAAA-MM-JJ`) : `lib/horloge.ts` (`jourIso`, `ajouterJours`, `debutSemaine`, `plageSemaine`).
+- **Maintenant** : une seule horloge, `lib/horloge.ts`. En mode démo, « maintenant » est figé au lundi 7 décembre 2026, 09h20 (`INSTANT_DEMO`) ; sinon c'est l'heure réelle. Le serveur décide (`lib/server/horloge.ts` : `horlogeFigee`, `maintenantServeur`, `aujourdhuiServeur`) et transmet au navigateur via `HorlogeProvider` (layout `(app)`). Un écran ne fait jamais `new Date()` pour « maintenant » : il utilise `useMaintenant()` / `useAujourdhui()` et passe la valeur à `NextPatientCard`, `formatRelatif`, `formatAge`, `NowLine`.
 - **Téléphones** : via `lib/phone.ts`. Stockage en E.164 `+225…` (`toE164`), 10 chiffres, préfixes 01, 05, 07, 21, 25, 27 (`phoneError`, `isValidPhone`), affichage avec `formatLocal`/`formatInternational`. Saisie avec `PhoneInput`.
 - **Réseau** : les écrans appellent `lib/services/*`, qui seuls utilisent `lib/api.ts` (`api<T>()`, `ApiError`, `messageErreur()`). Aucun `fetch` dans les composants.
 - **Types** : `lib/types.ts`, alignés sur l'API. Listes `as const` + type dérivé (`STATUTS_RDV` → `StatutRdv`), libellés dans des `Record` (`ROLE_LIBELLES`, `MOTIF_ANNULATION_LIBELLES`).
-- **Démo** : `lib/demo.ts` n'est importé que par `/kit` et par les implémentations de démonstration dans `lib/services/*`. Un écran n'importe jamais `lib/demo.ts` directement.
+- **Démo** : `lib/demo.ts` n'est importé que par `/kit` et par le magasin de démo du serveur (`lib/server/demo/`). Un écran, un composant, un service ou une requête n'importe jamais `lib/demo.ts` ni `lib/server/*` (règle ESLint `no-restricted-imports` ; les layouts et pages `(app)` gardent `lib/server/session` et `lib/server/horloge`).
 - **Classes** : assembler avec `cn()` (`lib/cn.ts`).
 - **Imports** : alias `@/` (`@/components/ui/Button`, `@/lib/format`).
 - **Nommage** : un fichier PascalCase par famille de composants (`AppointmentCard.tsx` exporte aussi `FreeSlot`, `NowLine`) ; exports nommés, pas d'`export default` sauf pour les fichiers spéciaux de Next (`page`, `layout`…). Composants en anglais, domaine et props en français (`statut`, `rdv`, `creneaux`, `onValueChange`). Valeurs d'énumération sans accents (`Planifie`, `Secretaire`).
@@ -85,11 +87,14 @@ Les pages `/kit` et `/kit/metier` montrent chaque composant en situation. **Si u
 
 ## Données et état
 
-- Les écrans obtiennent leurs données uniquement via `lib/services/*` (premier service : `auth.ts`) : une fonction par cas d'usage, typée avec `lib/types.ts`. En phase démo, les services renvoient les données de `lib/demo.ts` avec un léger délai simulé et reproduisent les erreurs de l'API (401, 403, 409 avec `creneauxProposes`). Au branchement, seul l'intérieur des services changera.
+- **Chaîne d'un appel** : écran → `useQuery(requetes.…)` / `useMutation` (TanStack Query) → `lib/services/*` (une fonction par cas d'usage, typée avec `lib/types.ts`, via `api()`) → route BFF `app/api/...` → API .NET (`relayerVersApi`) ou, en mode démo, magasin `lib/server/demo/`.
+- **Mode démo côté serveur** : avec `AUTH_MODE=demo`, les routes `/api/...` lisent et modifient le magasin en mémoire `lib/server/demo/` (`server-only`) : `magasin.ts` (initialisé depuis `lib/demo.ts`, sur `globalThis`, remis à zéro au redémarrage du serveur, contrôle de `version` → 409), `droits.ts` (périmètre du médecin déduit de son compte via `Medecin.utilisateurId`, jamais d'un paramètre ; confrère → 403), `delai.ts` (300 à 600 ms simulés). Sans `AUTH_MODE=demo`, les routes relaient vers l'API (`lib/server/relais-api.ts`, 501 tant qu'il n'est pas branché). Au branchement, seul l'intérieur des routes change ; services et écrans ne bougent pas.
+- **Route `/api/...` de données** : `protegerRoute` (rôles) → validation des paramètres (`lirePlage`, `lireJourIso`, 400 en ProblemDetails) → relais ou démo (`delaiDemo`, droits) → `reponseJson` (`Cache-Control: no-store`). Chaque route documente ses règles côté API dans `docs/api/regles-<domaine>.md`.
+- **TanStack Query** (`@tanstack/react-query`, version épinglée) : `QueryProvider` dans le layout `(app)`. Clés centralisées dans `lib/query/cles.ts` (jamais de clé composée à la main), requêtes prêtes à l'emploi dans `lib/query/requetes.ts` (`queryOptions`). Valeurs par défaut : `staleTime` 30 s, aucune nouvelle tentative sur 400/401/403/404/409/422/429, au plus 2 sinon, `mutations.retry: false`. Mutations : mise à jour optimiste (`onMutate`), retour en arrière (`onError`), invalidation de la racine du domaine (`cles.<domaine>.tout`). Hors connexion : requêtes en pause, données en cache affichées, `useEnLigne()` (`lib/query/en-ligne.ts`). La déconnexion vide le cache (`queryClient.clear()`). Devtools en développement seulement (devDependency, import dynamique).
 - Filtres, date, vue, recherche et pagination : dans les paramètres d'URL (`searchParams`), pas dans un état React.
-- Session (utilisateur, rôle) : un Context alimenté par le serveur, sans jamais de jeton. Thème : `ThemeProvider`.
+- Session (utilisateur, rôle) : un Context alimenté par le serveur, sans jamais de jeton. Thème : `ThemeProvider`. Horloge : `HorlogeProvider`.
 - État local d'un écran : `useState`, ou `useReducer` pour les parcours en plusieurs étapes.
-- Pas de Redux ni de Zustand. TanStack Query sera ajouté au branchement de l'API, pas avant.
+- Pas de Redux ni de Zustand.
 
 ## Contrat avec l'API .NET 10 (à venir)
 

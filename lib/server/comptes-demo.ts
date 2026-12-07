@@ -3,8 +3,9 @@ import type { SessionUtilisateur } from "@/lib/types";
 
 /**
  * Comptes de démonstration, acceptés uniquement si AUTH_MODE=demo (voir .env.example).
- * Mêmes identifiants que les sessions du kit (`lib/demo.ts`), redéclarés ici car
- * `lib/demo.ts` est réservé au kit et aux services.
+ * Mêmes identifiants que les sessions du kit (`lib/demo.ts`), redéclarés ici car le mot de passe
+ * ne doit jamais se trouver dans `lib/demo.ts`, que lit aussi la vitrine /kit côté navigateur.
+ * Le compte médecin `u-np` est rattaché à la fiche `m-np` par `Medecin.utilisateurId`.
  * Disparaît au branchement de l'API .NET.
  */
 export const MOT_DE_PASSE_DEMO = "Palmiers2026!";

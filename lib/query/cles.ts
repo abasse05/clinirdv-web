@@ -1,0 +1,25 @@
+import type { FiltreRendezVous } from "@/lib/services/rendez-vous";
+
+/*
+ * Clés de requête TanStack Query, centralisées : un écran ne compose jamais une clé à la main.
+ * Chaque domaine expose une racine (`tout`) pour invalider en bloc après une modification,
+ * par exemple `queryClient.invalidateQueries({ queryKey: cles.rendezVous.tout })`.
+ */
+export const cles = {
+  rendezVous: {
+    tout: ["rendez-vous"] as const,
+    liste: ({ du, au, medecinId }: FiltreRendezVous) => ["rendez-vous", "liste", { du, au, medecinId: medecinId ?? null }] as const,
+  },
+  medecins: {
+    tout: ["medecins"] as const,
+    liste: () => ["medecins", "liste"] as const,
+  },
+  statistiques: {
+    tout: ["statistiques"] as const,
+    activite: ({ du, au }: { du: string; au: string }) => ["statistiques", "activite", { du, au }] as const,
+  },
+  audit: {
+    tout: ["audit"] as const,
+    dernieres: (taille: number) => ["audit", "dernieres", taille] as const,
+  },
+};
