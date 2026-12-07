@@ -60,10 +60,14 @@ export function construireCsp(nonce: string, options: { dev: boolean; upgrade: b
   return directives.join("; ");
 }
 
-/** Fonctionnalités du navigateur dont l'application n'a pas besoin (toutes reconnues par Chrome). */
+/**
+ * Fonctionnalités du navigateur dont l'application n'a pas besoin. Chacune doit figurer dans la liste de Chromium
+ * (`services/network/public/cpp/permissions_policy/permissions_policy_features.json5`), sinon la console affiche
+ * « Unrecognized feature ». Vérifié en décembre 2026 ; `hid`, `serial` et `usb` dépendent de fonctionnalités stables.
+ * `browsing-topics` est retiré : Chrome a abandonné l'API Topics et ne reconnaît plus ce nom.
+ */
 const PERMISSIONS_DESACTIVEES = [
   "accelerometer",
-  "browsing-topics",
   "camera",
   "display-capture",
   "geolocation",
