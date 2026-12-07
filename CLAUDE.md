@@ -49,6 +49,7 @@ S'utilisent comme utilitaires Tailwind (`bg-*`, `text-*`, `border-*`, `ring-*`�
 
 Autres jetons : rayons `rounded-champ` (16), `rounded-bouton` (16), `rounded-carte` (20), `rounded-panneau` (28), `rounded-entete` (32, bas des en-têtes mobiles sur fond structure : `rounded-b-entete` dans `DashboardHero` et l'écran de connexion) — pour un rayon de maquette, prendre le jeton le plus proche si l'écart est de 2 px au plus ; au-delà, s'il revient sur plusieurs planches, proposer un nouveau jeton plutôt qu'une valeur arbitraire ; polices `font-titre` (Bricolage) et `font-sans` (Figtree) ; animation `animate-pulse-doux`. `--logo-fond`, `--logo-trait` et `--logo-pavillon` sont réservés à `components/brand/Logo.tsx`.
 Écarts tolérés, déjà présents dans le kit : pastille `bg-white` du `Switch`, pastilles hex de `ThemeSwitcher`. Ne pas les reproduire, ne pas les corriger sans demande. Pour un voile sur fond `structure`, utiliser `bg-voile` ou `bg-voile-fort`, jamais `bg-white/…`.
+Exception pour les **fichiers d'icône uniquement** (`app/icon.svg`, `app/apple-icon.png`) : copies statiques du `LogoMark` aux couleurs Terracotta écrites en dur (`--logo-fond`, `--logo-trait`, `--logo-pavillon`), car un fichier statique ne lit pas les variables CSS. Si ces jetons changent, régénérer les deux fichiers. Aucune autre couleur en dur.
 Vérifié par la règle ESLint `clinirdv/pas-de-couleur-en-dur`.
 
 **Réutiliser le kit, ne rien dupliquer.** Avant de créer quoi que ce soit, chercher dans :

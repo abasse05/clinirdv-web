@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">
+  <!-- Favicon : LogoMark (components/brand/Logo.tsx), thème Terracotta.
+       Couleurs en dur (--logo-fond, --logo-trait, --logo-pavillon de app/globals.css) :
+       un fichier d'icône statique ne lit pas les variables CSS. À tenir à jour avec les jetons. -->
+  <rect width="48" height="48" rx="14" fill="#b4532f"/>
+  <path d="M15 9V19a9 9 0 0 0 18 0V9" fill="none" stroke="#fff7ec" stroke-width="3" stroke-linecap="round"/>
+  <path d="M24 28v5a6 6 0 0 0 6 6h2a6 6 0 0 0 6-6v-3" fill="none" stroke="#fff7ec" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="38" cy="26" r="4.5" fill="#f5e3c2" stroke="#fff7ec" stroke-width="2"/>
+  <circle cx="38" cy="26" r="1.5" fill="#b4532f"/>
+  <circle cx="15" cy="8" r="2" fill="#fff7ec"/>
+  <circle cx="33" cy="8" r="2" fill="#fff7ec"/>
+</svg>
