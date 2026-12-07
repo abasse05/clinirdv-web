@@ -126,7 +126,15 @@ export type RendezVous = {
   rappelSms: boolean;
   creePar: string;
   creeLe: string;
-  /** Jeton de concurrence (rowversion / xmin PostgreSQL) renvoyé dans les mises à jour. */
+  /**
+   * Instant ISO de l'arrivée du patient en salle d'attente (noté par le secrétariat), sinon absent ou `null`.
+   * N'est pas un statut : le RDV reste `Planifie` jusqu'à la consultation.
+   */
+  arriveLe?: string | null;
+  /**
+   * Jeton de concurrence (rowversion / xmin PostgreSQL). Toute modification le renvoie dans l'en-tête
+   * `If-Match` (voir `enTeteVersion` dans lib/api.ts) ; périmé → 409 `version-perimee`.
+   */
   version: string;
 };
 
@@ -233,6 +241,17 @@ export type StatistiquesActivite = {
   /** Dossiers patients créés pendant la période. */
   nouveauxPatients: number;
 };
+
+/**
+ * Valeurs de `ProblemDetails.type` propres à CliniRdv, pour distinguer les 409 :
+ * - `versionPerimee` : la version envoyée dans `If-Match` ne correspond plus (modifié sur un autre poste) ;
+ * - `etatIncompatible` : l'action n'est pas permise dans l'état actuel (RDV annulé, déjà arrivé…).
+ * Un créneau pris se reconnaît à `creneauxProposes`. Sinon `type` vaut "about:blank".
+ */
+export const TYPES_PROBLEME = {
+  versionPerimee: "urn:clinirdv:probleme:version-perimee",
+  etatIncompatible: "urn:clinirdv:probleme:etat-incompatible",
+} as const;
 
 /**
  * Erreur ProblemDetails renvoyée par l'API.

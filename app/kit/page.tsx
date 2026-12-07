@@ -235,7 +235,7 @@ export default function KitPage() {
           </div>
         </Section>
 
-        <Section id="etats" title="États : vide, chargement, erreur">
+        <Section id="etats" title="États : vide, chargement, erreur, hors connexion">
           <div className="grid gap-5 md:grid-cols-3">
             <div className="rounded-panneau bg-surface shadow-[inset_0_0_0_1px_var(--filet)]">
               <EmptyState
@@ -263,6 +263,9 @@ export default function KitPage() {
               Par sécurité, reconnectez-vous pour continuer. Vous reviendrez ensuite à la page que vous consultiez.
             </Notice>
             <Notice ton="erreur">Adresse e-mail ou mot de passe incorrect.</Notice>
+            <Notice ton="hors-ligne" titre="Hors connexion." className="md:col-span-2">
+              Données de 09h12. Les modifications reprendront au retour du réseau.
+            </Notice>
           </div>
         </Section>
 

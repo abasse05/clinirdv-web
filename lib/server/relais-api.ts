@@ -11,11 +11,12 @@ import { probleme } from "./http";
  * - Chemin amont issu d'une liste blanche ou construit par le route handler, jamais recopié
  *   de l'URL entrante : la requête et son jeton ne doivent pas pouvoir viser un autre serveur.
  * - `redirect: "error"` : on ne suit pas une redirection de l'API avec le jeton.
- * - En-têtes envoyés : Accept, Content-Type, Authorization: Bearer <jeton d'accès lu dans la
- *   session (lib/server/session.ts)>. Jamais le Cookie ni l'Authorization du navigateur.
+ * - En-têtes envoyés : Accept, Content-Type, If-Match (version attendue d'une mutation, recopiée
+ *   telle quelle après `lireIfMatch`), Authorization: Bearer <jeton d'accès lu dans la session
+ *   (lib/server/session.ts)>. Jamais le Cookie ni l'Authorization du navigateur.
  * - 401 de l'API : tenter un rafraîchissement du jeton (cookie de rafraîchissement), sinon 401.
- * - Réponse : statut et corps JSON / ProblemDetails relayés tels quels (dont 409 `creneauxProposes`),
- *   sans en-têtes Set-Cookie de l'API.
+ * - Réponse : statut et corps JSON / ProblemDetails relayés tels quels (dont 409 `creneauxProposes`,
+ *   `version-perimee`, `etat-incompatible`), avec l'en-tête ETag, sans en-têtes Set-Cookie de l'API.
  * - Aucune donnée patient ni jeton dans les logs.
  */
 

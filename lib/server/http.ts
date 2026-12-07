@@ -13,9 +13,16 @@ const METHODES_SURES = new Set(["GET", "HEAD", "OPTIONS"]);
 /**
  * Réponse d'erreur au format ProblemDetails (RFC 9457), jamais mise en cache.
  * `enTetes` : en-têtes supplémentaires, par exemple `Retry-After` sur un 429.
+ * `type` : identifiant du problème (`TYPES_PROBLEME` de lib/types.ts), "about:blank" par défaut.
  */
-export function probleme(status: number, title: string, detail?: string, enTetes?: Record<string, string>): Response {
-  const corps: ProblemDetails = { type: "about:blank", title, status, ...(detail ? { detail } : {}) };
+export function probleme(
+  status: number,
+  title: string,
+  detail?: string,
+  enTetes?: Record<string, string>,
+  type: string = "about:blank",
+): Response {
+  const corps: ProblemDetails = { type, title, status, ...(detail ? { detail } : {}) };
   return Response.json(corps, {
     status,
     headers: { ...enTetes, "Content-Type": "application/problem+json", "Cache-Control": "no-store" },
@@ -79,8 +86,35 @@ export async function protegerRoute(
 }
 
 /** Réponse JSON d'une route /api, jamais mise en cache (données propres à l'utilisateur). */
-export function reponseJson(donnees: unknown, status = 200): Response {
-  return Response.json(donnees, { status, headers: { "Cache-Control": "no-store" } });
+export function reponseJson(donnees: unknown, status = 200, enTetes?: Record<string, string>): Response {
+  return Response.json(donnees, { status, headers: { ...enTetes, "Cache-Control": "no-store" } });
+}
+
+/** ETag fort d'une ressource versionnée : `"<version>"`. */
+export function etag(version: string): string {
+  return `"${version}"`;
+}
+
+/** ETag fort unique : caractères visibles hors guillemet et espace (RFC 9110, etagc). */
+const RE_IF_MATCH = /^"([\x21\x23-\x7E]{1,200})"$/;
+
+/**
+ * Version attendue par une mutation, lue dans l'en-tête `If-Match` (convention de toutes les
+ * modifications d'une ressource versionnée, voir docs/api/regles-rendez-vous.md).
+ * Renvoie la version, ou une réponse 400 si l'en-tête manque, est faible (`W/"…"`), vaut `*`,
+ * contient plusieurs valeurs ou est mal formé.
+ */
+export function lireIfMatch(request: Request): string | Response {
+  const valeur = request.headers.get("if-match")?.trim() ?? "";
+  const correspondance = RE_IF_MATCH.exec(valeur);
+  if (!correspondance) {
+    return probleme(
+      400,
+      "Requête invalide",
+      "En-tête If-Match obligatoire : la version de l’élément, entre guillemets (ETag fort).",
+    );
+  }
+  return correspondance[1];
 }
 
 /** Jour ISO « AAAA-MM-JJ » valide, ou `null`. */

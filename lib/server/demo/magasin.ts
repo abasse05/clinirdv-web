@@ -51,9 +51,20 @@ export function lireRendezVous({ du, au, medecinId }: { du: string; au: string; 
   return structuredClone(liste).sort((a, b) => a.debut.localeCompare(b.debut) || a.id.localeCompare(b.id));
 }
 
-/** Journal, du plus récent au plus ancien. */
+/** Un RDV par son identifiant, ou `null`. */
+export function lireRendezVousParId(id: string): RendezVous | null {
+  const rdv = etat().rendezVous.find((r) => r.id === id);
+  return rdv ? structuredClone(rdv) : null;
+}
+
+/**
+ * Journal, du plus récent au plus ancien. À date égale (horloge figée de la démo), la dernière
+ * entrée ajoutée passe devant : la liste est inversée avant un tri stable.
+ */
 export function lireAudit(): AuditEntry[] {
-  return structuredClone(etat().audit).sort((a, b) => b.date.localeCompare(a.date));
+  return structuredClone(etat().audit)
+    .reverse()
+    .sort((a, b) => b.date.localeCompare(a.date));
 }
 
 /* ------------------------------------------------------------------ */

@@ -8,6 +8,8 @@ import type { FiltreRendezVous } from "@/lib/services/rendez-vous";
 export const cles = {
   rendezVous: {
     tout: ["rendez-vous"] as const,
+    /** Toutes les listes (RendezVous[]), quel que soit le filtre : cible des mises à jour optimistes. */
+    listes: ["rendez-vous", "liste"] as const,
     liste: ({ du, au, medecinId }: FiltreRendezVous) => ["rendez-vous", "liste", { du, au, medecinId: medecinId ?? null }] as const,
   },
   medecins: {

@@ -1,5 +1,5 @@
 import { ROUTE_CONNEXION, cheminConnexion, isActive } from "./navigation";
-import type { ProblemDetails } from "./types";
+import { TYPES_PROBLEME, type ProblemDetails } from "./types";
 
 /*
  * Client HTTP du navigateur, modèle BFF.
@@ -36,6 +36,10 @@ export class ApiError extends Error {
   /** 409 : créneau pris entre-temps, ou version périmée. */
   get conflit() {
     return this.status === 409;
+  }
+  /** 409 dû à une version périmée (`If-Match`) : l'élément a été modifié sur un autre poste. */
+  get versionPerimee() {
+    return this.status === 409 && this.problem.type === TYPES_PROBLEME.versionPerimee;
   }
   /** 429 : trop de tentatives (blocage temporaire), voir `retryAfter`. */
   get tropDeTentatives() {
@@ -100,6 +104,14 @@ export async function api<T>(chemin: string, { body, headers, rediriger401 = tru
     throw new ApiError(problem, { retryAfter: lireRetryAfter(response.headers.get("retry-after")) });
   }
   return payload as T;
+}
+
+/**
+ * En-tête de toute modification d'une ressource versionnée : `If-Match: "<version>"` (ETag fort).
+ * `api(chemin, { method: "POST", headers: enTeteVersion(rdv.version) })`.
+ */
+export function enTeteVersion(version: string): { "If-Match": string } {
+  return { "If-Match": `"${version}"` };
 }
 
 /**

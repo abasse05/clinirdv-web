@@ -3,9 +3,14 @@
 import Link from "next/link";
 import { useMemo, useState, type ReactNode } from "react";
 import { AppShell } from "@/components/layout/AppShell";
+import { DashboardHero } from "@/components/layout/DashboardHero";
+import { FloatingActionLink } from "@/components/layout/FloatingAction";
 import { AppointmentActions } from "@/components/rdv/AppointmentActions";
-import { AppointmentCard, AppointmentCell, FreeSlot, NextPatientCard, NowLine } from "@/components/rdv/AppointmentCard";
+import { AppointmentCard, AppointmentCell, ArrivalBadge, FreeSlot, NextPatientCard, NowLine } from "@/components/rdv/AppointmentCard";
+import { CancelledRow, DayCounters, DoctorPresenceRow, compterParStatut } from "@/components/rdv/DaySummary";
 import { DayStrip } from "@/components/rdv/DayStrip";
+import { Button, buttonClasses } from "@/components/ui/Button";
+import { Icon } from "@/components/icons/Icon";
 import { SlotConflict, SlotPicker } from "@/components/rdv/SlotPicker";
 import { AuditDiff, AuditRow } from "@/components/audit/AuditDiff";
 import { Zigzag } from "@/components/brand/Motif";
@@ -13,8 +18,9 @@ import { Avatar } from "@/components/ui/Avatar";
 import { Chip, Segmented } from "@/components/ui/Segmented";
 import { Stepper } from "@/components/ui/Stepper";
 import { useToast } from "@/components/ui/Toast";
-import { AUDIT_DEMO, MAINTENANT_DEMO, MEDECINS, RDV_DU_JOUR, SESSIONS, creneauxDemo } from "@/lib/demo";
-import { formatDateLongue, formatHeure, nomMedecin } from "@/lib/format";
+import { AUDIT_DEMO, JOUR_DEMO, MAINTENANT_DEMO, MEDECINS, RDV_DU_JOUR, SESSIONS, creneauxDemo } from "@/lib/demo";
+import { formatDateLongue, formatHeure, nomMedecin, nomPatient } from "@/lib/format";
+import { jourDeSemaine } from "@/lib/horloge";
 import { MOTIF_ANNULATION_LIBELLES, type RendezVous } from "@/lib/types";
 
 type RoleDemo = keyof typeof SESSIONS;
@@ -67,6 +73,28 @@ export default function KitMetierPage() {
         </>
       ),
       action: { label: "Annuler", onAction: () => setRdvs((list) => list.map((r) => (r.id === id ? avant : r))) },
+    });
+  }
+
+  /* Tableau de bord du secrétariat : mêmes calculs que l'écran (démonstration locale, sans serveur). */
+  const compteurs = compterParStatut(rdvs);
+  const arrivant = rdvs.find((r) => r.statut === "Planifie" && !r.arriveLe && new Date(r.fin) > MAINTENANT_DEMO);
+  const ensuite = rdvs.filter((r) => r.statut === "Planifie" && new Date(r.fin) > MAINTENANT_DEMO && r.id !== arrivant?.id).slice(0, 3);
+  const annulations = rdvs.filter((r) => r.statut === "Annule");
+  const presents = MEDECINS.filter((m) => m.actif && m.horaires.some((h) => h.jour === jourDeSemaine(JOUR_DEMO))).map((m) => ({
+    medecin: m,
+    nombreRdv: rdvs.filter((r) => r.medecin.id === m.id && r.statut !== "Annule").length,
+  }));
+
+  function noterArrivee(rdv: RendezVous) {
+    setRdvs((list) => list.map((r) => (r.id === rdv.id ? { ...r, arriveLe: MAINTENANT_DEMO.toISOString() } : r)));
+    show({
+      message: (
+        <>
+          <strong>{nomPatient(rdv.patient)}</strong> est en salle d’attente.
+        </>
+      ),
+      action: { label: "Annuler", onAction: () => setRdvs((list) => list.map((r) => (r.id === rdv.id ? { ...r, arriveLe: null } : r))) },
     });
   }
 
@@ -180,6 +208,116 @@ export default function KitMetierPage() {
             />
           </Section>
         )}
+
+        <Section
+          id="secretariat"
+          title="Tableau de bord du secrétariat"
+          description="En-tête mobile, compteurs du jour, prochain arrivant, arrivée en salle d’attente, annulations, médecins présents. Le bouton flottant « Nouveau RDV » n’apparaît que sous 1024 px."
+        >
+          <div className="grid gap-6 lg:grid-cols-[390px_1fr] [&>*]:min-w-0">
+            <div className="overflow-hidden rounded-panneau shadow-[inset_0_0_0_1px_var(--filet)]">
+              <DashboardHero
+                jour={JOUR_DEMO}
+                utilisateur={SESSIONS.secretaire.nomComplet}
+                salutation="Bonjour Adjoua,"
+                chiffre={rdvs.length}
+                libelle="rendez-vous aujourd’hui"
+              >
+                <DayCounters compteurs={compteurs} surface="structure" />
+              </DashboardHero>
+              <p className="p-4 text-xs text-texte-2">DashboardHero + DayCounters (surface structure) · mobile</p>
+            </div>
+            <div className="flex flex-col gap-4">
+              <section aria-label="Chiffres du jour" className="flex flex-col gap-3.5 rounded-panneau bg-structure p-6 text-sur-structure">
+                <p>
+                  <span className="font-titre text-[64px] font-extrabold leading-none">{rdvs.length}</span>
+                  <span className="ml-2 font-semibold">rendez-vous aujourd’hui</span>
+                </p>
+                <DayCounters compteurs={compteurs} surface="structure" />
+              </section>
+              <div className="flex flex-col gap-2">
+                <p className="text-xs font-bold uppercase tracking-wider text-texte-2">Surface claire</p>
+                <DayCounters compteurs={compteurs} />
+              </div>
+              <div className="flex flex-col gap-2">
+                <p className="text-xs font-bold uppercase tracking-wider text-texte-2">Arrivée en salle d’attente</p>
+                <ArrivalBadge arriveLe="2026-12-07T09:28:00Z" className="self-start" />
+              </div>
+            </div>
+          </div>
+
+          <div className="grid gap-6 lg:grid-cols-[1.3fr_1fr] [&>*]:min-w-0">
+            {arrivant ? (
+              <NextPatientCard
+                rdv={arrivant}
+                maintenant={MAINTENANT_DEMO}
+                titre="Prochain arrivant"
+                detail="medecin"
+                telephone
+                actions={
+                  <>
+                    <Button variant="structure" icon={<Icon name="check" strokeWidth={2.4} />} onClick={() => noterArrivee(arrivant)}>
+                      Patient arrivé
+                    </Button>
+                    <a href={`tel:${arrivant.patient.telephone}`} className={buttonClasses({ variant: "secondaire" })}>
+                      <Icon name="phone" />
+                      Appeler
+                    </a>
+                  </>
+                }
+              />
+            ) : (
+              <p className="text-sm text-texte-2">Plus aucun patient attendu aujourd’hui.</p>
+            )}
+            <div className="flex flex-col gap-2">
+              <h3 className="font-titre text-xl font-bold">Ensuite</h3>
+              {ensuite.map((r) => (
+                <AppointmentCard key={r.id} rdv={r} onSelect={(x) => setSelection(x.id)} />
+              ))}
+              <p className="text-xs text-texte-2">Après « Patient arrivé », la carte passe au patient suivant et la ligne affiche l’arrivée.</p>
+            </div>
+          </div>
+
+          <div className="grid gap-6 lg:grid-cols-2 [&>*]:min-w-0">
+            <div className="flex flex-col gap-2">
+              <h3 className="font-titre text-xl font-bold">Annulations du jour · cartes (mobile)</h3>
+              <ul className="flex flex-col gap-2">
+                {annulations.map((r) => (
+                  <li key={r.id}>
+                    <CancelledRow rdv={r} />
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div className="flex flex-col gap-4">
+              <section aria-labelledby="kit-annulations" className="rounded-[26px] bg-surface p-[22px] shadow-[inset_0_0_0_1px_var(--filet)]">
+                <h3 id="kit-annulations" className="mb-2.5 font-titre text-xl font-bold">
+                  Annulations du jour · lignes (ordinateur)
+                </h3>
+                <ul>
+                  {annulations.map((r) => (
+                    <li key={r.id}>
+                      <CancelledRow rdv={r} presentation="ligne" />
+                    </li>
+                  ))}
+                </ul>
+              </section>
+              <section aria-labelledby="kit-presents" className="rounded-[26px] bg-surface p-[22px] shadow-[inset_0_0_0_1px_var(--filet)]">
+                <h3 id="kit-presents" className="mb-2.5 font-titre text-xl font-bold">
+                  Médecins présents
+                </h3>
+                <ul>
+                  {presents.map(({ medecin, nombreRdv }) => (
+                    <li key={medecin.id}>
+                      <DoctorPresenceRow medecin={medecin} nombreRdv={nombreRdv} />
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            </div>
+          </div>
+          <FloatingActionLink href="#secretariat" label="Nouveau RDV" labelAccessible="Nouveau RDV : prendre un rendez-vous" />
+        </Section>
 
         <Section id="semaine" title="Cellules de la vue semaine">
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">

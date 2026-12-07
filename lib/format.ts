@@ -17,6 +17,7 @@ const dateCourte = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "sh
 const jourSemaine = new Intl.DateTimeFormat("fr-FR", { weekday: "short", timeZone: FUSEAU });
 const jourSemaineLong = new Intl.DateTimeFormat("fr-FR", { weekday: "long", timeZone: FUSEAU });
 const jourMois = new Intl.DateTimeFormat("fr-FR", { day: "numeric", timeZone: FUSEAU });
+const jourCourt = new Intl.DateTimeFormat("fr-FR", { weekday: "short", day: "numeric", month: "short", timeZone: FUSEAU });
 const heures = new Intl.DateTimeFormat("fr-FR", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: FUSEAU });
 
 function toDate(value: string | Date): Date {
@@ -37,6 +38,11 @@ export function formatDateTitre(value: string | Date): string {
 /** "7 déc. 2026" */
 export function formatDateCourte(value: string | Date): string {
   return dateCourte.format(toDate(value));
+}
+
+/** "lun. 7 déc." (listes, journal d'audit) */
+export function formatJourCourt(value: string | Date): string {
+  return jourCourt.format(toDate(value));
 }
 
 /** "09h30" */

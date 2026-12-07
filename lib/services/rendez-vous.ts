@@ -1,9 +1,10 @@
-import { api } from "@/lib/api";
+import { api, enTeteVersion } from "@/lib/api";
 import type { RendezVous } from "@/lib/types";
 
 /*
  * Rendez-vous, via les routes BFF /api/rendez-vous.
  * Un médecin ne reçoit que ses propres RDV (filtré côté serveur, 403 sur le médecin d'un confrère).
+ * Modifications : la version attendue passe dans `If-Match` (enTeteVersion), jamais dans le corps.
  */
 
 export type FiltreRendezVous = {
@@ -19,4 +20,14 @@ export function listerRendezVous({ du, au, medecinId }: FiltreRendezVous): Promi
   const params = new URLSearchParams({ du, au });
   if (medecinId) params.set("medecinId", medecinId);
   return api<RendezVous[]>(`/api/rendez-vous?${params}`);
+}
+
+/** Note l'arrivée du patient en salle d'attente (Secrétaire, Admin). Renvoie le RDV avec sa nouvelle version. */
+export function marquerArrivee(id: string, version: string): Promise<RendezVous> {
+  return api<RendezVous>(`/api/rendez-vous/${encodeURIComponent(id)}/arrivee`, { method: "POST", headers: enTeteVersion(version) });
+}
+
+/** Retire l'arrivée notée (« Annuler » du toast). Renvoie le RDV avec sa nouvelle version. */
+export function annulerArrivee(id: string, version: string): Promise<RendezVous> {
+  return api<RendezVous>(`/api/rendez-vous/${encodeURIComponent(id)}/arrivee`, { method: "DELETE", headers: enTeteVersion(version) });
 }

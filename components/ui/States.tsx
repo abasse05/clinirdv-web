@@ -47,36 +47,50 @@ export function ErrorState({ title, description, code, icon = "alert", action, c
   );
 }
 
+type TonNotice = "info" | "erreur" | "hors-ligne";
+
 type NoticeProps = {
-  /** "info" : session expirée, information ; "erreur" : échec d'une action. */
-  ton: "info" | "erreur";
+  /**
+   * "info" : session expirée, information ; "erreur" : échec d'une action ;
+   * "hors-ligne" : réseau coupé, données en cache affichées (maquette E-Etats).
+   */
+  ton: TonNotice;
   titre?: ReactNode;
   children?: ReactNode;
-  /** Par défaut : cadenas pour "info", alerte pour "erreur". */
+  /** Par défaut : cadenas pour "info", alerte pour "erreur", réseau coupé pour "hors-ligne". */
   icon?: IconName;
   className?: string;
 };
 
+const NOTICE: Record<TonNotice, { classes: string; icon: IconName }> = {
+  info: { classes: "bg-accent-pale text-accent-pale-texte", icon: "lock" },
+  erreur: { classes: "bg-danger-pale text-danger-texte", icon: "alert" },
+  "hors-ligne": { classes: "bg-encre text-fond", icon: "wifiOff" },
+};
+
 /**
  * Bandeau de message en ligne, au-dessus d'un formulaire ou d'une liste.
- * Ne porte pas de rôle ARIA : le placer dans une zone `aria-live` (ou `role="alert"`)
- * toujours présente dans la page pour qu'il soit annoncé.
+ * - "info" et "erreur" ne portent pas de rôle ARIA : les placer dans une zone `aria-live`
+ *   (ou `role="alert"`) toujours présente dans la page pour qu'ils soient annoncés.
+ * - "hors-ligne" porte `role="status"` : annoncé poliment à son apparition.
+ *   Titre et texte sur une seule phrase : « Hors connexion. Données de 09h12. … »
  */
 export function Notice({ ton, titre, children, icon, className }: NoticeProps) {
-  const erreur = ton === "erreur";
+  const style = NOTICE[ton];
+  const horsLigne = ton === "hors-ligne";
   return (
-    <div
-      className={cn(
-        "flex items-start gap-3 rounded-carte p-4",
-        erreur ? "bg-danger-pale text-danger-texte" : "bg-accent-pale text-accent-pale-texte",
-        className,
+    <div role={horsLigne ? "status" : undefined} className={cn("flex items-start gap-3 rounded-carte p-4", style.classes, className)}>
+      <Icon name={icon ?? style.icon} size={20} strokeWidth={2.2} className="mt-px shrink-0" />
+      {horsLigne ? (
+        <p className="text-sm leading-relaxed">
+          {titre && <strong className="font-bold">{titre}</strong>} {children}
+        </p>
+      ) : (
+        <div className="flex flex-col gap-0.5 text-sm leading-relaxed">
+          {titre && <p className="font-bold">{titre}</p>}
+          {children && <div>{children}</div>}
+        </div>
       )}
-    >
-      <Icon name={icon ?? (erreur ? "alert" : "lock")} size={20} strokeWidth={2.2} className="mt-px shrink-0" />
-      <div className="flex flex-col gap-0.5 text-sm leading-relaxed">
-        {titre && <p className="font-bold">{titre}</p>}
-        {children && <div>{children}</div>}
-      </div>
     </div>
   );
 }
