@@ -104,5 +104,6 @@ export default defineConfig([
     "node_modules/**",
     ".yarn/**",
     "next-env.d.ts",
+    "docs/**", // export HTML du prototype (docs/maquettes/prototype/)
   ]),
 ]);

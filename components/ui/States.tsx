@@ -47,6 +47,40 @@ export function ErrorState({ title, description, code, icon = "alert", action, c
   );
 }
 
+type NoticeProps = {
+  /** "info" : session expirée, information ; "erreur" : échec d'une action. */
+  ton: "info" | "erreur";
+  titre?: ReactNode;
+  children?: ReactNode;
+  /** Par défaut : cadenas pour "info", alerte pour "erreur". */
+  icon?: IconName;
+  className?: string;
+};
+
+/**
+ * Bandeau de message en ligne, au-dessus d'un formulaire ou d'une liste.
+ * Ne porte pas de rôle ARIA : le placer dans une zone `aria-live` (ou `role="alert"`)
+ * toujours présente dans la page pour qu'il soit annoncé.
+ */
+export function Notice({ ton, titre, children, icon, className }: NoticeProps) {
+  const erreur = ton === "erreur";
+  return (
+    <div
+      className={cn(
+        "flex items-start gap-3 rounded-carte p-4",
+        erreur ? "bg-danger-pale text-danger-texte" : "bg-accent-pale text-accent-pale-texte",
+        className,
+      )}
+    >
+      <Icon name={icon ?? (erreur ? "alert" : "lock")} size={20} strokeWidth={2.2} className="mt-px shrink-0" />
+      <div className="flex flex-col gap-0.5 text-sm leading-relaxed">
+        {titre && <p className="font-bold">{titre}</p>}
+        {children && <div>{children}</div>}
+      </div>
+    </div>
+  );
+}
+
 /** Bloc gris de chargement. Combiner plusieurs blocs dans un conteneur aria-busy. */
 export function Skeleton({ className }: { className?: string }) {
   return <span aria-hidden="true" className={cn("block animate-pulse-doux rounded-lg bg-filet", className)} />;

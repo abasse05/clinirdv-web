@@ -9,12 +9,15 @@ import { lireSession } from "./session";
 
 const METHODES_SURES = new Set(["GET", "HEAD", "OPTIONS"]);
 
-/** Réponse d'erreur au format ProblemDetails (RFC 9457), jamais mise en cache. */
-export function probleme(status: number, title: string, detail?: string): Response {
+/**
+ * Réponse d'erreur au format ProblemDetails (RFC 9457), jamais mise en cache.
+ * `enTetes` : en-têtes supplémentaires, par exemple `Retry-After` sur un 429.
+ */
+export function probleme(status: number, title: string, detail?: string, enTetes?: Record<string, string>): Response {
   const corps: ProblemDetails = { type: "about:blank", title, status, ...(detail ? { detail } : {}) };
   return Response.json(corps, {
     status,
-    headers: { "Content-Type": "application/problem+json", "Cache-Control": "no-store" },
+    headers: { ...enTetes, "Content-Type": "application/problem+json", "Cache-Control": "no-store" },
   });
 }
 

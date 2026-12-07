@@ -8,7 +8,7 @@ import { COMPTES_DEMO, MOT_DE_PASSE_DEMO, modeDemoActif } from "./comptes-demo";
 /*
  * Session de l'utilisateur, côté serveur uniquement.
  *
- * Interface publique (stable) : ouvrirSession, lireSession, fermerSession, exigerRole.
+ * Interface publique (stable) : ouvrirSession, lireSession, lireEtatSession, fermerSession, exigerRole.
  * Phase démo : un cookie httpOnly `clinirdv_session` contenant { id, nomComplet, role, exp }
  * signé en HMAC-SHA256 (Web Crypto) avec SESSION_SECRET.
  * Au branchement de l'API .NET, seul l'intérieur de ce fichier change : ouvrirSession appellera
@@ -18,7 +18,13 @@ import { COMPTES_DEMO, MOT_DE_PASSE_DEMO, modeDemoActif } from "./comptes-demo";
 export type { SessionUtilisateur };
 
 const NOM_COOKIE = "clinirdv_session";
+/** Validité de la session (champ `exp` signé). */
 const DUREE_SECONDES = 8 * 60 * 60;
+/**
+ * Le cookie survit 24 h à la session : une fois `exp` dépassé il ne donne plus aucun accès,
+ * mais il est encore envoyé, ce qui permet de distinguer « session expirée » de « jamais connecté ».
+ */
+const MARGE_COOKIE_SECONDES = 24 * 60 * 60;
 
 type ContenuSession = SessionUtilisateur & { exp: number };
 
@@ -48,7 +54,7 @@ export async function ouvrirSession(email: string, motDePasse: string): Promise<
     secure: true,
     sameSite: "lax",
     path: "/",
-    maxAge: DUREE_SECONDES,
+    maxAge: DUREE_SECONDES + MARGE_COOKIE_SECONDES,
   });
   return utilisateur;
 }
@@ -58,11 +64,20 @@ export async function ouvrirSession(email: string, motDePasse: string): Promise<
  * `null` si le cookie est absent, falsifié, mal formé ou expiré.
  */
 export async function lireSession(): Promise<SessionUtilisateur | null> {
+  return (await lireEtatSession()).session;
+}
+
+/**
+ * Session courante et raison de son absence.
+ * `perimee` : un cookie de session est présent mais refusé (expiré, falsifié ou mal formé) ;
+ * faux si l'utilisateur n'a simplement pas de cookie.
+ */
+export async function lireEtatSession(): Promise<{ session: SessionUtilisateur | null; perimee: boolean }> {
   const valeur = (await cookies()).get(NOM_COOKIE)?.value;
-  if (!valeur) return null;
+  if (!valeur) return { session: null, perimee: false };
   const contenu = await verifier(valeur);
-  if (!contenu) return null;
-  return { id: contenu.id, nomComplet: contenu.nomComplet, role: contenu.role };
+  if (!contenu) return { session: null, perimee: true };
+  return { session: { id: contenu.id, nomComplet: contenu.nomComplet, role: contenu.role }, perimee: false };
 }
 
 /** Supprime la session (route handler ou Server Function uniquement). */

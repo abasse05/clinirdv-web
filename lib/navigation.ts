@@ -120,3 +120,22 @@ export function cheminRetourSur(valeur: string | null | undefined): string | nul
   if (isActive(url.pathname, ROUTE_CONNEXION)) return null;
   return `${url.pathname}${url.search}${url.hash}`;
 }
+
+/** Paramètres de la page de connexion. */
+export const PARAM_RETOUR = "retour";
+export const PARAM_EXPIREE = "expiree";
+
+/**
+ * URL de la page de connexion.
+ * - `retour` : page à rouvrir après connexion, filtrée par `cheminRetourSur` (omise si c'est l'accueil) ;
+ * - `expiree` : la session existait mais a expiré ou est invalide → `expiree=1`, qui affiche l'info
+ *   « Votre session a expiré ». Jamais posé quand l'utilisateur n'avait simplement pas de session.
+ */
+export function cheminConnexion(retour: string | null | undefined, expiree: boolean): string {
+  const params = new URLSearchParams();
+  const chemin = cheminRetourSur(retour);
+  if (chemin && chemin !== ROUTE_ACCUEIL) params.set(PARAM_RETOUR, chemin);
+  if (expiree) params.set(PARAM_EXPIREE, "1");
+  const requete = params.toString();
+  return requete ? `${ROUTE_CONNEXION}?${requete}` : ROUTE_CONNEXION;
+}

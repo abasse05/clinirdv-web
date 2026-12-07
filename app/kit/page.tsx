@@ -13,7 +13,7 @@ import { Input, PasswordInput, SearchInput, Select, Textarea } from "@/component
 import { PhoneInput } from "@/components/ui/PhoneInput";
 import { RadioCards } from "@/components/ui/RadioCards";
 import { StatusBadge } from "@/components/ui/StatusBadge";
-import { EmptyState, ErrorState, Skeleton, SkeletonList } from "@/components/ui/States";
+import { EmptyState, ErrorState, Notice, Skeleton, SkeletonList } from "@/components/ui/States";
 import { Switch } from "@/components/ui/Switch";
 import { useToast } from "@/components/ui/Toast";
 import { formatInternational, phoneError } from "@/lib/phone";
@@ -241,6 +241,12 @@ export default function KitPage() {
                 action={<Button variant="secondaire">Réessayer</Button>}
               />
             </div>
+          </div>
+          <div className="grid gap-3 md:grid-cols-2">
+            <Notice ton="info" titre="Votre session a expiré">
+              Par sécurité, reconnectez-vous pour continuer. Vous reviendrez ensuite à la page que vous consultiez.
+            </Notice>
+            <Notice ton="erreur">Adresse e-mail ou mot de passe incorrect.</Notice>
           </div>
         </Section>
 

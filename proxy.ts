@@ -3,11 +3,11 @@ import {
   ROUTE_ACCES_REFUSE,
   ROUTE_ACCUEIL,
   ROUTE_CONNEXION,
-  cheminRetourSur,
+  cheminConnexion,
   isActive,
   roleAutorise,
 } from "@/lib/navigation";
-import { lireSession } from "@/lib/server/session";
+import { lireEtatSession } from "@/lib/server/session";
 
 /*
  * Vérifications « optimistes » avant le rendu : lecture du cookie de session uniquement.
@@ -16,7 +16,7 @@ import { lireSession } from "@/lib/server/session";
  */
 export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
-  const session = await lireSession();
+  const { session, perimee } = await lireEtatSession();
 
   // Page de connexion : déjà connecté → accueil.
   if (isActive(pathname, ROUTE_CONNEXION)) {
@@ -24,10 +24,9 @@ export async function proxy(request: NextRequest) {
   }
 
   // Toute autre route couverte appartient à (app) : session obligatoire.
+  // Cookie présent mais périmé ou invalide → expiree=1 ; cookie absent → pas d'info.
   if (!session) {
-    const retour = cheminRetourSur(`${pathname}${search}`);
-    const cible = retour && retour !== ROUTE_ACCUEIL ? `${ROUTE_CONNEXION}?retour=${encodeURIComponent(retour)}` : ROUTE_CONNEXION;
-    return rediriger(request, cible);
+    return rediriger(request, cheminConnexion(`${pathname}${search}`, perimee));
   }
 
   // Rôle non autorisé pour cette route (route inconnue : laissée à Next.js, 404).
