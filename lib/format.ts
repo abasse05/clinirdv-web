@@ -13,6 +13,9 @@ const dateLongue = new Intl.DateTimeFormat("fr-FR", {
   timeZone: FUSEAU,
 });
 
+const dateSimple = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: FUSEAU });
+const jourMoisLong = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", timeZone: FUSEAU });
+const jourDate = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: FUSEAU });
 const dateCourte = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short", year: "numeric", timeZone: FUSEAU });
 const jourSemaine = new Intl.DateTimeFormat("fr-FR", { weekday: "short", timeZone: FUSEAU });
 const jourSemaineLong = new Intl.DateTimeFormat("fr-FR", { weekday: "long", timeZone: FUSEAU });
@@ -33,6 +36,21 @@ export function formatDateLongue(value: string | Date): string {
 export function formatDateTitre(value: string | Date): string {
   const s = formatDateLongue(value);
   return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
+/** "12 août 2026" (dernière visite) */
+export function formatDateSimple(value: string | Date): string {
+  return dateSimple.format(toDate(value));
+}
+
+/** "4 décembre" (« Pris par Yapi Adjoua, le 4 décembre ») */
+export function formatJourMois(value: string | Date): string {
+  return jourMoisLong.format(toDate(value));
+}
+
+/** "lundi 14 décembre" (prochaine consultation) */
+export function formatJourDate(value: string | Date): string {
+  return jourDate.format(toDate(value));
 }
 
 /** "7 déc. 2026" */

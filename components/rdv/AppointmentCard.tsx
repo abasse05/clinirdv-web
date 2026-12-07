@@ -11,6 +11,8 @@ type Common = {
   rdv: RendezVous;
   /** Lien vers le détail ; sinon onSelect. */
   href?: string;
+  /** Avec `href` : `false` garde la position de défilement (sélection dans une liste, sur ordinateur). */
+  scroll?: boolean;
   onSelect?: (rdv: RendezVous) => void;
   /** Ce qui est affiché sous le nom : le médecin (secrétaire) ou le motif seul (médecin). */
   point?: "medecin" | "motif";
@@ -18,10 +20,10 @@ type Common = {
   className?: string;
 };
 
-function Wrapper({ href, onSelect, rdv, className, children, label }: Common & { children: React.ReactNode; label: string }) {
+function Wrapper({ href, scroll, onSelect, rdv, className, children, label }: Common & { children: React.ReactNode; label: string }) {
   if (href) {
     return (
-      <Link href={href} aria-label={label} className={cn("min-w-0", className)}>
+      <Link href={href} scroll={scroll} aria-label={label} className={cn("min-w-0", className)}>
         {children}
       </Link>
     );

@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useQuery, type UseQueryResult } from "@tanstack/react-query";
-import { useEffect, useMemo, useRef } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { useMemo } from "react";
 import { useMaintenant, useAujourdhui } from "@/components/horloge/HorlogeProvider";
 import { Icon } from "@/components/icons/Icon";
 import { DashboardHero } from "@/components/layout/DashboardHero";
@@ -12,14 +12,13 @@ import { CancelledRow, DayCounters, DoctorPresenceRow } from "@/components/rdv/D
 import { useSession } from "@/components/session/SessionProvider";
 import { Button, buttonClasses } from "@/components/ui/Button";
 import { SearchInput } from "@/components/ui/Input";
-import { EmptyState, ErrorState, Notice, Skeleton, SkeletonList } from "@/components/ui/States";
-import { useToast } from "@/components/ui/Toast";
-import { ApiError, messageErreur } from "@/lib/api";
+import { EmptyState, Skeleton, SkeletonList } from "@/components/ui/States";
 import { cn } from "@/lib/cn";
 import { formatDateTitre, formatHeure, nomPatient, prenomDe } from "@/lib/format";
 import { useEnLigne } from "@/lib/query/en-ligne";
 import { requetes } from "@/lib/query/requetes";
 import type { RendezVous } from "@/lib/types";
+import { PANNEAU, BandeauHorsLigne, ErreurChargement, useSignalerEchecActualisation } from "./communs";
 import { medecinsPresents, resumerJournee, type Journee } from "./journee";
 import { useNoterArrivee } from "./useNoterArrivee";
 
@@ -32,7 +31,6 @@ import { useNoterArrivee } from "./useNoterArrivee";
  */
 
 const NOUVEAU_RDV = "/rendez-vous/nouveau";
-const PANNEAU = "rounded-panneau bg-surface p-[22px] shadow-[inset_0_0_0_1px_var(--filet)]";
 
 export function TableauSecretaire() {
   const session = useSession();
@@ -367,64 +365,4 @@ function JourneeVide() {
       />
     </div>
   );
-}
-
-function ErreurChargement({
-  titre,
-  prefixe,
-  erreur,
-  enCours,
-  onReessayer,
-}: {
-  titre: string;
-  prefixe: string;
-  erreur: unknown;
-  enCours: boolean;
-  onReessayer: () => void;
-}) {
-  const status = erreur instanceof ApiError ? erreur.status : 0;
-  return (
-    <ErrorState
-      title={titre}
-      description={messageErreur(erreur)}
-      code={`ERR-${prefixe}-${status}`}
-      icon={status === 403 ? "lock" : "alert"}
-      action={
-        <Button variant="secondaire" loading={enCours} loadingLabel="Nouvel essai…" onClick={onReessayer}>
-          Réessayer
-        </Button>
-      }
-    />
-  );
-}
-
-/** Bandeau E-Etats : heure des données affichées (dernier chargement réussi). */
-function BandeauHorsLigne({ misAJour }: { misAJour: number }) {
-  return (
-    <Notice ton="hors-ligne" titre="Hors connexion.">
-      {misAJour > 0
-        ? `Données de ${formatHeure(new Date(misAJour))}. Les modifications reprendront au retour du réseau.`
-        : "Les rendez-vous s’afficheront au retour du réseau."}
-    </Notice>
-  );
-}
-
-/** Échec d'une actualisation alors que des données sont affichées : toast « Réessayer », une fois par échec. */
-function useSignalerEchecActualisation(requete: UseQueryResult<RendezVous[]>) {
-  const { show } = useToast();
-  const dernierSignale = useRef(0);
-  const { isRefetchError, errorUpdatedAt, error, refetch } = requete;
-  useEffect(() => {
-    if (!isRefetchError || errorUpdatedAt === dernierSignale.current) return;
-    dernierSignale.current = errorUpdatedAt;
-    show({
-      kind: "erreur",
-      message: (
-        <>
-          <strong>Actualisation impossible.</strong> {messageErreur(error)}
-        </>
-      ),
-      action: { label: "Réessayer", onAction: () => void refetch() },
-    });
-  }, [isRefetchError, errorUpdatedAt, error, refetch, show]);
 }

@@ -39,7 +39,7 @@ export const NAVIGATION: Record<Role, { sidebar: NavItem[]; tabs: NavItem[] }> =
     tabs: [
       { href: "/", label: "Ma journée", short: "Ma journée", icon: "home" },
       { href: "/agenda", label: "Mon agenda", short: "Agenda", icon: "calendar" },
-      { href: "/patients", label: "Mes patients", short: "Patients", icon: "users" },
+      { href: "/patients", label: "Mes patients", short: "Mes patients", icon: "users" },
       { href: "/compte", label: "Compte", short: "Compte", icon: "user" },
     ],
   },

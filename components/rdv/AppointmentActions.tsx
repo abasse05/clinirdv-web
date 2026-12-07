@@ -59,7 +59,9 @@ export function AppointmentActions({
   if (rdv.statut !== "Planifie") {
     return (
       <p className={cn("rounded-2xl bg-lin px-4 py-3 text-sm text-texte-3", className)}>
-        Ce rendez-vous est clos. Pour le modifier, reprogrammez-en un nouveau.
+        {onReprogrammer
+          ? "Ce rendez-vous est clos. Pour le modifier, reprogrammez-en un nouveau."
+          : "Ce rendez-vous est clos : son statut ne peut plus être changé."}
       </p>
     );
   }
