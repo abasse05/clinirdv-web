@@ -3,7 +3,7 @@ import { dernieresActions } from "@/lib/services/audit";
 import { listerMedecins } from "@/lib/services/medecins";
 import { historiquePatient } from "@/lib/services/patients";
 import { listerRendezVous, type FiltreRendezVous } from "@/lib/services/rendez-vous";
-import { statistiquesActivite } from "@/lib/services/statistiques";
+import { statistiquesActivite, type DemandeActivite } from "@/lib/services/statistiques";
 import { cles } from "./cles";
 
 /*
@@ -18,8 +18,8 @@ export const requetes = {
 
   medecins: () => queryOptions({ queryKey: cles.medecins.liste(), queryFn: listerMedecins, staleTime: 5 * 60_000 }),
 
-  activite: (plage: { du: string; au: string }) =>
-    queryOptions({ queryKey: cles.statistiques.activite(plage), queryFn: () => statistiquesActivite(plage) }),
+  activite: (demande: DemandeActivite) =>
+    queryOptions({ queryKey: cles.statistiques.activite(demande), queryFn: () => statistiquesActivite(demande) }),
 
   dernieresActions: (taille: number) =>
     queryOptions({ queryKey: cles.audit.dernieres(taille), queryFn: () => dernieresActions(taille) }),

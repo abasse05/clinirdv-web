@@ -1,5 +1,3 @@
-import { FUSEAU } from "./format";
-
 /*
  * Horloge unique de l'application (serveur et navigateur).
  *
@@ -10,6 +8,9 @@ import { FUSEAU } from "./format";
  *
  * Les jours sont manipulés en chaînes ISO « 2026-12-07 », dans le fuseau d'Abidjan.
  */
+
+/** Fuseau de la clinique (UTC+0, sans heure d'été). Défini ici, réexporté par lib/format.ts. */
+export const FUSEAU = "Africa/Abidjan";
 
 /** Instant figé du mode démo : lundi 7 décembre 2026, 09h20 à Abidjan (UTC+0). */
 export const INSTANT_DEMO = "2026-12-07T09:20:00Z";
@@ -68,4 +69,25 @@ export function debutSemaine(jour: string): string {
 export function plageSemaine(jour: string): { du: string; au: string } {
   const du = debutSemaine(jour);
   return { du, au: ajouterJours(du, 5) };
+}
+
+/**
+ * Numéro de semaine ISO 8601 (semaines du lundi au dimanche ; la semaine 1 contient le premier jeudi de l'année).
+ * « 2026-12-07 » → 50.
+ */
+export function numeroSemaine(jour: string): number {
+  const jeudi = ajouterJours(jour, 4 - jourDeSemaine(jour));
+  return Math.floor(ecartJours(`${jeudi.slice(0, 4)}-01-01`, jeudi) / 7) + 1;
+}
+
+/** Premier jour du mois de `jour`, décalé de `n` mois : (« 2026-12-07 », -1) → « 2026-11-01 ». */
+export function debutMois(jour: string, n = 0): string {
+  const d = new Date(`${jour.slice(0, 7)}-01T00:00:00Z`);
+  d.setUTCMonth(d.getUTCMonth() + n);
+  return d.toISOString().slice(0, 10);
+}
+
+/** Mois civil de `jour` : du 1er au dernier jour. */
+export function plageMois(jour: string): { du: string; au: string } {
+  return { du: debutMois(jour), au: ajouterJours(debutMois(jour, 1), -1) };
 }

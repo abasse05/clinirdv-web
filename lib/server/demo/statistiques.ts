@@ -1,7 +1,26 @@
 import "server-only";
-import { ajouterJours, ecartJours, jourDeSemaine, jourIso } from "@/lib/horloge";
-import { STATUTS_RDV, type MedecinResume, type StatistiquesActivite, type StatutRdv } from "@/lib/types";
+import { FUSEAU, ajouterJours, ecartJours, jourDeSemaine, jourIso } from "@/lib/horloge";
+import { maintenantServeur } from "@/lib/server/horloge";
+import { STATUTS_RDV, type MedecinResume, type RendezVous, type StatistiquesActivite, type StatutRdv } from "@/lib/types";
 import { lireMedecins, lirePatients, lireRendezVous } from "./magasin";
+
+/** Tranches horaires toujours présentes en vue Jour : de 08h à 16h (le dernier créneau commence avant 17h). */
+const PREMIERE_HEURE = 8;
+const DERNIERE_HEURE = 16;
+
+const heureLocale = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", hourCycle: "h23", timeZone: FUSEAU });
+
+/** RDV d'un jour par tranche d'une heure (heure de début, fuseau d'Abidjan), tranches vides comprises. */
+function repartirParHeure(rdvs: RendezVous[]): NonNullable<StatistiquesActivite["parHeure"]> {
+  const heures = rdvs.map((r) => Number(heureLocale.format(new Date(r.debut))));
+  const premiere = Math.min(PREMIERE_HEURE, ...heures);
+  const derniere = Math.max(DERNIERE_HEURE, ...heures);
+  const tranches: NonNullable<StatistiquesActivite["parHeure"]> = [];
+  for (let h = premiere; h <= derniere; h += 1) {
+    tranches.push({ heure: `${String(h).padStart(2, "0")}:00`, total: heures.filter((x) => x === h).length });
+  }
+  return tranches;
+}
 
 /**
  * Période de comparaison :
@@ -23,6 +42,7 @@ export function periodePrecedente(du: string, au: string): { du: string; au: str
 /** Calcul de GET /api/statistiques/activite à partir du magasin de démo (le calcul reviendra à l'API .NET). */
 export function calculerActivite(du: string, au: string): StatistiquesActivite {
   const rdvs = lireRendezVous({ du, au });
+  const maintenant = maintenantServeur().getTime();
   const { du: precedentDu, au: precedentAu } = periodePrecedente(du, au);
 
   const parStatut = Object.fromEntries(STATUTS_RDV.map((s) => [s, 0])) as Record<StatutRdv, number>;
@@ -50,8 +70,10 @@ export function calculerActivite(du: string, au: string): StatistiquesActivite {
     au,
     total: rdvs.length,
     parStatut,
+    aRenseigner: rdvs.filter((r) => r.statut === "Planifie" && Date.parse(r.debut) < maintenant).length,
     periodePrecedente: { du: precedentDu, au: precedentAu, total: lireRendezVous({ du: precedentDu, au: precedentAu }).length },
     parJour,
+    parHeure: du === au ? repartirParHeure(rdvs) : null,
     parMedecin,
     medecins: {
       actifs: medecins.filter((m) => m.actif).length,

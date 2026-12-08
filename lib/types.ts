@@ -250,8 +250,9 @@ export type HistoriquePatient = {
 };
 
 /**
- * Activité de la clinique sur une période (GET /api/statistiques/activite?du=…&au=…, Admin).
+ * Activité de la clinique sur une période (GET /api/statistiques/activite?periode=…&date=…, Admin).
  * Les jours sont des dates ISO "2026-12-07" (fuseau d'Abidjan), bornes incluses.
+ * Définitions des indicateurs : docs/api/regles-statistiques.md.
  */
 export type StatistiquesActivite = {
   du: string;
@@ -259,6 +260,8 @@ export type StatistiquesActivite = {
   /** Nombre de RDV de la période, tous statuts confondus. */
   total: number;
   parStatut: Record<StatutRdv, number>;
+  /** RDV encore « Planifie » dont le début est passé (statut à renseigner) ; les autres Planifiés sont « à venir ». */
+  aRenseigner: number;
   /**
    * Période de comparaison (« +9 % vs semaine 49 ») : mois civil précédent pour un mois complet,
    * sinon la même période décalée d'un nombre entier de semaines (mêmes jours ouvrés).
@@ -266,6 +269,11 @@ export type StatistiquesActivite = {
   periodePrecedente: { du: string; au: string; total: number };
   /** Un élément par jour d'ouverture de la période (dimanches exclus). */
   parJour: { jour: string; total: number }[];
+  /**
+   * Période d'un seul jour : un élément par tranche d'une heure ("08:00" = de 08h00 à 08h59), de 08h à 16h,
+   * élargie si un RDV tombe en dehors. `null` pour une période de plusieurs jours.
+   */
+  parHeure: { heure: string; total: number }[] | null;
   /** Tous les médecins, du plus chargé au moins chargé. */
   parMedecin: { medecin: MedecinResume; total: number; annules: number }[];
   medecins: { actifs: number; total: number; inactifs: { medecin: MedecinResume; motif: string | null }[] };

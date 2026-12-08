@@ -1,4 +1,5 @@
 import type { FiltreRendezVous } from "@/lib/services/rendez-vous";
+import type { DemandeActivite } from "@/lib/services/statistiques";
 
 /*
  * Clés de requête TanStack Query, centralisées : un écran ne compose jamais une clé à la main.
@@ -22,7 +23,7 @@ export const cles = {
   },
   statistiques: {
     tout: ["statistiques"] as const,
-    activite: ({ du, au }: { du: string; au: string }) => ["statistiques", "activite", { du, au }] as const,
+    activite: ({ periode, date }: DemandeActivite) => ["statistiques", "activite", { periode, date }] as const,
   },
   audit: {
     tout: ["audit"] as const,

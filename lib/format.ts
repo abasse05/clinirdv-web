@@ -3,7 +3,10 @@
  * Exemples : "lundi 7 décembre 2026", "09h30", "lun. 7", "45 ans".
  */
 
-export const FUSEAU = "Africa/Abidjan";
+import { FUSEAU, numeroSemaine } from "./horloge";
+import type { Periode } from "./periodes";
+
+export { FUSEAU };
 
 const dateLongue = new Intl.DateTimeFormat("fr-FR", {
   weekday: "long",
@@ -141,4 +144,74 @@ export function nomMedecin(m: { nom: string; prenoms: string }): string {
 /** Sexe abrégé pour une ligne courte (carte de l'en-tête mobile) : « H » ou « F ». */
 export function sexeCourt(sexe: "Homme" | "Femme"): string {
   return sexe === "Femme" ? "F" : "H";
+}
+
+/* ------------------------------------------------------------------ */
+/* Périodes et statistiques (vue d'ensemble Admin)                     */
+/* ------------------------------------------------------------------ */
+
+const moisSeul = new Intl.DateTimeFormat("fr-FR", { month: "long", timeZone: FUSEAU });
+const moisAnnee = new Intl.DateTimeFormat("fr-FR", { month: "long", year: "numeric", timeZone: FUSEAU });
+const entier = new Intl.NumberFormat("fr-FR");
+
+const majuscule = (texte: string) => texte.charAt(0).toUpperCase() + texte.slice(1);
+/** « 1er », « 7 » : quantième d'un jour ISO. */
+const quantieme = (jour: string) => {
+  const n = jourMois.format(toDate(jour));
+  return n === "1" ? "1er" : n;
+};
+
+/**
+ * Plage de jours ISO : "du 7 au 12 décembre 2026", "du 30 novembre au 5 décembre 2026",
+ * "du 28 décembre 2026 au 2 janvier 2027". `avecAnnee: false` : "du 7 au 12 décembre"
+ * (l'année reste affichée si la plage change d'année).
+ */
+export function formatPlageJours(du: string, au: string, avecAnnee = true): string {
+  const mois = (jour: string) => moisSeul.format(toDate(jour));
+  if (du.slice(0, 4) !== au.slice(0, 4)) {
+    return `du ${quantieme(du)} ${mois(du)} ${du.slice(0, 4)} au ${quantieme(au)} ${mois(au)} ${au.slice(0, 4)}`;
+  }
+  const annee = avecAnnee ? ` ${au.slice(0, 4)}` : "";
+  if (du.slice(0, 7) !== au.slice(0, 7)) return `du ${quantieme(du)} ${mois(du)} au ${quantieme(au)} ${mois(au)}${annee}`;
+  return `du ${quantieme(du)} au ${quantieme(au)} ${mois(au)}${annee}`;
+}
+
+/**
+ * Titre d'une période :
+ * - jour : "Lundi 7 décembre 2026" (court : "Lundi 7 décembre") ;
+ * - semaine : "Semaine 50 · du 7 au 12 décembre 2026" (court : "Semaine du 7 au 12 décembre") ;
+ * - mois : "Décembre 2026".
+ */
+export function formatPeriode(periode: Periode, { du, au }: { du: string; au: string }, forme: "long" | "court" = "long"): string {
+  if (periode === "jour") return majuscule(forme === "long" ? formatDateLongue(du) : formatJourDate(du));
+  if (periode === "semaine") {
+    return forme === "long" ? `Semaine ${numeroSemaine(du)} · ${formatPlageJours(du, au)}` : `Semaine ${formatPlageJours(du, au, false)}`;
+  }
+  return majuscule(moisAnnee.format(toDate(du)));
+}
+
+/** Période de comparaison, en minuscules : "lundi 30 novembre", "semaine 49", "novembre 2026". */
+export function formatPeriodeComparaison(periode: Periode, { du }: { du: string }): string {
+  if (periode === "jour") return formatJourDate(du);
+  if (periode === "semaine") return `semaine ${numeroSemaine(du)}`;
+  return moisAnnee.format(toDate(du));
+}
+
+/**
+ * 0.1304 → "13,0 %" (1 décimale par défaut). L'espace fine insécable est écrite ici, et non laissée à `Intl`
+ * (dont le caractère varie selon la version d'ICU, donc entre le serveur et le navigateur).
+ */
+export function formatPourcentage(valeur: number, decimales = 1): string {
+  const nombre = new Intl.NumberFormat("fr-FR", { minimumFractionDigits: decimales, maximumFractionDigits: decimales });
+  return `${nombre.format(valeur * 100)}\u202f%`;
+}
+
+/**
+ * Variation relative arrondie à l'entier, signe toujours affiché : 0.1311 → "+13 %", -0.05 → "−5 %"
+ * (vrai signe moins), et "stable" quand l'arrondi donne 0.
+ */
+export function formatVariation(valeur: number): string {
+  const points = Math.round(Math.abs(valeur) * 100);
+  if (points === 0) return "stable";
+  return `${valeur > 0 ? "+" : "\u2212"}${entier.format(points)}\u202f%`;
 }

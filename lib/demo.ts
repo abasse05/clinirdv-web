@@ -1,5 +1,5 @@
 /**
- * Données de démonstration (Clinique Les Palmiers – Cocody, semaines 49 à 51 de 2026).
+ * Données de démonstration (Clinique Les Palmiers – Cocody, semaines 45 à 51 de 2026).
  *
  * Importées uniquement par :
  * - les vitrines /kit et /kit/metier ;
@@ -9,7 +9,7 @@
  * Jeu cohérent entre les rôles :
  * - lundi 7 décembre écrit à la main : journée de Dr N'Guessan = maquette M-Bureau,
  *   autres médecins = maquette C-Bureau-Tableau ;
- * - semaines 49 à 51 complétées par un générateur déterministe (graine fixe) ;
+ * - semaines 45 à 51 complétées par un générateur déterministe (une graine fixe par série) ;
  * - « maintenant » = INSTANT_DEMO (lib/horloge.ts), lundi 7 décembre 2026 à 09h20.
  */
 import { INSTANT_DEMO, ajouterJours, jourDeSemaine, jourIso } from "./horloge";
@@ -200,7 +200,7 @@ const RDV_ECRITS: RendezVous[] = [
 ];
 
 /* ------------------------------------------------------------------ */
-/* Rendez-vous générés (semaines 49 à 51)                              */
+/* Rendez-vous générés (semaines 45 à 51)                              */
 /* ------------------------------------------------------------------ */
 
 const MOTIFS_PAR_SPECIALITE: Record<string, string[]> = {
@@ -248,8 +248,21 @@ function heuresDuCreneau(plage: PlageHoraire, duree: number): string[] {
   return heures;
 }
 
-function genererRendezVous(existants: RendezVous[]): RendezVous[] {
-  const alea = generateur(20261207);
+type OptionsGeneration = {
+  /** Graine du générateur : une graine par appel, pour que chaque série reste stable quand une autre change. */
+  graine: number;
+  du: string;
+  au: string;
+  /** Préfixe des identifiants (`r-g001`, `r-n001`…). */
+  prefixe: string;
+  /** Taux de remplissage des créneaux d'un jour. */
+  remplissage: (jour: string) => number;
+  /** Patients jamais tirés (historique écrit à la main à préserver). */
+  exclus?: ReadonlySet<string>;
+};
+
+function genererRendezVous(existants: RendezVous[], { graine, du, au, prefixe, remplissage, exclus }: OptionsGeneration): RendezVous[] {
+  const alea = generateur(graine);
   const choisir = <T,>(liste: readonly T[]): T => liste[Math.floor(alea() * liste.length)];
   const maintenant = MAINTENANT_DEMO.getTime();
 
@@ -257,20 +270,19 @@ function genererRendezVous(existants: RendezVous[]): RendezVous[] {
   const patientsDuJour = new Set(existants.map((r) => `${r.debut.slice(0, 10)}|${r.patient.id}`));
   const generes: RendezVous[] = [];
 
-  for (let jour = "2026-11-30"; jour <= "2026-12-19"; jour = ajouterJours(jour, 1)) {
+  for (let jour = du; jour <= au; jour = ajouterJours(jour, 1)) {
     const js = jourDeSemaine(jour);
     if (js === 7 || jour === JOUR_DEMO) continue; // dimanche fermé ; lundi 7 écrit à la main
-    // Semaine 49 un peu moins chargée que la 50 (AD-Bureau : activité en hausse), semaine 51 en cours de remplissage.
-    const remplissage = jour < JOUR_DEMO ? 0.24 : jour < "2026-12-14" ? 0.25 : 0.2;
+    const taux = remplissage(jour);
 
     for (const m of MEDECINS) {
       if (!m.actif) continue;
       for (const plage of m.horaires.filter((p) => p.jour === js)) {
         for (const heure of heuresDuCreneau(plage, m.dureeCreneau)) {
           const debut = new Date(`${jour}T${heure}:00Z`);
-          if (occupes.has(`${m.id}|${debut.toISOString()}`) || alea() > remplissage) continue;
+          if (occupes.has(`${m.id}|${debut.toISOString()}`) || alea() > taux) continue;
 
-          const candidats = PATIENTS.filter((p) => eligible(p, m, jour) && !patientsDuJour.has(`${jour}|${p.id}`));
+          const candidats = PATIENTS.filter((p) => eligible(p, m, jour) && !patientsDuJour.has(`${jour}|${p.id}`) && !exclus?.has(p.id));
           if (candidats.length === 0) continue;
           const p = choisir(candidats);
 
@@ -285,7 +297,7 @@ function genererRendezVous(existants: RendezVous[]): RendezVous[] {
 
           const numero = String(generes.length + 1).padStart(3, "0");
           generes.push(
-            rdv(`r-g${numero}`, jour, heure, p.id, m.id, choisir(MOTIFS_PAR_SPECIALITE[m.specialite] ?? ["Consultation"]), statut, {
+            rdv(`r-${prefixe}${numero}`, jour, heure, p.id, m.id, choisir(MOTIFS_PAR_SPECIALITE[m.specialite] ?? ["Consultation"]), statut, {
               creeLe: new Date(creeLe).toISOString(),
               rappelSms: alea() < 0.85,
               ...(statut === "Annule" ? { motifAnnulation: choisir(MOTIFS_ANNULATION_GENERES), commentaireAnnulation: null } : {}),
@@ -301,7 +313,33 @@ function genererRendezVous(existants: RendezVous[]): RendezVous[] {
 }
 
 /** Tous les rendez-vous de démonstration, triés par début. */
-export const RDV_DEMO: RendezVous[] = [...RDV_ECRITS, ...genererRendezVous(RDV_ECRITS)].sort(
+/**
+ * Semaines 49 à 51. Semaine 49 un peu moins chargée que la 50 (AD-Bureau : activité en hausse),
+ * semaine 51 en cours de remplissage.
+ */
+const RDV_GENERES = genererRendezVous(RDV_ECRITS, {
+  graine: 20261207,
+  du: "2026-11-30",
+  au: "2026-12-19",
+  prefixe: "g",
+  remplissage: (jour) => (jour < JOUR_DEMO ? 0.24 : jour < "2026-12-14" ? 0.25 : 0.2),
+});
+
+/**
+ * Semaines 45 à 48 (novembre), toutes passées : comparaison mensuelle de la vue d'ensemble Admin.
+ * Graine distincte : les semaines 49 à 51 ne changent pas. Koffi Ange (p-205) est exclu, pour garder
+ * sa « Dernière visite : 12 août 2026 » (M-Bureau).
+ */
+const RDV_NOVEMBRE = genererRendezVous([...RDV_ECRITS, ...RDV_GENERES], {
+  graine: 20261102,
+  du: "2026-11-02",
+  au: "2026-11-28",
+  prefixe: "n",
+  remplissage: () => 0.24,
+  exclus: new Set(["p-205"]),
+});
+
+export const RDV_DEMO: RendezVous[] = [...RDV_ECRITS, ...RDV_GENERES, ...RDV_NOVEMBRE].sort(
   (a, b) => a.debut.localeCompare(b.debut) || a.id.localeCompare(b.id),
 );
 
