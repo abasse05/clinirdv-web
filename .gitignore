@@ -7,6 +7,9 @@
 next-env.d.ts
 *.tsbuildinfo
 
+# Vitest (rapports éventuels)
+/.vitest/
+
 # Yarn 4
 .yarn/*
 !.yarn/patches

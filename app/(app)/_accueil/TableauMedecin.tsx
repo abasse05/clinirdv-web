@@ -13,7 +13,7 @@ import { StatTile } from "@/components/ui/StatTile";
 import { EmptyState, ErrorState, Skeleton, SkeletonList } from "@/components/ui/States";
 import { ApiError } from "@/lib/api";
 import { cn } from "@/lib/cn";
-import { formatDateTitre, formatHeure, formatJourDate, nomPatient } from "@/lib/format";
+import { accorder, formatDateTitre, formatHeure, formatJourDate, nomPatient } from "@/lib/format";
 import { ajouterJours } from "@/lib/horloge";
 import { useEnLigne } from "@/lib/query/en-ligne";
 import { requetes } from "@/lib/query/requetes";
@@ -34,7 +34,6 @@ import { useActionsRdv } from "./useActionsRdv";
 
 const VOIR_MA_SEMAINE = "/agenda?vue=semaine";
 const lienRdv = (id: string) => `${ACCUEIL}?rdv=${encodeURIComponent(id)}`;
-const pluriel = (n: number, mot: string) => `${mot}${n > 1 ? "s" : ""}`;
 
 export function TableauMedecin({ rdvId }: { rdvId: string | null }) {
   const session = useSession();
@@ -245,8 +244,8 @@ function EnTeteMobile({ journee, maintenant }: { journee: JourneeMedecin | null;
         <NextPatientCard rdv={journee.prochain} maintenant={maintenant} disposition="entete" href={lienRdv(journee.prochain.id)} />
       )}
       <div className={cn("grid grid-cols-3 gap-2", journee.prochain && "mt-3")}>
-        <StatTile ton="voile" taille="sm" valeur={honores} libelle={pluriel(honores, "honoré")} />
-        <StatTile ton="voile" taille="sm" valeur={restants} libelle={pluriel(restants, "restant")} />
+        <StatTile ton="voile" taille="sm" valeur={honores} libelle={accorder(honores, "honoré")} />
+        <StatTile ton="voile" taille="sm" valeur={restants} libelle={accorder(restants, "restant")} />
         <StatTile ton="voile" taille="sm" valeur={absentsAnnules} libelle="absent / annulé" />
       </div>
     </>
@@ -334,8 +333,8 @@ function TuilesBureau({ journee }: { journee: JourneeMedecin | null }) {
   const { honores, restants, absentsAnnules } = journee.tuiles;
   return (
     <div aria-label="Chiffres du jour" role="group" className="grid grid-cols-3 gap-3">
-      <StatTile ton="structure" valeur={honores} libelle={pluriel(honores, "honoré")} />
-      <StatTile ton="surface" valeur={restants} libelle={pluriel(restants, "restant")} />
+      <StatTile ton="structure" valeur={honores} libelle={accorder(honores, "honoré")} />
+      <StatTile ton="surface" valeur={restants} libelle={accorder(restants, "restant")} />
       <StatTile ton="surface" valeur={absentsAnnules} libelle="absent · annulé" />
     </div>
   );

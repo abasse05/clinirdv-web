@@ -1,4 +1,4 @@
-import { DELAI_RESTAURATION_MS } from "@/lib/regles-rdv";
+import { refusRestauration } from "@/lib/regles-rdv";
 import { modeDemoActif } from "@/lib/server/comptes-demo";
 import { creneauOccupe, lireChangementStatut, modifierRendezVous, oublierChangementStatut } from "@/lib/server/demo/magasin";
 import { maintenantServeur } from "@/lib/server/horloge";
@@ -27,10 +27,12 @@ export async function POST(request: Request, ctx: ContexteId) {
   if (rdv instanceof Response) return rdv;
 
   const changement = lireChangementStatut(id);
-  if (!changement || rdv.statut === "Planifie" || changement.versionApres !== rdv.version) return refus("aucun-changement");
-  if (changement.auteurId !== session.id) return refus("restauration-autre-auteur");
-  if (Date.now() - changement.faitLe > DELAI_RESTAURATION_MS) return refus("restauration-expiree");
-  if (rdv.statut === "Annule" && creneauOccupe(rdv.medecin.id, rdv.debut, rdv.id)) return refus("creneau-repris");
+  const raison = refusRestauration(rdv, changement, {
+    auteurId: session.id,
+    maintenantMs: Date.now(),
+    creneauPris: creneauOccupe(rdv.medecin.id, rdv.debut, rdv.id),
+  });
+  if (raison || !changement) return refus(raison ?? "aucun-changement");
 
   const { avant } = changement;
   const resultat = modifierRendezVous(id, version, {

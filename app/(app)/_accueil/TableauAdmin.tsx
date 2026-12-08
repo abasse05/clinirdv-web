@@ -20,6 +20,7 @@ import {
   formatBarreHeure,
   formatBarreJour,
   formatBarreSemaine,
+  formatCompte,
   formatHeure,
   formatJourMois,
   formatPeriode,
@@ -52,7 +53,6 @@ const TAILLE_JOURNAL_MOBILE = 3;
 
 const lienPeriode = (periode: Periode, date: string) => `${ACCUEIL}?${new URLSearchParams({ periode, date })}`;
 const lienEntree = (id: string) => `${JOURNAL}?${new URLSearchParams({ entree: id })}`;
-const pluriel = (n: number, mot: string) => `${n} ${mot}${n > 1 ? "s" : ""}`;
 
 const DE_LA_PERIODE: Record<Periode, string> = { jour: "du jour", semaine: "de la semaine", mois: "du mois" };
 const PERIODE_EN_COURS: Record<Periode, string> = { jour: "aujourd’hui", semaine: "cette semaine", mois: "ce mois-ci" };
@@ -355,7 +355,7 @@ function construireTextes(s: StatistiquesActivite, periode: Periode, aujourdhui:
           : ["Mois à venir", "Mois à venir"];
 
   const { Honore, Annule, Absent, Planifie } = s.parStatut;
-  const parties = [pluriel(Honore, "honoré"), pluriel(Annule, "annulé"), pluriel(Absent, "absent"), `${Planifie - s.aRenseigner} à venir`];
+  const parties = [formatCompte(Honore, "honoré"), formatCompte(Annule, "annulé"), formatCompte(Absent, "absent"), `${Planifie - s.aRenseigner} à venir`];
   if (s.aRenseigner > 0) parties.push(`${s.aRenseigner} à renseigner`);
 
   const taux = tauxAnnulation(s);
@@ -372,7 +372,7 @@ function construireTextes(s: StatistiquesActivite, periode: Periode, aujourdhui:
     if (!premier) return { visible: "Tous en activité", complet: "Tous en activité" };
     const nomComplet = nomMedecin(premier.medecin);
     if (inactifs.length > 1) {
-      const autres = ` et ${pluriel(inactifs.length - 1, "autre")}`;
+      const autres = ` et ${formatCompte(inactifs.length - 1, "autre")}`;
       return { visible: `${nomAffiche}${autres}`, complet: `${nomComplet}${autres}` };
     }
     if (!premier.motif) return { visible: `${nomAffiche} inactif`, complet: `${nomComplet} inactif` };
@@ -396,7 +396,7 @@ function construireTextes(s: StatistiquesActivite, periode: Periode, aujourdhui:
     repartition: s.total > 0 ? `dont ${parties.join(", ")}` : "Aucun rendez-vous",
     taux: taux === null ? "—" : formatPourcentage(taux),
     objectif: objectifDepasse(taux) ? `${objectif} · dépassé` : objectif,
-    annulesMobile: `${Annule} RDV ${Annule > 1 ? "annulés" : "annulé"}`,
+    annulesMobile: formatCompte(Annule, "RDV annulé", "RDV annulés"),
     medecins: `${s.medecins.actifs} / ${s.medecins.total}`,
     medecinsBureau: textesMedecins(premier ? nomMedecin(premier.medecin) : ""),
     medecinsMobile: textesMedecins(premier ? `Dr ${premier.medecin.nom}` : ""),

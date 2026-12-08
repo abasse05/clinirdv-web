@@ -1,10 +1,11 @@
+import { jourIso } from "./horloge";
 import type { RaisonRefus, RendezVous } from "./types";
 
 /*
  * Règles de changement de statut d'un rendez-vous, partagées par les routes BFF (mode démo)
  * et par l'interface (boutons désactivés) : les deux appliquent exactement les mêmes règles.
- * Fonctions pures : « maintenant » est toujours passé en paramètre (horloge de l'application).
- * Contrat côté API .NET : docs/api/regles-rendez-vous.md (§ 8 à 10).
+ * Fonctions pures : « maintenant » (ou le jour courant) est toujours passé en paramètre.
+ * Contrat côté API .NET : docs/api/regles-rendez-vous.md (§ 7 à 10). Tests : lib/regles-rdv.test.ts.
  */
 
 /** Délai pendant lequel l'auteur d'un changement de statut peut l'annuler (« Annuler » du toast). */
@@ -45,5 +46,44 @@ export function refusAnnulation(rdv: Rdv, maintenant: Date): RaisonRefus | null 
   if (rdv.statut !== "Planifie") return "statut-non-planifie";
   if (Date.parse(rdv.fin) <= maintenant.getTime()) return "rdv-termine";
   if (rdv.arriveLe) return "patient-arrive";
+  return null;
+}
+
+/**
+ * Arrivée du patient (`arrivee` = vrai) ou son retrait (faux) : RDV planifié, du jour même (fuseau d'Abidjan),
+ * patient pas encore arrivé (pour la noter) ou déjà arrivé (pour la retirer).
+ */
+export function refusArrivee(rdv: Pick<RendezVous, "statut" | "debut" | "arriveLe">, arrivee: boolean, aujourdhui: string): RaisonRefus | null {
+  if (rdv.statut !== "Planifie") return "statut-non-planifie";
+  if (jourIso(new Date(rdv.debut)) !== aujourdhui) return "pas-aujourdhui";
+  if (arrivee && rdv.arriveLe) return "deja-arrive";
+  if (!arrivee && !rdv.arriveLe) return "non-arrive";
+  return null;
+}
+
+/** Dernier changement de statut mémorisé, vu par la règle de restauration. */
+export type ChangementRestaurable = {
+  auteurId: string;
+  /** Instant réel (ms) du changement. */
+  faitLe: number;
+  /** Version du RDV juste après le changement. */
+  versionApres: string;
+};
+
+/**
+ * Restauration (« Annuler » du toast) : le dernier changement de statut existe et n'a pas été suivi d'une autre
+ * modification, l'auteur est le même, `DELAI_RESTAURATION_MS` n'est pas dépassé (exactement 5 min : encore permis),
+ * et, pour une annulation, le créneau n'a pas été repris (`creneauPris` : un autre RDV non annulé du même médecin
+ * commence au même instant).
+ */
+export function refusRestauration(
+  rdv: Pick<RendezVous, "statut" | "version">,
+  changement: ChangementRestaurable | null,
+  { auteurId, maintenantMs, creneauPris }: { auteurId: string; maintenantMs: number; creneauPris: boolean },
+): RaisonRefus | null {
+  if (!changement || rdv.statut === "Planifie" || changement.versionApres !== rdv.version) return "aucun-changement";
+  if (changement.auteurId !== auteurId) return "restauration-autre-auteur";
+  if (maintenantMs - changement.faitLe > DELAI_RESTAURATION_MS) return "restauration-expiree";
+  if (rdv.statut === "Annule" && creneauPris) return "creneau-repris";
   return null;
 }

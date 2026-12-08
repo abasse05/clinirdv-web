@@ -99,7 +99,9 @@ export function formatAge(dateNaissance: string, auJour: Date = new Date()): str
   const age = calculerAge(dateNaissance, auJour);
   if (age >= 1) return `${age} an${age > 1 ? "s" : ""}`;
   const n = toDate(dateNaissance);
-  const mois = (auJour.getUTCFullYear() - n.getUTCFullYear()) * 12 + auJour.getUTCMonth() - n.getUTCMonth();
+  // Mois révolus : le mois en cours ne compte qu'une fois le quantième de naissance atteint.
+  const mois =
+    (auJour.getUTCFullYear() - n.getUTCFullYear()) * 12 + auJour.getUTCMonth() - n.getUTCMonth() - (auJour.getUTCDate() < n.getUTCDate() ? 1 : 0);
   return `${Math.max(mois, 0)} mois`;
 }
 
@@ -139,6 +141,19 @@ export function nomPatient(p: { nom: string; prenoms: string }): string {
 /** "Dr N'Guessan Paul" à partir d'un médecin. */
 export function nomMedecin(m: { nom: string; prenoms: string }): string {
   return `Dr ${m.nom} ${m.prenoms}`;
+}
+
+/**
+ * Mot accordé en nombre : singulier pour 0 et 1, pluriel au-delà (règle française).
+ * `accorder(2, "absent")` → « absents » ; pluriel irrégulier en 3e argument.
+ */
+export function accorder(n: number, mot: string, pluriel = `${mot}s`): string {
+  return Math.abs(n) >= 2 ? pluriel : mot;
+}
+
+/** Nombre suivi du mot accordé : « 0 annulé », « 1 absent », « 2 absents », « 3 RDV annulés ». */
+export function formatCompte(n: number, mot: string, pluriel?: string): string {
+  return `${n} ${accorder(n, mot, pluriel)}`;
 }
 
 /**

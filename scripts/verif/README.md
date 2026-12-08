@@ -2,15 +2,7 @@
 
 Vérifications manuelles, hors build : rien ici n’est importé par l’application.
 
-## `purs.ts` — fonctions pures (vue d’ensemble Admin)
-
-`evolution` (dont la règle « Mois en cours »), taux d’annulation, formats (`formatPeriode`, `formatPourcentage`, `formatVariation`), périodes (`plagePeriode`, `decalerPeriode`) et semaine ISO.
-
-```bash
-node_modules/.bin/jiti scripts/verif/purs.ts
-```
-
-Aucun serveur nécessaire. Code de sortie 1 au premier écart.
+Les règles des modules purs (`lib/regles-rdv.ts`, `lib/statistiques.ts`, `lib/periodes.ts`, `lib/horloge.ts`, `lib/format.ts`, `lib/phone.ts`, `lib/navigation.ts`), la session signée et le magasin de démo sont testés par **`yarn test`** (Vitest, fichiers `*.test.ts` à côté de chaque module). Ce dossier ne garde que les tests d’API par `curl`, qui demandent un serveur lancé.
 
 ## `tests-stats.sh` — route `GET /api/statistiques/activite`
 

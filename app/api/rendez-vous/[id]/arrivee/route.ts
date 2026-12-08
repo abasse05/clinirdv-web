@@ -1,12 +1,11 @@
 import { formatHeure } from "@/lib/format";
-import { jourIso } from "@/lib/horloge";
+import { refusArrivee } from "@/lib/regles-rdv";
 import { modeDemoActif } from "@/lib/server/comptes-demo";
 import { modifierRendezVous } from "@/lib/server/demo/magasin";
 import { aujourdhuiServeur, maintenantServeur } from "@/lib/server/horloge";
 import { etag, refus, reponseJson, versionPerimee } from "@/lib/server/http";
 import { relayerVersApi } from "@/lib/server/relais-api";
 import { chargerRdvDemo, entreeModificationRdv, journaliserRdv, rdvIntrouvable, type ContexteId } from "@/lib/server/rendez-vous";
-import type { RaisonRefus, RendezVous } from "@/lib/types";
 
 /**
  * Arrivée du patient en salle d'attente (Secrétaire, Admin).
@@ -35,7 +34,7 @@ async function traiter(request: Request, ctx: ContexteId, arrivee: boolean) {
 
   const rdv = await chargerRdvDemo(session, id, version);
   if (rdv instanceof Response) return rdv;
-  const raison = refusArrivee(rdv, arrivee);
+  const raison = refusArrivee(rdv, arrivee, aujourdhuiServeur());
   if (raison) return refus(raison);
 
   const maintenant = maintenantServeur();
@@ -51,13 +50,4 @@ async function traiter(request: Request, ctx: ContexteId, arrivee: boolean) {
     },
   ]);
   return reponseJson(resultat.rdv, 200, { ETag: etag(resultat.rdv.version) });
-}
-
-/** Raison du refus (409 `etat-incompatible`), ou `null` si l'action est permise. */
-function refusArrivee(rdv: RendezVous, arrivee: boolean): RaisonRefus | null {
-  if (rdv.statut !== "Planifie") return "statut-non-planifie";
-  if (jourIso(new Date(rdv.debut)) !== aujourdhuiServeur()) return "pas-aujourdhui";
-  if (arrivee && rdv.arriveLe) return "deja-arrive";
-  if (!arrivee && !rdv.arriveLe) return "non-arrive";
-  return null;
 }
