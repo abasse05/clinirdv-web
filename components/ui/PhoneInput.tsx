@@ -2,13 +2,16 @@
 
 import { forwardRef, type InputHTMLAttributes } from "react";
 import { cn } from "@/lib/cn";
-import { formatLocal } from "@/lib/phone";
+import { digitsOnly, formatLocal } from "@/lib/phone";
 import { fieldAria, useField } from "./Field";
 
 type PhoneInputProps = Omit<InputHTMLAttributes<HTMLInputElement>, "value" | "onChange" | "type"> & {
   /** Valeur saisie (chiffres ou format libre) ; affichée par paires. */
   value: string;
-  /** Reçoit uniquement les chiffres (10 au maximum). */
+  /**
+   * Reçoit les chiffres saisis, indicatif +225 retiré (`digitsOnly`). Jamais tronqués : au-delà de 10 chiffres,
+   * la saisie reste visible et `phoneError()` la refuse.
+   */
   onValueChange: (digits: string) => void;
 };
 
@@ -40,7 +43,7 @@ export const PhoneInput = forwardRef<HTMLInputElement, PhoneInputProps>(function
         autoComplete="tel-national"
         placeholder="07 08 12 34 56"
         value={formatLocal(value)}
-        onChange={(e) => onValueChange(e.target.value.replace(/\D/g, "").slice(0, 10))}
+        onChange={(e) => onValueChange(digitsOnly(e.target.value))}
         className="min-w-0 flex-1 bg-transparent px-3.5 text-base text-encre outline-none placeholder:text-texte-2/70"
         {...fieldAria(field)}
         aria-label={field ? undefined : "Téléphone, indicatif +225"}

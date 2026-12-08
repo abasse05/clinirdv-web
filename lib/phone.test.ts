@@ -4,6 +4,7 @@ import { digitsOnly, formatInternational, formatLocal, isValidPhone, phoneError,
 const OBLIGATOIRE = "Le numéro de téléphone est obligatoire.";
 const LONGUEUR = "Le numéro doit avoir 10 chiffres, par exemple 07 08 12 34 56.";
 const PREFIXE = "Le numéro doit commencer par 01, 05, 07, 21, 25 ou 27.";
+const TROP_LONG = "Le numéro doit comporter 10 chiffres.";
 
 describe("préfixes", () => {
   it.each(["01", "05", "07", "21", "25", "27"])("préfixe %s accepté", (prefixe) => {
@@ -32,17 +33,25 @@ describe("longueur et saisie", () => {
     ["indicatif +225", "+225 07 08 12 34 56", null],
     ["indicatif 225 sans +", "2250708123456", null],
     ["préfixe invalide avec indicatif", "+225 08 08 12 34 56", PREFIXE],
+    ["11 chiffres", "07081234569", TROP_LONG],
+    ["11 chiffres par paires", "07 08 12 34 56 9", TROP_LONG],
+    ["indicatif +225 puis 11 chiffres", "+225 07 08 12 34 56 9", TROP_LONG],
+    ["12 chiffres commençant par 225 (indicatif incomplet)", "225070812345", TROP_LONG],
+    ["11 chiffres commençant par 225", "22507081234", TROP_LONG],
   ])("%s (%j)", (_, saisie, attendu) => {
     expect(phoneError(saisie)).toBe(attendu);
   });
 
-  it("au-delà de 10 chiffres, la saisie est tronquée à 10 (comportement actuel du champ)", () => {
-    expect(digitsOnly("07081234569")).toBe("0708123456");
-    expect(isValidPhone("07081234569")).toBe(true);
+  it("au-delà de 10 chiffres, rien n’est tronqué : la saisie est refusée", () => {
+    expect(digitsOnly("07081234569")).toBe("07081234569");
+    expect(isValidPhone("07081234569")).toBe(false);
+    expect(formatLocal("07081234569")).toBe("07 08 12 34 56 9");
   });
 
-  it("indicatif retiré seulement s’il précède un numéro complet", () => {
+  it("indicatif 225 retiré seulement s’il est suivi d’au moins 10 chiffres", () => {
     expect(digitsOnly("+225 07 08 12 34 56")).toBe("0708123456");
+    expect(digitsOnly("+225 07 08 12 34 56 9")).toBe("07081234569");
+    expect(digitsOnly("225070812345")).toBe("225070812345");
     expect(digitsOnly("2250708")).toBe("2250708");
   });
 });
