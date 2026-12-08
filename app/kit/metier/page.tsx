@@ -12,13 +12,23 @@ import { DayStrip } from "@/components/rdv/DayStrip";
 import { Button, buttonClasses } from "@/components/ui/Button";
 import { SlotConflict, SlotPicker } from "@/components/rdv/SlotPicker";
 import { AuditDiff, AuditRow } from "@/components/audit/AuditDiff";
+import { BarList, Histogram } from "@/components/stats/Charts";
 import { Avatar } from "@/components/ui/Avatar";
 import { StatTile } from "@/components/ui/StatTile";
 import { Chip, Segmented } from "@/components/ui/Segmented";
 import { Stepper } from "@/components/ui/Stepper";
 import { useToast } from "@/components/ui/Toast";
 import { AUDIT_DEMO, JOUR_DEMO, MAINTENANT_DEMO, MEDECINS, RDV_DU_JOUR, SESSIONS, creneauxDemo } from "@/lib/demo";
-import { formatDateLongue, formatDateTitre, formatHeure, nomMedecin, nomPatient } from "@/lib/format";
+import {
+  formatBarreHeure,
+  formatBarreJour,
+  formatBarreSemaine,
+  formatDateLongue,
+  formatDateTitre,
+  formatHeure,
+  nomMedecin,
+  nomPatient,
+} from "@/lib/format";
 import { jourDeSemaine } from "@/lib/horloge";
 import { MOTIF_ANNULATION_LIBELLES, type RendezVous } from "@/lib/types";
 
@@ -41,6 +51,52 @@ function Section({ id, title, description, children }: { id: string; title: stri
 const JOURS = ["2026-12-07", "2026-12-08", "2026-12-09", "2026-12-10", "2026-12-11", "2026-12-12"];
 const COMPTES = [12, 9, 11, 8, 10, 4];
 const ETAPES = ["Patient", "Médecin", "Date et créneau", "Motif", "Confirmation"];
+
+/* Vue d'ensemble (admin) : valeurs de la maquette AD-Bureau ; heures et semaines tirées des données de démo. */
+const HISTOGRAMMES_KIT = [
+  {
+    titre: "RDV par jour",
+    enTete: "Jour",
+    colonnes: [14, 13, 12, 11, 13, 5].map((valeur, i) => {
+      const b = formatBarreJour(JOURS[i]);
+      return { cle: JOURS[i], libelle: b.libelle, libelleCourt: b.court, libelleLong: i === 0 ? `${b.long} (aujourd’hui)` : b.long, valeur, misEnAvant: i === 0 };
+    }),
+  },
+  {
+    titre: "RDV par heure",
+    enTete: "Heure",
+    colonnes: [3, 4, 3, 2, 0, 0, 3, 2, 2].map((valeur, i) => {
+      const b = formatBarreHeure(`${String(8 + i).padStart(2, "0")}:00`);
+      return { cle: b.libelle, libelle: b.libelle, libelleCourt: b.court, libelleLong: i === 1 ? `${b.long} (heure en cours)` : b.long, valeur, misEnAvant: i === 1 };
+    }),
+  },
+  {
+    titre: "RDV par semaine",
+    enTete: "Semaine",
+    colonnes: (
+      [
+        [49, "2026-12-01", "2026-12-05", 48],
+        [50, "2026-12-07", "2026-12-12", 69],
+        [51, "2026-12-14", "2026-12-19", 37],
+        [52, "2026-12-21", "2026-12-26", 0],
+        [53, "2026-12-28", "2026-12-31", 0],
+      ] as const
+    ).map(([numero, du, au, valeur]) => {
+      const b = formatBarreSemaine(numero, du, au);
+      return { cle: b.libelle, libelle: b.libelle, libelleLong: numero === 50 ? `${b.long} (semaine en cours)` : b.long, valeur, misEnAvant: numero === 50 };
+    }),
+  },
+];
+
+const ACTIVITE_KIT: [string, number, number][] = [
+  ["Dr N’Guessan Paul", 22, 2],
+  ["Dr Koné Mariam", 16, 2],
+  ["Dr Bamba Fatou", 14, 1],
+  ["Dr Yao Kouadio", 11, 1],
+  ["Dr Kambiré Désiré", 5, 0],
+];
+
+const AUDIT_RECENT_KIT = [...AUDIT_DEMO].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 6);
 
 export default function KitMetierPage() {
   const { show } = useToast();
@@ -455,6 +511,46 @@ export default function KitMetierPage() {
               <SlotPicker creneaux={creneaux} value={creneau} onValueChange={setCreneau} />
             </div>
             <SlotConflict demande="Mardi 8 décembre à 10h00" proposes={proposes} onChoisir={(d) => setCreneau(d)} />
+          </div>
+        </Section>
+
+        <Section
+          id="vue-ensemble"
+          title="Vue d’ensemble (admin)"
+          description="AD-Bureau et M-Mobile 05, valeurs de la maquette. Histogram : par jour (Semaine), par heure (Jour), par semaine (Mois), barre mise en avant en action. BarList : activité par médecin. Chaque graphique a un tableau équivalent masqué visuellement pour les lecteurs d’écran. AuditRow « colonnes » (ordinateur) et « compacte » (mobile), en liens vers le journal."
+        >
+          <div className="grid gap-5 lg:grid-cols-2 [&>*]:min-w-0">
+            {HISTOGRAMMES_KIT.map((h) => (
+              <div key={h.titre} className="rounded-panneau bg-surface p-[22px] shadow-[inset_0_0_0_1px_var(--filet)]">
+                <h3 className="mb-3.5 font-titre text-xl font-bold">{h.titre}</h3>
+                <Histogram titre={h.titre} enTeteColonne={h.enTete} colonnes={h.colonnes} />
+              </div>
+            ))}
+            <div className="rounded-panneau bg-surface p-[22px] shadow-[inset_0_0_0_1px_var(--filet)]">
+              <h3 className="mb-2 font-titre text-xl font-bold">Activité par médecin</h3>
+              <BarList
+                titre="Activité par médecin, semaine 50"
+                enTetes={{ libelle: "Médecin", valeur: "RDV", complement: "Annulés" }}
+                formatComplement={(n) => `${n} annul.`}
+                lignes={ACTIVITE_KIT.map(([nom, valeur, annules]) => ({ cle: nom, libelle: nom, valeur, complement: annules }))}
+              />
+            </div>
+          </div>
+          <div>
+            <p className="mb-2 text-xs font-bold uppercase tracking-wider text-texte-2">AuditRow « colonnes » · ordinateur</p>
+            <div className="overflow-x-auto">
+              <div className="flex min-w-[760px] flex-col">
+                {AUDIT_RECENT_KIT.map((e) => (
+                  <AuditRow key={e.id} entry={e} disposition="colonnes" href={`/admin/journal?entree=${encodeURIComponent(e.id)}`} />
+                ))}
+              </div>
+            </div>
+          </div>
+          <div className="max-w-[390px]">
+            <p className="mb-2 text-xs font-bold uppercase tracking-wider text-texte-2">AuditRow « compacte » · mobile</p>
+            {AUDIT_RECENT_KIT.slice(0, 3).map((e) => (
+              <AuditRow key={e.id} entry={e} disposition="compacte" href={`/admin/journal?entree=${encodeURIComponent(e.id)}`} />
+            ))}
           </div>
         </Section>
 

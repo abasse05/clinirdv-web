@@ -1,3 +1,5 @@
+import Link from "next/link";
+import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import { formatDateLongue, formatHeure } from "@/lib/format";
 import { ROLE_LIBELLES, type AuditEntry, type TypeAudit } from "@/lib/types";
@@ -26,30 +28,100 @@ export function AuditTypeIcon({ type, size = 34 }: { type: TypeAudit; size?: num
   );
 }
 
-/** Ligne du journal (liste chronologique). */
-export function AuditRow({ entry, selected, onSelect }: { entry: AuditEntry; selected?: boolean; onSelect?: (e: AuditEntry) => void }) {
+export type AuditRowDisposition = "carte" | "colonnes" | "compacte";
+
+const auteur = (entry: AuditEntry) => entry.utilisateur.nomComplet;
+const roleDe = (entry: AuditEntry) => (entry.utilisateur.role ? ROLE_LIBELLES[entry.utilisateur.role] : null);
+
+/**
+ * Ligne du journal (liste chronologique).
+ * - `disposition` :
+ *   - "carte" (défaut) : pastille, action et heure, élément, auteur ; liste du journal (J-*) ;
+ *   - "colonnes" : grille heure | pastille | auteur et rôle | action | élément, filet en haut (AD-Bureau,
+ *     « Dernières actions du journal ») ; prévoir un conteneur `overflow-x-auto` avec une largeur minimale ;
+ *   - "compacte" : heure, « Auteur · action » et l'élément dessous (M-Mobile 05).
+ * - `href` : la ligne est un lien (ex. `/admin/journal?entree=<id>`) ; sinon un bouton qui appelle `onSelect`.
+ */
+export function AuditRow({
+  entry,
+  selected,
+  onSelect,
+  href,
+  disposition = "carte",
+}: {
+  entry: AuditEntry;
+  selected?: boolean;
+  onSelect?: (e: AuditEntry) => void;
+  href?: string;
+  disposition?: AuditRowDisposition;
+}) {
+  const role = roleDe(entry);
+  let classes: string;
+  let contenu: ReactNode;
+
+  if (disposition === "colonnes") {
+    classes = cn(
+      "grid min-h-[54px] grid-cols-[56px_34px_minmax(0,1fr)_minmax(0,1.1fr)_minmax(0,1.3fr)] items-center gap-3 rounded-2xl border-t border-lin px-3.5 py-1 text-left hover:bg-lin/50",
+      selected && "bg-accent-pale",
+    );
+    contenu = (
+      <>
+        <span className="font-titre font-bold">{formatHeure(entry.date)}</span>
+        <AuditTypeIcon type={entry.type} />
+        <span className="min-w-0">
+          <span className="block truncate text-sm font-bold">{auteur(entry)}</span>
+          {role && <span className="block text-xs text-texte-2">{role}</span>}
+        </span>
+        <span className="min-w-0 truncate text-sm font-semibold">{entry.action}</span>
+        <span className="min-w-0 truncate text-sm text-texte-3">{entry.entite.libelle}</span>
+      </>
+    );
+  } else if (disposition === "compacte") {
+    classes = cn("flex w-full gap-3 border-t border-lin py-2.5 text-left hover:bg-lin/50", selected && "bg-accent-pale");
+    contenu = (
+      <>
+        <span className="w-[46px] shrink-0 font-titre font-bold">{formatHeure(entry.date)}</span>
+        <span className="min-w-0 flex-1 text-sm">
+          <span className="block">
+            <strong>{auteur(entry)}</strong> · {entry.action}
+          </span>
+          <span className="block truncate text-[13px] text-texte-2">{entry.entite.libelle}</span>
+        </span>
+      </>
+    );
+  } else {
+    classes = cn(
+      "flex w-full items-start gap-3 rounded-[18px] px-3 py-2.5 text-left",
+      selected ? "bg-accent-pale shadow-[0_0_0_2px_var(--action)]" : "bg-surface shadow-[inset_0_0_0_1px_var(--filet)] hover:bg-lin/50",
+    );
+    contenu = (
+      <>
+        <AuditTypeIcon type={entry.type} />
+        <span className="min-w-0 flex-1">
+          <span className="flex justify-between gap-2">
+            <span className="font-bold">{entry.action}</span>
+            <span className="font-titre text-sm font-bold">{formatHeure(entry.date)}</span>
+          </span>
+          <span className="block truncate text-[13px] text-texte-3">{entry.entite.libelle}</span>
+          <span className="block text-xs text-texte-2">
+            par {auteur(entry)}
+            {role ? ` · ${role}` : ""}
+          </span>
+        </span>
+      </>
+    );
+  }
+
+  if (href) {
+    return (
+      <Link href={href} aria-current={selected ? "true" : undefined} className={classes}>
+        {contenu}
+      </Link>
+    );
+  }
   return (
-    <button
-      type="button"
-      onClick={() => onSelect?.(entry)}
-      aria-current={selected ? "true" : undefined}
-      className={cn(
-        "flex w-full items-start gap-3 rounded-[18px] px-3 py-2.5 text-left",
-        selected ? "bg-accent-pale shadow-[0_0_0_2px_var(--action)]" : "bg-surface shadow-[inset_0_0_0_1px_var(--filet)] hover:bg-lin/50",
-      )}
-    >
-      <AuditTypeIcon type={entry.type} />
-      <span className="min-w-0 flex-1">
-        <span className="flex justify-between gap-2">
-          <span className="font-bold">{entry.action}</span>
-          <span className="font-titre text-sm font-bold">{formatHeure(entry.date)}</span>
-        </span>
-        <span className="block truncate text-[13px] text-texte-3">{entry.entite.libelle}</span>
-        <span className="block text-xs text-texte-2">
-          par {entry.utilisateur.nomComplet}
-          {entry.utilisateur.role ? ` · ${ROLE_LIBELLES[entry.utilisateur.role]}` : ""}
-        </span>
-      </span>
+    <button type="button" onClick={() => onSelect?.(entry)} aria-current={selected ? "true" : undefined} className={classes}>
+      {contenu}
     </button>
   );
 }

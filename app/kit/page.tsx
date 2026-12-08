@@ -18,6 +18,7 @@ import { StatusBadge } from "@/components/ui/StatusBadge";
 import { EmptyState, ErrorState, Notice, Skeleton, SkeletonList } from "@/components/ui/States";
 import { Switch } from "@/components/ui/Switch";
 import { useToast } from "@/components/ui/Toast";
+import { formatPourcentage, formatVariation } from "@/lib/format";
 import { formatInternational, phoneError } from "@/lib/phone";
 import { cn } from "@/lib/cn";
 import { STATUTS_RDV } from "@/lib/types";
@@ -290,13 +291,28 @@ export default function KitPage() {
         <Section
           id="tuiles"
           title="Tuiles d’indicateur"
-          description="StatTile : un chiffre et son libellé. Taille md (tableau de bord ordinateur, rayon 24) ou sm (en-tête mobile). Le ton « voile » se pose uniquement sur un fond structure."
+          description="StatTile : un chiffre et son libellé. Taille md (tableau de bord ordinateur, rayon 24) ou sm (en-tête mobile). Tailles lg et xl (vue d’ensemble Admin) : libellé en haut, complément sur la ligne du chiffre, ligne de détail ; plus petites sous 1024 px. Le ton « voile » se pose uniquement sur un fond structure."
         >
           <div className="grid gap-3 sm:grid-cols-4">
             <StatTile ton="structure" valeur={2} libelle="honorés" />
             <StatTile ton="surface" valeur={6} libelle="restants" />
             <StatTile ton="accent-pale" valeur="5 / 6" libelle="médecins actifs" />
             <StatTile ton="danger-pale" valeur="8,8 %" libelle="taux d’annulation" />
+          </div>
+          <p className="text-xs font-bold uppercase tracking-wider text-texte-2">Tailles xl et lg · vue d’ensemble Admin</p>
+          <div className="flex flex-wrap gap-3.5">
+            <StatTile
+              taille="xl"
+              ton="structure"
+              className="flex-[2_1_280px]"
+              libelle="RDV de la semaine"
+              valeur={68}
+              complement={`${formatVariation(0.09)} vs semaine 49`}
+              detail="dont 41 honorés, 6 annulés, 3 absents, 18 à venir"
+            />
+            <StatTile taille="lg" ton="danger-pale" className="flex-[1_1_200px]" libelle="Taux d’annulation" valeur={formatPourcentage(6 / 68)} detail="Objectif : sous 10 %" />
+            <StatTile taille="lg" ton="accent-pale" className="flex-[1_1_200px]" libelle="Médecins actifs" valeur="5 / 6" detail="Dr Ehui Clarisse · en congé" />
+            <StatTile taille="lg" ton="surface" className="flex-[1_1_200px]" libelle="Nouveaux patients" valeur={11} detail="cette semaine" />
           </div>
           <div className="rounded-panneau bg-structure p-5">
             <p className="mb-3 text-xs font-bold uppercase tracking-wider text-structure-texte-2">Ton voile, taille sm · sur fond structure</p>

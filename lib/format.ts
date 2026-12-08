@@ -215,3 +215,25 @@ export function formatVariation(valeur: number): string {
   if (points === 0) return "stable";
   return `${valeur > 0 ? "+" : "\u2212"}${entier.format(points)}\u202f%`;
 }
+
+/** Libellés d'une barre de jour (histogramme) : { libelle: "Lun 7", court: "lun", long: "lundi 7 décembre" }. */
+export function formatBarreJour(jour: string): { libelle: string; court: string; long: string } {
+  const { court, numero } = formatJour(jour);
+  const abrege = court.replace(/\.$/, "");
+  return { libelle: `${majuscule(abrege)} ${numero}`, court: abrege, long: formatJourDate(jour) };
+}
+
+/**
+ * Libellés d'une tranche horaire (histogramme) : "08:00" → { libelle: "08h", court: "8h", long: "de 08h à 09h" }.
+ * `court` sert sous 1024 px, où 9 barres tiennent sur 375 px.
+ */
+export function formatBarreHeure(heure: string): { libelle: string; court: string; long: string } {
+  const h = Number(heure.slice(0, 2));
+  const deux = (n: number) => String(n).padStart(2, "0");
+  return { libelle: `${deux(h)}h`, court: `${h}h`, long: `de ${deux(h)}h à ${deux(h + 1)}h` };
+}
+
+/** Libellés d'une barre de semaine (vue Mois) : { libelle: "S49", long: "semaine 49, du 1er au 5 décembre" }. */
+export function formatBarreSemaine(numero: number, du: string, au: string): { libelle: string; long: string } {
+  return { libelle: `S${numero}`, long: `semaine ${numero}, ${du === au ? `le ${quantieme(du)} ${moisSeul.format(toDate(du))}` : formatPlageJours(du, au, false)}` };
+}

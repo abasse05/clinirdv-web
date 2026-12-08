@@ -3,7 +3,7 @@
  * Sans serveur ni dépendance de test : `node_modules/.bin/jiti scripts/verif/purs.ts`. Voir scripts/verif/README.md.
  */
 import { evolution, tauxAnnulation, objectifDepasse, regrouperParSemaine } from "../../lib/statistiques";
-import { formatVariation, formatPourcentage, formatPeriode, formatPeriodeComparaison, formatPlageJours } from "../../lib/format";
+import { formatVariation, formatPourcentage, formatPeriode, formatPeriodeComparaison, formatPlageJours, formatBarreJour, formatBarreHeure, formatBarreSemaine } from "../../lib/format";
 import { plagePeriode, decalerPeriode, lirePeriode } from "../../lib/periodes";
 import { numeroSemaine } from "../../lib/horloge";
 let ok = 0, ko = 0;
@@ -43,6 +43,10 @@ eq("1er", formatPlageJours("2026-12-01", "2026-12-05"), "du 1er au 5 décembre 2
 eq("comparaison semaine", formatPeriodeComparaison("semaine", { du: "2026-11-30" }), "semaine 49");
 eq("comparaison jour", formatPeriodeComparaison("jour", { du: "2026-11-30" }), "lundi 30 novembre");
 eq("comparaison mois", formatPeriodeComparaison("mois", { du: "2026-11-01" }), "novembre 2026");
+eq("barre jour", formatBarreJour("2026-12-07"), { libelle: "Lun 7", court: "lun", long: "lundi 7 décembre" });
+eq("barre heure 8h", formatBarreHeure("08:00").court, "8h");
+eq("barre heure", formatBarreHeure("16:00"), { libelle: "16h", court: "16h", long: "de 16h à 17h" });
+eq("barre semaine", formatBarreSemaine(49, "2026-12-01", "2026-12-05"), { libelle: "S49", long: "semaine 49, du 1er au 5 décembre" });
 // périodes
 eq("plage mois déc", plagePeriode("mois", A), { du: "2026-12-01", au: "2026-12-31" });
 eq("plage mois fév", plagePeriode("mois", "2028-02-10"), { du: "2028-02-01", au: "2028-02-29" });
