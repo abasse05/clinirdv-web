@@ -91,8 +91,9 @@ Cahier des charges des indicateurs de la vue d’ensemble Admin (maquettes AD-Bu
 - **Limite** : l’historique des activations n’est pas conservé. Le chiffre ne dépend donc **pas de la période** consultée : la semaine 45 affiche les médecins actifs aujourd’hui. Un calcul par période demanderait un historique (dates d’activation, de congé) côté API.
 - Libellé, à partir de `medecins.inactifs` :
   - aucun inactif → « Tous en activité » ;
-  - un inactif → nom et motif : « Dr Ehui Clarisse · en congé jusqu’au lundi 14 décembre » (« Dr Ehui · … » sur mobile) ; sans motif, « Dr Ehui Clarisse inactif » ;
-  - plusieurs → « Dr Ehui Clarisse et 1 autre ».
+  - un inactif → nom et motif abrégé : « Dr Ehui Clarisse en congé » (« Dr Ehui en congé » sur mobile) ; sans motif, « Dr Ehui Clarisse inactif » (« Dr Ehui inactif ») ;
+  - plusieurs → « Dr Ehui Clarisse et 1 autre » (« Dr Ehui et 1 autre » sur mobile).
+- Motif abrégé (`motifCourt`, `lib/format.ts`) : première lettre en minuscule, coupé avant « jusqu’ » (« En congé jusqu’au lundi 14 décembre » → « en congé ») ; un motif sans « jusqu’ » reste entier, tronqué à l’écran s’il dépasse la ligne. Les lecteurs d’écran lisent le nom complet et le motif entier : « Dr Ehui Clarisse, en congé jusqu’au lundi 14 décembre ».
 
 ### 3.6 RDV par jour, par heure, par semaine
 

@@ -46,13 +46,20 @@ export function ErreurChargement({
   );
 }
 
-/** Bandeau E-Etats : heure des données affichées (dernier chargement réussi). */
-export function BandeauHorsLigne({ misAJour }: { misAJour: number }) {
+/**
+ * Bandeau E-Etats : heure des données affichées (dernier chargement réussi).
+ * `sansDonnees` : phrase affichée si rien n'a encore été chargé.
+ */
+export function BandeauHorsLigne({
+  misAJour,
+  sansDonnees = "Les rendez-vous s’afficheront au retour du réseau.",
+}: {
+  misAJour: number;
+  sansDonnees?: string;
+}) {
   return (
     <Notice ton="hors-ligne" titre="Hors connexion.">
-      {misAJour > 0
-        ? `Données de ${formatHeure(new Date(misAJour))}. Les modifications reprendront au retour du réseau.`
-        : "Les rendez-vous s’afficheront au retour du réseau."}
+      {misAJour > 0 ? `Données de ${formatHeure(new Date(misAJour))}. Les modifications reprendront au retour du réseau.` : sansDonnees}
     </Notice>
   );
 }

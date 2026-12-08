@@ -141,6 +141,16 @@ export function nomMedecin(m: { nom: string; prenoms: string }): string {
   return `Dr ${m.nom} ${m.prenoms}`;
 }
 
+/**
+ * Motif d'inactivité d'un médecin, abrégé pour une tuile : première lettre en minuscule, coupé avant « jusqu’ » :
+ * « En congé jusqu’au lundi 14 décembre » → « en congé ». Un motif sans « jusqu’ » est renvoyé entier
+ * (l'écran le tronque si besoin). Le motif complet reste lu par les lecteurs d'écran.
+ */
+export function motifCourt(motif: string): string {
+  const court = motif.split(/\s+jusqu['’]/)[0].trim();
+  return court.charAt(0).toLowerCase() + court.slice(1);
+}
+
 /** Sexe abrégé pour une ligne courte (carte de l'en-tête mobile) : « H » ou « F ». */
 export function sexeCourt(sexe: "Homme" | "Femme"): string {
   return sexe === "Femme" ? "F" : "H";

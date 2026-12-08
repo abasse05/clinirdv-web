@@ -1,5 +1,9 @@
 # CliniRdv — consignes pour Claude
 
+## Langue
+
+Toujours répondre en français : plans, comptes rendus, questions, messages de commit et commentaires de code. Les identifiants, noms de fichiers et commandes restent tels quels.
+
 @AGENTS.md
 
 ## Projet
