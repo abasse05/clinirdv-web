@@ -43,6 +43,8 @@ import { PANNEAU, BandeauHorsLigne, ErreurChargement, useSignalerEchecActualisat
  * Période (Jour, Semaine, Mois) et date de référence dans l'URL : `/?periode=semaine&date=2026-12-07`,
  * la semaine en cours par défaut. Flèches précédent / suivant et « Aujourd’hui » : ajout hors maquette, validé.
  * Les deux mises en page sont rendues séparément (`lg:hidden` / `hidden lg:flex`).
+ * Mobile : carte « Activité par médecin » après l’histogramme, ajout hors planche M-Mobile 05, à la demande du client
+ * (même BarList, mêmes données et même tri que sur ordinateur).
  * Indicateurs et règles : docs/api/regles-statistiques.md, lib/statistiques.ts.
  */
 
@@ -64,6 +66,8 @@ const NAVIGATION: Record<Periode, { precedent: string; suivant: string }> = {
 /** Vue Jour un dimanche : ni variation ni répartition, la clinique est fermée. */
 const FERME = "Clinique fermée le dimanche";
 const OPTIONS_PERIODE = PERIODES.map((p) => ({ value: p, label: PERIODE_LIBELLES[p] }));
+/** Panneau d'un graphique sur mobile (histogramme, activité par médecin). */
+const PANNEAU_MOBILE = "rounded-bloc bg-surface px-4 py-3.5 shadow-[inset_0_0_0_1px_var(--filet)]";
 
 export function TableauAdmin({ periode: periodeUrl, date: dateUrl }: { periode: Periode | null; date: string | null }) {
   const router = useRouter();
@@ -161,10 +165,19 @@ export function TableauAdmin({ periode: periodeUrl, date: dateUrl }: { periode: 
       colonnes={colonnes}
     />
   );
+  const activiteMedecins = stats && !enTransition && (
+    <BarList
+      titre={`Activité par médecin, ${formatPeriode(periode, plage, "court").toLowerCase()}`}
+      enTetes={{ libelle: "Médecin", valeur: "RDV", complement: "Annulés" }}
+      formatComplement={(n) => `${n} annul.`}
+      lignes={stats.parMedecin.map((m) => ({ cle: m.medecin.id, libelle: nomMedecin(m.medecin), valeur: m.total, complement: m.annules }))}
+    />
+  );
+  const chargementActivite = <SkeletonList rows={5} label="Chargement de l’activité par médecin…" />;
 
   return (
     <main className="flex flex-col">
-      {/* Mobile (M-Mobile 05) : en-tête blanc, puis période, tuiles, histogramme, dernières actions. */}
+      {/* Mobile (M-Mobile 05) : en-tête blanc, puis période, tuiles, histogramme, activité par médecin (ajout hors planche), dernières actions. */}
       <div className="flex flex-col gap-3 px-[18px] pt-7 lg:hidden">
         <header className="flex items-center justify-between gap-3">
           <div className="min-w-0">
@@ -201,12 +214,22 @@ export function TableauAdmin({ periode: periodeUrl, date: dateUrl }: { periode: 
               <ChargementTuilesMobile />
             )}
 
-            <section aria-labelledby="titre-histogramme-mobile" className="rounded-bloc bg-surface px-4 py-3.5 shadow-[inset_0_0_0_1px_var(--filet)]">
+            <section aria-labelledby="titre-histogramme-mobile" className={PANNEAU_MOBILE}>
               <h2 id="titre-histogramme-mobile" className="mb-2 font-bold">
                 {titreHistogramme}
               </h2>
               {periodeVide ?? histogramme ?? <Skeleton className="h-[140px] rounded-2xl" />}
             </section>
+
+            {/* Ajout hors planche M-Mobile 05, à la demande du client. Masquée si la période est vide, comme sur ordinateur. */}
+            {!periodeVide && (
+              <section aria-labelledby="titre-activite-mobile" className={PANNEAU_MOBILE}>
+                <h2 id="titre-activite-mobile" className="mb-2 font-bold">
+                  Activité par médecin
+                </h2>
+                {activiteMedecins || chargementActivite}
+              </section>
+            )}
           </div>
         )}
 
@@ -282,16 +305,7 @@ export function TableauAdmin({ periode: periodeUrl, date: dateUrl }: { periode: 
                   <h2 id="titre-activite" className="mb-2 font-titre text-xl font-bold">
                     Activité par médecin
                   </h2>
-                  {stats && !enTransition ? (
-                    <BarList
-                      titre={`Activité par médecin, ${formatPeriode(periode, plage, "court").toLowerCase()}`}
-                      enTetes={{ libelle: "Médecin", valeur: "RDV", complement: "Annulés" }}
-                      formatComplement={(n) => `${n} annul.`}
-                      lignes={stats.parMedecin.map((m) => ({ cle: m.medecin.id, libelle: nomMedecin(m.medecin), valeur: m.total, complement: m.annules }))}
-                    />
-                  ) : (
-                    <SkeletonList rows={5} label="Chargement de l’activité par médecin…" />
-                  )}
+                  {activiteMedecins || chargementActivite}
                 </section>
               </div>
             )}
