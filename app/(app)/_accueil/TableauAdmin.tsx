@@ -182,7 +182,7 @@ export function TableauAdmin({ periode: periodeUrl, date: dateUrl }: { periode: 
         <header className="flex items-center justify-between gap-3">
           <div className="min-w-0">
             <p className="text-sm font-semibold text-texte-2">{formatPeriode(periode, plage, "court")}</p>
-            <h1 className="mt-0.5 font-titre text-[28px] font-extrabold leading-tight">Vue d’ensemble</h1>
+            <h1 className="mt-0.5 font-titre text-titre-ecran font-extrabold leading-tight">Vue d’ensemble</h1>
           </div>
           <Avatar nom={session.nomComplet} variante="profil" />
         </header>
@@ -250,8 +250,8 @@ export function TableauAdmin({ periode: periodeUrl, date: dateUrl }: { periode: 
       <div className="mx-auto hidden w-full max-w-7xl flex-col gap-[22px] px-10 pb-10 pt-9 lg:flex">
         <header className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <p className="text-[15px] font-semibold text-texte-2">{formatPeriode(periode, plage)}</p>
-            <h1 className="mt-1 font-titre text-[42px] font-extrabold leading-none tracking-[-0.02em]">Vue d’ensemble</h1>
+            <p className="text-corps font-semibold text-texte-2">{formatPeriode(periode, plage)}</p>
+            <h1 className="mt-1 font-titre text-titre-page font-extrabold leading-none">Vue d’ensemble</h1>
           </div>
           <div className="flex items-center gap-2">
             {retourAujourdhui}
@@ -314,7 +314,7 @@ export function TableauAdmin({ periode: periodeUrl, date: dateUrl }: { periode: 
 
         <section aria-labelledby="titre-journal">
           <div className="mb-1.5 flex items-center justify-between gap-3">
-            <h2 id="titre-journal" className="font-titre text-[22px] font-bold">
+            <h2 id="titre-journal" className="font-titre text-titre-section font-bold leading-normal">
               Dernières actions du journal
             </h2>
             <Link href={JOURNAL} className="font-bold text-action underline">

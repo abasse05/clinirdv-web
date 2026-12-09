@@ -21,6 +21,22 @@ const RE_ARBITRAIRE = new RegExp(`\\[[^\\]]*(?:#[0-9a-fA-F]{3,8}\\b|(?:${FONCTIO
 const RE_HEX_SEUL = /^#(?:[0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/;
 const RE_FONCTION_SEULE = new RegExp(`^(?:${FONCTIONS_COULEUR})\\(`, "i");
 
+/*
+ * Règle locale clinirdv/pas-de-typo-arbitraire
+ * La typographie passe par l'échelle de app/globals.css (CLAUDE.md, « Typographie ») :
+ * text-detail, text-corps, text-titre-section… ; interligne et espacement par les classes standard
+ * (leading-tight, tracking-wider…). Signalés, variantes comprises (lg:, hover:…) :
+ *   1. taille arbitraire : text-[13px], text-[1.2rem], text-[length:…], text-[clamp(…)] ;
+ *   2. tout interligne arbitraire : leading-[1.1] ;
+ *   3. tout espacement arbitraire : tracking-[-0.02em].
+ * Les couleurs arbitraires text-[#…] restent du ressort de pas-de-couleur-en-dur.
+ * Exceptions : aucune pour les classes, kit compris. Seules les classes sont lues : la taille
+ * calculée de Logo.tsx (style={{ fontSize }}, proportionnelle à sa prop size) n'est pas visée.
+ */
+// Testées sur la classe brute : début de chaîne ou fin de variante (« lg: », « [&>p]: »), « ! » facultatif.
+const RE_TAILLE_ARBITRAIRE = /(?:^|:)!?text-\[(?:length:|\d|\.\d|calc\(|clamp\(|min\(|max\()/;
+const RE_LEADING_TRACKING_ARBITRAIRE = /(?:^|:)!?(?:leading|tracking)-\[/;
+
 const clinirdv = {
   rules: {
     "pas-de-couleur-en-dur": {
@@ -73,6 +89,31 @@ const clinirdv = {
         };
       },
     },
+    "pas-de-typo-arbitraire": {
+      meta: {
+        type: "problem",
+        docs: { description: "Interdit les tailles, interlignes et espacements de texte arbitraires : utiliser l'échelle de app/globals.css." },
+        schema: [],
+        messages: {
+          classe:
+            "Typographie arbitraire « {{valeur}} » : utiliser un jeton (text-detail, text-corps, text-titre-section…) ou une classe standard (leading-tight, tracking-wider…). Voir CLAUDE.md, « Typographie ».",
+        },
+      },
+      create(context) {
+        const verifier = (node, texte) => {
+          for (const brute of texte.split(/\s+/)) {
+            if (brute && (RE_TAILLE_ARBITRAIRE.test(brute) || RE_LEADING_TRACKING_ARBITRAIRE.test(brute))) {
+              context.report({ node, messageId: "classe", data: { valeur: brute } });
+            }
+          }
+        };
+
+        return {
+          Literal: (node) => typeof node.value === "string" && verifier(node, node.value),
+          TemplateElement: (node) => verifier(node, node.value.cooked ?? ""),
+        };
+      },
+    },
   },
 };
 
@@ -84,6 +125,12 @@ export default defineConfig([
     ignores: ["app/kit/**"], // pages vitrines
     plugins: { clinirdv },
     rules: { "clinirdv/pas-de-couleur-en-dur": "error" },
+  },
+  {
+    // Échelle typographique : kit compris, sans exclusion (le kit montre l'exemple).
+    files: ["app/**/*.{ts,tsx}", "components/**/*.{ts,tsx}"],
+    plugins: { clinirdv },
+    rules: { "clinirdv/pas-de-typo-arbitraire": "error" },
   },
   {
     files: ["components/ui/Switch.tsx"], // pastille blanche de l'interrupteur

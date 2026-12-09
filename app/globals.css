@@ -169,6 +169,46 @@
   }
 }
 
+/*
+ * Échelle typographique, nommée par rôle : text-detail, text-titre-page… (CLAUDE.md, « Typographie »).
+ * Une classe leading-* ou tracking-* standard posée à côté l'emporte sur l'interligne ou l'espacement du jeton.
+ * Libellé en majuscules : text-detail font-bold uppercase tracking-wider.
+ */
+@theme {
+  /* Libellés de la barre d'onglets, compteurs, badge compact. */
+  --text-mini: 11px;
+  --text-mini--line-height: 1.5;
+  /* Texte secondaire : aides et erreurs, sous-titres de ligne, badges, libellés de tuile. */
+  --text-detail: 13px;
+  --text-detail--line-height: 1.5;
+  /* Texte courant : boutons sm et md, navigation, noms en liste, heure en liste. */
+  --text-corps: 15px;
+  --text-corps--line-height: 1.5;
+  /* Titres de section, d'état vide ou d'erreur, nom en carte, numéro de jour. */
+  --text-titre-section: 21px;
+  --text-titre-section--line-height: 1.25;
+  /* Titre d'écran mobile, salutation de DashboardHero, nom mis en avant. */
+  --text-titre-ecran: 28px;
+  --text-titre-ecran--line-height: 1.1;
+  /* Heure ou chiffre dans une carte : prochain patient, plage horaire, StatTile lg (mobile). */
+  --text-chiffre: 32px;
+  --text-chiffre--line-height: 1.1;
+  /* Chiffre de StatTile md et xl (mobile). */
+  --text-chiffre-tuile: 42px;
+  --text-chiffre-tuile--line-height: 1;
+  /* Titre d'écran sur ordinateur. */
+  --text-titre-page: 42px;
+  --text-titre-page--line-height: 1.05;
+  --text-titre-page--letter-spacing: -0.02em;
+  /* Accroche : titre de connexion, chiffre de DashboardHero. */
+  --text-affiche: 56px;
+  --text-affiche--line-height: 0.95;
+  --text-affiche--letter-spacing: -0.02em;
+  /* Total du jour, heure de NextPatientCard colonnes, StatTile xl (ordinateur). */
+  --text-chiffre-geant: 64px;
+  --text-chiffre-geant--line-height: 1;
+}
+
 @layer base {
   html {
     color-scheme: light;

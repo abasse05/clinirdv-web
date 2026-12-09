@@ -133,6 +133,12 @@ export default function KitMetierPage() {
   /* Tableau de bord du secrétariat : mêmes calculs que l'écran (démonstration locale, sans serveur). */
   const compteurs = compterParStatut(rdvs);
   const arrivant = rdvs.find((r) => r.statut === "Planifie" && !r.arriveLe && new Date(r.fin) > MAINTENANT_DEMO);
+  /** Nom long de test : il passe sur deux lignes, jamais tronqué (CLAUDE.md, « Typographie »). */
+  const arrivantNomLong = arrivant && {
+    ...arrivant,
+    id: `${arrivant.id}-nom-long`,
+    patient: { ...arrivant.patient, nom: "N’Guessan", prenoms: "Kouassi Affoué Marie-Laure" },
+  };
   const ensuite = rdvs.filter((r) => r.statut === "Planifie" && new Date(r.fin) > MAINTENANT_DEMO && r.id !== arrivant?.id).slice(0, 3);
   const annulations = rdvs.filter((r) => r.statut === "Annule");
   const presents = MEDECINS.filter((m) => m.actif && m.horaires.some((h) => h.jour === jourDeSemaine(JOUR_DEMO))).map((m) => ({
@@ -270,7 +276,7 @@ export default function KitMetierPage() {
                   </div>
                 </DashboardHero>
                 <div className="flex flex-col gap-2 px-4 pb-5 pt-3.5">
-                  <h3 className="mx-1 mb-0.5 mt-1 font-titre text-[19px] font-bold">Ma journée</h3>
+                  <h3 className="mx-1 mb-0.5 mt-1 font-titre text-titre-section font-bold leading-normal">Ma journée</h3>
                   {journeeMedecin.map((e) =>
                     e.type === "rdv" ? (
                       <AppointmentCard key={e.rdv.id} rdv={e.rdv} point="motif" onSelect={(x) => setSelection(x.id)} />
@@ -287,10 +293,10 @@ export default function KitMetierPage() {
 
               <div className="flex flex-col gap-6">
                 <div>
-                  <p className="text-[15px] font-semibold text-texte-2">
+                  <p className="text-corps font-semibold text-texte-2">
                     {formatDateTitre(JOUR_DEMO)} · {formatHeure(MAINTENANT_DEMO)}
                   </p>
-                  <p className="mt-1 font-titre text-[42px] font-extrabold leading-none tracking-[-0.02em]">Bonjour Dr {medecinDemo.nom}.</p>
+                  <p className="mt-1 font-titre text-titre-page font-extrabold leading-none">Bonjour Dr {medecinDemo.nom}.</p>
                 </div>
                 <NextPatientCard
                   rdv={prochainMedecin}
@@ -373,7 +379,7 @@ export default function KitMetierPage() {
             <div className="flex flex-col gap-4">
               <section aria-label="Chiffres du jour" className="flex flex-col justify-between gap-3.5 rounded-panneau bg-structure px-7 py-[26px] text-sur-structure">
                 <p>
-                  <span className="font-titre text-[64px] font-extrabold leading-none">{rdvs.length}</span>
+                  <span className="font-titre text-chiffre-geant font-extrabold leading-none">{rdvs.length}</span>
                   <span className="ml-2 font-semibold">rendez-vous aujourd’hui</span>
                 </p>
                 <DayCounters compteurs={compteurs} surface="structure" />
@@ -419,6 +425,38 @@ export default function KitMetierPage() {
                 disposition="compacte"
                 className="max-w-[390px]"
               />
+              <p className="text-xs font-bold uppercase tracking-wider text-texte-2">
+                Nom long · « colonnes » dans la rangée C-Bureau-Tableau (empilée sous 572 px de carte), « entete » sur fond structure
+              </p>
+              <div className="flex flex-wrap gap-[18px]">
+                <NextPatientCard
+                  rdv={arrivantNomLong!}
+                  maintenant={MAINTENANT_DEMO}
+                  titre="Prochain arrivant"
+                  detail="medecin"
+                  disposition="colonnes"
+                  telephone
+                  className="min-w-0 flex-[2_1_420px]"
+                  actions={
+                    <Button variant="structure" size="sm">
+                      Patient arrivé
+                    </Button>
+                  }
+                />
+                <section
+                  aria-label="Chiffres du jour (nom long)"
+                  className="flex min-w-0 flex-[1_1_280px] flex-col justify-between gap-3.5 rounded-panneau bg-structure px-7 py-[26px] text-sur-structure"
+                >
+                  <p>
+                    <span className="font-titre text-chiffre-geant font-extrabold leading-none">{rdvs.length}</span>
+                    <span className="ml-2 font-semibold">rendez-vous aujourd’hui</span>
+                  </p>
+                  <DayCounters compteurs={compteurs} surface="structure" />
+                </section>
+              </div>
+              <div className="max-w-[390px] rounded-panneau bg-structure p-[22px]">
+                <NextPatientCard rdv={arrivantNomLong!} maintenant={MAINTENANT_DEMO} disposition="entete" href="#secretariat" />
+              </div>
             </div>
           ) : (
             <p className="text-sm text-texte-2">Plus aucun patient attendu aujourd’hui.</p>
@@ -427,14 +465,14 @@ export default function KitMetierPage() {
           <div className="grid gap-6 lg:grid-cols-[1fr_1.4fr] [&>*]:min-w-0">
             <div className="flex flex-col gap-3.5">
               <h3 className="font-titre text-xl font-bold">Ensuite · AppointmentCard « compacte » (mobile)</h3>
-              {ensuite.map((r) => (
+              {[...ensuite, ...(arrivantNomLong ? [arrivantNomLong] : [])].map((r) => (
                 <AppointmentCard key={r.id} rdv={r} disposition="compacte" onSelect={(x) => setSelection(x.id)} />
               ))}
               <p className="text-xs text-texte-2">Après « Patient arrivé », la carte passe au patient suivant et la ligne affiche l’arrivée.</p>
             </div>
             <div className="flex flex-col gap-1.5">
               <h3 className="mb-1.5 font-titre text-xl font-bold">La journée · AppointmentCard « colonnes » (ordinateur)</h3>
-              {rdvs.slice(0, 6).map((r) => (
+              {[...rdvs.slice(0, 6), ...(arrivantNomLong ? [arrivantNomLong] : [])].map((r) => (
                 <AppointmentCard key={r.id} rdv={r} disposition="colonnes" onSelect={(x) => setSelection(x.id)} />
               ))}
             </div>

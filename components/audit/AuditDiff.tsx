@@ -73,7 +73,7 @@ export function AuditRow({
           {role && <span className="block text-xs text-texte-2">{role}</span>}
         </span>
         <span className="min-w-0 truncate text-sm font-semibold">{entry.action}</span>
-        <span className="min-w-0 truncate text-sm text-texte-3">{entry.entite.libelle}</span>
+        <span className="min-w-0 break-words text-sm leading-tight text-texte-3">{entry.entite.libelle}</span>
       </>
     );
   } else if (disposition === "compacte") {
@@ -85,7 +85,7 @@ export function AuditRow({
           <span className="block">
             <strong>{auteur(entry)}</strong> · {entry.action}
           </span>
-          <span className="block truncate text-[13px] text-texte-2">{entry.entite.libelle}</span>
+          <span className="block break-words text-detail leading-tight text-texte-2">{entry.entite.libelle}</span>
         </span>
       </>
     );
@@ -102,7 +102,7 @@ export function AuditRow({
             <span className="font-bold">{entry.action}</span>
             <span className="font-titre text-sm font-bold">{formatHeure(entry.date)}</span>
           </span>
-          <span className="block truncate text-[13px] text-texte-3">{entry.entite.libelle}</span>
+          <span className="block break-words text-detail leading-tight text-texte-3">{entry.entite.libelle}</span>
           <span className="block text-xs text-texte-2">
             par {auteur(entry)}
             {role ? ` · ${role}` : ""}
@@ -143,7 +143,7 @@ export function AuditDiff({ entry, className }: { entry: AuditEntry; className?:
       <div className="flex items-center gap-3">
         <AuditTypeIcon type={entry.type} size={48} />
         <div>
-          <h2 className="font-titre text-[22px] font-extrabold leading-tight">{entry.action}</h2>
+          <h2 className="font-titre text-titre-section font-extrabold leading-tight">{entry.action}</h2>
           <p className="text-sm text-texte-2">{TYPE_AUDIT_META[entry.type].label}</p>
         </div>
       </div>
@@ -203,7 +203,7 @@ export function AuditDiff({ entry, className }: { entry: AuditEntry; className?:
         </details>
       )}
 
-      <p className="text-[13px] leading-relaxed text-texte-2">
+      <p className="text-detail leading-relaxed text-texte-2">
         Le journal est en lecture seule : aucune entrée ne peut être modifiée ni supprimée, même par un administrateur.
       </p>
     </div>

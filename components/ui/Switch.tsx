@@ -28,7 +28,7 @@ export function Switch({ checked, onCheckedChange, label, description, disabled,
           {label}
         </label>
         {description && (
-          <p id={`${id}-desc`} className="text-[13px] text-texte-2">
+          <p id={`${id}-desc`} className="text-detail text-texte-2">
             {description}
           </p>
         )}

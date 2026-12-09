@@ -73,7 +73,7 @@ export function Histogram({
                 style={{ height: c.valeur === 0 ? 4 : `${(c.valeur / max) * 100}%` }}
               />
             </span>
-            <span className="max-w-full truncate text-xs text-texte-2 lg:text-[13px]">
+            <span className="max-w-full truncate text-xs text-texte-2 lg:text-detail">
               <span className="lg:hidden">{c.libelleCourt ?? c.libelle}</span>
               <span className="hidden lg:inline">{c.libelle}</span>
             </span>

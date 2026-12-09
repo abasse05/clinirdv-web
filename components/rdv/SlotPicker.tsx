@@ -34,7 +34,7 @@ export function SlotPicker({ creneaux, value, onValueChange, maintenant, classNa
         const libres = groupe.items.filter((c) => c.disponible).length;
         return (
           <div key={groupe.titre} role="radiogroup" aria-labelledby={`${id}-${groupe.titre}`} className="flex flex-col gap-2">
-            <p id={`${id}-${groupe.titre}`} className="text-[13px] font-bold text-texte-2">
+            <p id={`${id}-${groupe.titre}`} className="text-detail font-bold text-texte-2">
               {groupe.titre} · {libres} libre{libres > 1 ? "s" : ""}
             </p>
             <div className="grid grid-cols-4 gap-2">

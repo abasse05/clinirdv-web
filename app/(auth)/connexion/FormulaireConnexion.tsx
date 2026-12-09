@@ -166,7 +166,7 @@ export function FormulaireConnexion({ cible, sessionExpiree, comptesDemo }: Prop
 
       {comptesDemo && (
         <section aria-labelledby={idDemo} className="mt-8 flex flex-col gap-1 border-t border-filet pt-4">
-          <h2 id={idDemo} className="text-[13px] font-semibold text-texte-2">
+          <h2 id={idDemo} className="text-detail font-semibold text-texte-2">
             Comptes de démonstration (développement)
           </h2>
           <ul className="flex flex-col">
@@ -174,7 +174,7 @@ export function FormulaireConnexion({ cible, sessionExpiree, comptesDemo }: Prop
               const libelle = ROLE_LIBELLES[compte.role];
               return (
                 <li key={compte.email} className="flex items-center justify-between gap-3">
-                  <span className="min-w-0 text-[13px] leading-snug text-texte-2">
+                  <span className="min-w-0 text-detail leading-snug text-texte-2">
                     <span className="block font-semibold text-encre">{libelle}</span>
                     <span className="block break-all">{compte.email}</span>
                   </span>

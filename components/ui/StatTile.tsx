@@ -49,24 +49,24 @@ const TONS: Record<StatTileTon, { tuile: string; libelle?: string; libelleHaut: 
 
 /** `haut` : le libellé passe au-dessus du chiffre (vue d'ensemble Admin). */
 const TAILLES = {
-  // M-Bureau : chiffre de 40 px au-dessus du libellé, rayon 24.
-  md: { tuile: "rounded-bloc p-[18px]", valeur: "text-[40px] leading-none", libelle: "mt-1 text-sm", detail: "text-[13px]", haut: false },
+  // M-Bureau : chiffre de 40 px au-dessus du libellé (jeton chiffre-tuile, 42), rayon 24.
+  md: { tuile: "rounded-bloc p-[18px]", valeur: "text-chiffre-tuile leading-none", libelle: "mt-1 text-sm", detail: "text-detail", haut: false },
   // En-tête de M-Mobile : petite tuile centrée, rayon 16.
   sm: { tuile: "rounded-2xl px-1 py-2 text-center", valeur: "text-2xl leading-none", libelle: "text-xs", detail: "text-xs", haut: false },
-  // AD-Bureau (rayon 28, chiffre 48 px) ; M-Mobile 05 sous 1024 px (rayon 22 → bloc, chiffre 30 px).
+  // AD-Bureau (rayon 28, chiffre 48 px) ; M-Mobile 05 sous 1024 px (rayon 22 → bloc, chiffre 30 px → jeton chiffre, 32).
   lg: {
     tuile: "rounded-bloc p-3.5 lg:rounded-panneau lg:px-6 lg:py-[22px]",
-    valeur: "text-[30px] leading-[1.1] lg:text-5xl lg:leading-[1.1]",
-    libelle: "text-[13px] lg:text-sm",
-    detail: "text-xs lg:text-[13px]",
+    valeur: "text-chiffre lg:text-5xl lg:leading-13",
+    libelle: "text-detail lg:text-sm",
+    detail: "text-xs lg:text-detail",
     haut: true,
   },
-  // Tuile principale : chiffre de 64 px (AD-Bureau), 44 px sous 1024 px (M-Mobile 05, rayon 24).
+  // Tuile principale : chiffre de 64 px (AD-Bureau, chiffre-geant), 44 px sous 1024 px (M-Mobile 05, rayon 24 ; chiffre-tuile, 42).
   xl: {
     tuile: "rounded-bloc px-[18px] py-4 lg:rounded-panneau lg:px-6 lg:py-[22px]",
-    valeur: "text-[44px] leading-none lg:text-[64px]",
-    libelle: "text-[13px] lg:text-sm",
-    detail: "text-[13px]",
+    valeur: "text-chiffre-tuile leading-none lg:text-chiffre-geant",
+    libelle: "text-detail lg:text-sm",
+    detail: "text-detail",
     haut: true,
   },
 } as const;

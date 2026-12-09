@@ -75,10 +75,10 @@ export function TableauSecretaire() {
 
         <header className="hidden flex-wrap items-center justify-between gap-5 lg:flex">
           <div>
-            <p className="text-[15px] font-semibold text-texte-2">
+            <p className="text-corps font-semibold text-texte-2">
               {formatDateTitre(jour)} · {formatHeure(maintenant)}
             </p>
-            <h1 className="mt-1 font-titre text-[44px] font-extrabold leading-[1.05] tracking-[-0.02em]">Bonjour {prenom}, bonne journée.</h1>
+            <h1 className="mt-1 font-titre text-titre-page font-extrabold">Bonjour {prenom}, bonne journée.</h1>
           </div>
           <div className="flex flex-wrap items-center gap-3">
             <form action="/patients" method="get" role="search" className="w-[290px] max-w-full">
@@ -321,7 +321,7 @@ function ChiffresDuJour({ journee }: { journee: Journee | null }) {
       {journee ? (
         <>
           <p>
-            <span className="font-titre text-[64px] font-extrabold leading-none">{journee.total}</span>
+            <span className="font-titre text-chiffre-geant font-extrabold leading-none">{journee.total}</span>
             <span className="ml-2 font-semibold">rendez-vous aujourd’hui</span>
           </p>
           <DayCounters compteurs={journee.compteurs} surface="structure" />

@@ -38,6 +38,20 @@ const TOKENS: { name: string; label: string }[] = [
   { name: "danger", label: "Danger" },
 ];
 
+/** Échelle typographique (app/globals.css) : la classe est écrite en entier pour que Tailwind la génère. */
+const ECHELLE: { classe: string; taille: string; interligne: string; espacement?: string; usage: string; exemple: string; titre?: boolean }[] = [
+  { classe: "text-mini", taille: "11 px", interligne: "1,5", usage: "Libellés de la barre d’onglets, compteurs, badge compact", exemple: "12 RDV" },
+  { classe: "text-detail", taille: "13 px", interligne: "1,5", usage: "Texte secondaire : aides, erreurs, sous-titres de ligne, badges", exemple: "Dr N’Guessan Paul · Médecine générale" },
+  { classe: "text-corps", taille: "15 px", interligne: "1,5", usage: "Texte courant, boutons, navigation, noms et heures en liste", exemple: "Ouattara Seydou, ECG de contrôle" },
+  { classe: "text-titre-section", taille: "21 px", interligne: "1,25", usage: "Titres de section, d’état vide ou d’erreur, nom en carte", exemple: "Ma journée", titre: true },
+  { classe: "text-titre-ecran", taille: "28 px", interligne: "1,1", usage: "Titre d’écran mobile, salutation, nom mis en avant", exemple: "Bonjour Adjoua", titre: true },
+  { classe: "text-chiffre", taille: "32 px", interligne: "1,1", usage: "Heure ou chiffre dans une carte", exemple: "09h30", titre: true },
+  { classe: "text-chiffre-tuile", taille: "42 px", interligne: "1", usage: "Chiffre de StatTile md et xl (mobile)", exemple: "13", titre: true },
+  { classe: "text-titre-page", taille: "42 px", interligne: "1,05", espacement: "−0,02 em", usage: "Titre d’écran sur ordinateur", exemple: "Vue d’ensemble", titre: true },
+  { classe: "text-affiche", taille: "56 px", interligne: "0,95", espacement: "−0,02 em", usage: "Accroche : connexion, chiffre de DashboardHero", exemple: "19", titre: true },
+  { classe: "text-chiffre-geant", taille: "64 px", interligne: "1", usage: "Total du jour, heure du prochain patient, StatTile xl", exemple: "09h30", titre: true },
+];
+
 function Section({ id, title, description, children }: { id: string; title: string; description?: string; children: ReactNode }) {
   return (
     <section aria-labelledby={id} className="flex flex-col gap-4 rounded-panneau bg-fond p-6 shadow-[inset_0_0_0_1px_var(--filet)] sm:p-8">
@@ -89,7 +103,7 @@ export default function KitPage() {
             {TOKENS.map((t) => (
               <div key={t.name}>
                 <div className="h-14 rounded-xl shadow-[inset_0_0_0_1px_rgba(0,0,0,0.08)]" style={{ background: `var(--${t.name})` }} />
-                <p className="mt-1.5 text-[13px] font-bold">{t.label}</p>
+                <p className="mt-1.5 text-detail font-bold">{t.label}</p>
                 <code className="text-xs text-texte-2">--{t.name}</code>
               </div>
             ))}
@@ -103,7 +117,7 @@ export default function KitPage() {
               ].map((v) => (
                 <div key={v.name} className={cn("flex flex-col gap-1 rounded-xl p-3", v.classe)}>
                   <span className="text-sm font-bold">Texte sur-structure</span>
-                  <span className="text-[13px] text-structure-texte-2">{v.usage}</span>
+                  <span className="text-detail text-structure-texte-2">{v.usage}</span>
                   <code className="text-xs text-accent-pale">--{v.name}</code>
                 </div>
               ))}
@@ -122,7 +136,7 @@ export default function KitPage() {
               ].map((r) => (
                 <div key={r.classe}>
                   <div className={cn("h-16 bg-structure", r.classe)} />
-                  <p className="mt-1.5 text-[13px] font-bold">
+                  <p className="mt-1.5 text-detail font-bold">
                     {r.taille} · {r.usage}
                   </p>
                   <code className="text-xs text-texte-2">{r.classe}</code>
@@ -132,19 +146,47 @@ export default function KitPage() {
           </div>
         </Section>
 
-        <Section id="typo" title="Typographie et marque">
+        <Section
+          id="typographie"
+          title="Typographie"
+          description="Dix jetons nommés par rôle (app/globals.css). Une valeur de maquette se ramène au jeton le plus proche si l’écart est de 2 px au plus. Une classe leading-* ou tracking-* standard posée à côté l’emporte sur le jeton."
+        >
           <div className="flex flex-wrap items-end gap-8">
             <div>
               <p className="font-titre text-5xl font-extrabold tracking-tight">09h30</p>
-              <p className="text-sm text-texte-2">Bricolage Grotesque — titres, heures, chiffres</p>
+              <p className="text-sm text-texte-2">Bricolage Grotesque (font-titre) — titres, heures, chiffres</p>
             </div>
             <div className="max-w-md">
               <p className="text-base leading-relaxed">
-                <strong>Figtree</strong> — texte et interface. Ouattara Seydou, ECG de contrôle, Dr Yao Kouadio.
+                <strong>Figtree</strong> (font-sans) — texte et interface. Ouattara Seydou, ECG de contrôle, Dr Yao Kouadio.
               </p>
-              <p className="text-sm text-texte-2">400 · 600 · 700 — corps 16, secondaire 14</p>
+              <p className="text-sm text-texte-2">400 · 600 · 700 · 800</p>
             </div>
           </div>
+          <ul className="flex flex-col divide-y divide-filet rounded-carte bg-surface px-4 sm:px-5">
+            {ECHELLE.map((e) => (
+              <li key={e.classe} className="flex flex-col gap-1 py-4 lg:flex-row lg:items-center lg:gap-6">
+                <p className={cn("min-w-0 truncate lg:flex-1", e.classe, e.titre && "font-titre font-extrabold")}>{e.exemple}</p>
+                <div className="lg:w-80 lg:shrink-0">
+                  <code className="text-xs font-bold">{e.classe}</code>
+                  <p className="text-detail text-texte-2">
+                    {e.taille} · interligne {e.interligne}
+                    {e.espacement && ` · lettres ${e.espacement}`} — {e.usage}
+                  </p>
+                </div>
+              </li>
+            ))}
+            <li className="flex flex-col gap-1 py-4 lg:flex-row lg:items-center lg:gap-6">
+              <p className="min-w-0 text-detail font-bold uppercase tracking-wider text-texte-2 lg:flex-1">Prochain patient · dans 10 min</p>
+              <div className="lg:w-80 lg:shrink-0">
+                <code className="text-xs font-bold">text-detail font-bold uppercase tracking-wider</code>
+                <p className="text-detail text-texte-2">Libellé en majuscules : pas de jeton propre, l’espacement standard suffit</p>
+              </div>
+            </li>
+          </ul>
+        </Section>
+
+        <Section id="marque" title="Marque">
           <div className="flex flex-wrap items-center gap-6">
             <Logo />
             <Logo size={32} />
@@ -399,7 +441,7 @@ export default function KitPage() {
             {ICON_NAMES.map((name) => (
               <li key={name} className="flex flex-col items-center gap-2 rounded-2xl bg-surface p-3 text-center shadow-[inset_0_0_0_1px_var(--filet)]">
                 <Icon name={name} size={24} />
-                <code className="text-[11px] text-texte-2">{name}</code>
+                <code className="text-mini text-texte-2">{name}</code>
               </li>
             ))}
           </ul>

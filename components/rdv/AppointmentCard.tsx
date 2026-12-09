@@ -85,7 +85,8 @@ export function AppointmentCard({
   const statut = `Statut : ${rdv.statut === "Planifie" ? "planifié" : rdv.statut.toLowerCase()}`;
   const label = `${ariaLabel(rdv)}. ${statut}${arrivee ? `, en salle d’attente depuis ${formatHeure(arrivee)}` : ""}`;
   const fond = selected ? "bg-accent-pale shadow-[0_0_0_2px_var(--action)]" : "bg-surface shadow-[inset_0_0_0_1px_var(--filet)] hover:bg-lin/50";
-  const nom = <span className={cn("block truncate font-bold", annule && "line-through")}>{nomPatient(rdv.patient)}</span>;
+  // Jamais tronqué : un nom long passe à la ligne, interligne serré (CLAUDE.md, « Typographie »).
+  const nom = <span className={cn("block break-words font-bold leading-tight", annule && "line-through")}>{nomPatient(rdv.patient)}</span>;
   const badgeArrivee = arrivee && <ArrivalBadge arriveLe={arrivee} className="mt-1" />;
 
   if (disposition === "colonnes") {
@@ -104,10 +105,10 @@ export function AppointmentCard({
           rest.className,
         )}
       >
-        <span className="font-titre text-[17px] font-bold">{formatHeure(rdv.debut)}</span>
+        <span className="font-titre text-corps font-bold">{formatHeure(rdv.debut)}</span>
         <span className="min-w-0">
           {nom}
-          <span className="block truncate text-[13px] text-texte-2">{rdv.motif}</span>
+          <span className="block truncate text-detail text-texte-2">{rdv.motif}</span>
           {badgeArrivee}
         </span>
         {avecMedecin && <span className="truncate text-sm text-texte-3">{nomMedecin(rdv.medecin)}</span>}
@@ -120,9 +121,9 @@ export function AppointmentCard({
     return (
       <Wrapper {...rest} rdv={rdv} label={label} className={cn("flex items-center gap-3.5 rounded-carte px-4 py-3 text-encre transition-colors", fond, rest.className)}>
         <span className="w-[58px] shrink-0 font-titre text-lg font-bold">{formatHeure(rdv.debut)}</span>
-        <span className="min-w-0 flex-1 text-[15px]">
+        <span className="min-w-0 flex-1 text-corps">
           {nom}
-          <span className="block truncate text-[13px] text-texte-2">
+          <span className="block truncate text-detail text-texte-2">
             {nomMedecin(rdv.medecin)} · {rdv.medecin.specialite}
           </span>
           {badgeArrivee}
@@ -147,7 +148,7 @@ export function AppointmentCard({
       <span className="w-[52px] shrink-0 font-titre text-base font-bold">{formatHeure(rdv.debut)}</span>
       <span className="min-w-0 flex-1">
         {nom}
-        <span className="block truncate text-[13px] text-texte-2">{sousTitre}</span>
+        <span className="block truncate text-detail text-texte-2">{sousTitre}</span>
         {badgeArrivee}
       </span>
       <StatusBadge statut={rdv.statut} />
@@ -169,16 +170,16 @@ export function AppointmentCell({ rdv, selected, ...rest }: Common) {
       rdv={rdv}
       label={ariaLabel(rdv)}
       className={cn(
-        "flex h-12 flex-col justify-center rounded-[14px] px-2.5",
+        "flex min-h-12 flex-col justify-center rounded-[14px] px-2.5 py-1",
         meta,
         selected && "shadow-[0_0_0_2.5px_var(--action)]",
         rest.className,
       )}
     >
-      <span className={cn("truncate text-[13px] font-bold text-encre", rdv.statut === "Annule" && "line-through")}>
+      <span className={cn("break-words text-detail font-bold leading-tight text-encre", rdv.statut === "Annule" && "line-through")}>
         {nomPatient(rdv.patient)}
       </span>
-      <span className="flex items-center gap-1 text-[11px] font-bold">
+      <span className="flex items-center gap-1 text-mini font-bold">
         <Icon name={STATUT_META[rdv.statut].icon} size={10} strokeWidth={3} />
         {STATUT_META[rdv.statut].label}
       </span>
@@ -251,14 +252,14 @@ export function NextPatientCard(props: NextPatientCardProps) {
         className={cn("block rounded-bloc bg-accent-pale px-[18px] py-4 text-encre", className)}
       >
         <span className="flex items-center justify-between gap-2">
-          <span className="text-xs font-bold uppercase tracking-[0.06em] text-accent-pale-texte">
+          <span className="text-xs font-bold uppercase tracking-wider text-accent-pale-texte">
             {titre} · {relatif}
           </span>
           <StatusBadge statut={rdv.statut} />
         </span>
         <span className="mt-1.5 flex min-w-0 items-baseline gap-3">
-          <span className="shrink-0 font-titre text-[34px] font-extrabold leading-none">{formatHeure(rdv.debut)}</span>
-          <span className="truncate font-titre text-[21px] font-bold">{nom}</span>
+          <span className="shrink-0 font-titre text-chiffre font-extrabold leading-none">{formatHeure(rdv.debut)}</span>
+          <span className="min-w-0 text-balance break-words font-titre text-titre-section font-bold">{nom}</span>
         </span>
         <span className="mt-1 block truncate text-sm text-texte-3">{detailCourt}</span>
       </Link>
@@ -269,12 +270,12 @@ export function NextPatientCard(props: NextPatientCardProps) {
     return (
       <section aria-label={titre} className={cn("flex items-center gap-4 rounded-panneau bg-accent-pale px-5 py-[18px] text-encre", className)}>
         <div className="shrink-0 text-center">
-          <p className="font-titre text-[32px] font-extrabold leading-none">{formatHeure(rdv.debut)}</p>
+          <p className="font-titre text-chiffre font-extrabold leading-none">{formatHeure(rdv.debut)}</p>
           <p className="mt-1 text-xs font-bold text-accent-pale-texte">{relatif}</p>
         </div>
         <div className="min-w-0 flex-1 border-l-[1.5px] border-dashed border-accent/60 pl-4">
-          <p className="text-xs font-bold uppercase tracking-[0.06em] text-accent-pale-texte">{titre}</p>
-          <p className="mt-0.5 truncate text-lg font-bold">{nomPatient(rdv.patient)}</p>
+          <p className="text-xs font-bold uppercase tracking-wider text-accent-pale-texte">{titre}</p>
+          <p className="mt-0.5 break-words text-lg font-bold leading-tight">{nomPatient(rdv.patient)}</p>
           <p className="text-sm text-texte-3">{ligneDetail}</p>
         </div>
       </section>
@@ -285,22 +286,27 @@ export function NextPatientCard(props: NextPatientCardProps) {
   const actions = props.actions;
 
   if (props.disposition === "colonnes") {
+    // Container query : sous `@lg` (32rem de contenu, carte de 572 px padding compris), la colonne du nom
+    // passerait sous 280 px environ et un nom long (« N’Guessan Kouassi Affoué Marie-Laure », 264 px pour
+    // sa plus longue moitié) sur trois lignes ; la carte s'empile alors (heure, puis nom et détails), sans filet.
     return (
       <section
         aria-label={titre}
-        className={cn("relative flex items-center gap-7 overflow-hidden rounded-panneau bg-accent-pale px-[30px] py-[26px] text-encre", className)}
+        className={cn("@container relative overflow-hidden rounded-panneau bg-accent-pale px-[30px] py-[26px] text-encre", className)}
       >
-        <div className="relative z-10">
-          <p className="text-[13px] font-bold uppercase tracking-[0.06em] text-accent-pale-texte">
-            {titre} · {relatif}
-          </p>
-          <p className="mt-1.5 font-titre text-[64px] font-extrabold leading-none">{formatHeure(rdv.debut)}</p>
-        </div>
-        <div className="relative z-10 min-w-0 border-l-2 border-dashed border-accent/60 pl-7">
-          <p className="font-titre text-[26px] font-bold">{nomPatient(rdv.patient)}</p>
-          <p className="mt-0.5 text-[15px] text-texte-3">{ligneDetail}</p>
-          {props.telephone && <p className="text-[15px] text-texte-3">{ligneTelephone}</p>}
-          {actions && <div className="mt-3 flex flex-wrap gap-2">{actions}</div>}
+        <div className="relative z-10 flex flex-col gap-3 @lg:flex-row @lg:items-center @lg:gap-7">
+          <div>
+            <p className="text-detail font-bold uppercase tracking-wider text-accent-pale-texte">
+              {titre} · {relatif}
+            </p>
+            <p className="mt-1.5 font-titre text-chiffre-geant font-extrabold leading-none">{formatHeure(rdv.debut)}</p>
+          </div>
+          <div className="min-w-0 @lg:border-l-2 @lg:border-dashed @lg:border-accent/60 @lg:pl-7">
+            <p className="text-balance break-words font-titre text-titre-ecran font-bold">{nomPatient(rdv.patient)}</p>
+            <p className="mt-0.5 text-corps text-texte-3">{ligneDetail}</p>
+            {props.telephone && <p className="text-corps text-texte-3">{ligneTelephone}</p>}
+            {actions && <div className="mt-3 flex flex-wrap gap-2">{actions}</div>}
+          </div>
         </div>
         <ZigzagCoin />
       </section>
@@ -310,15 +316,15 @@ export function NextPatientCard(props: NextPatientCardProps) {
   return (
     <section aria-label={titre} className={cn("rounded-panneau bg-accent-pale p-5 text-encre sm:p-7", className)}>
       <div className="flex items-center justify-between gap-3">
-        <span className="text-[13px] font-bold uppercase tracking-[0.06em] text-accent-pale-texte">
+        <span className="text-detail font-bold uppercase tracking-wider text-accent-pale-texte">
           {titre} · {relatif}
         </span>
         <StatusBadge statut={rdv.statut} size="md" />
       </div>
       <p className="mt-2 font-titre text-4xl font-extrabold leading-none sm:text-6xl">{formatHeure(rdv.debut)}</p>
       <p className="mt-1 font-titre text-2xl font-bold sm:text-3xl">{nomPatient(rdv.patient)}</p>
-      <p className="mt-0.5 text-[15px] text-texte-3">{ligneDetail}</p>
-      {props.telephone && <p className="text-[15px] text-texte-3">{ligneTelephone}</p>}
+      <p className="mt-0.5 text-corps text-texte-3">{ligneDetail}</p>
+      {props.telephone && <p className="text-corps text-texte-3">{ligneTelephone}</p>}
       {props.complement && <p className="text-sm text-texte-3">{props.complement}</p>}
       {actions && <div className="mt-[18px] flex flex-wrap gap-2">{actions}</div>}
     </section>

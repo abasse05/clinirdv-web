@@ -64,7 +64,7 @@ export function Sidebar({
       <div className="flex flex-1 flex-col gap-8 overflow-y-auto px-5 py-7">
         <div>
           <Logo surface="sombre" />
-          <p className="mt-2 text-[13px] text-structure-texte-2">{clinique}</p>
+          <p className="mt-2 text-detail text-structure-texte-2">{clinique}</p>
         </div>
         <nav aria-label="Navigation principale" className="flex flex-col gap-1.5">
           {items.map((item) => {
@@ -75,7 +75,7 @@ export function Sidebar({
                 href={item.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "flex h-[50px] items-center gap-3 rounded-[18px] px-4 text-[15px] font-bold transition-colors",
+                  "flex h-[50px] items-center gap-3 rounded-[18px] px-4 text-corps font-bold transition-colors",
                   active ? "bg-accent-pale text-structure" : "text-sur-structure/90 hover:bg-voile",
                 )}
               >
@@ -93,7 +93,7 @@ export function Sidebar({
             </span>
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-bold">{session.nomComplet}</p>
-              <p className="text-[13px] text-structure-texte-2">{ROLE_LIBELLES[session.role]}</p>
+              <p className="text-detail text-structure-texte-2">{ROLE_LIBELLES[session.role]}</p>
             </div>
             {onLogout && (
               <button
@@ -131,7 +131,7 @@ export function TabBar({ session, pathname, className }: { session: SessionUtili
             href={item.href}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "flex flex-col items-center justify-center gap-0.5 rounded-[20px] text-[11px] font-bold transition-colors",
+              "flex flex-col items-center justify-center gap-0.5 rounded-[20px] text-mini font-bold transition-colors",
               active ? "bg-accent-pale text-encre" : "text-fond/70 hover:text-fond",
             )}
           >

@@ -42,12 +42,12 @@ export function Field({ label, optional, hint, error, className, children }: Fie
         </label>
         {children}
         {hint && !error && (
-          <p id={hintId} className="text-[13px] text-texte-2">
+          <p id={hintId} className="text-detail text-texte-2">
             {hint}
           </p>
         )}
         {error && (
-          <p id={errorId} className="flex items-start gap-1.5 text-[13px] text-danger">
+          <p id={errorId} className="flex items-start gap-1.5 text-detail text-danger">
             <Icon name="alert" size={16} strokeWidth={2.2} className="mt-px" />
             {error}
           </p>

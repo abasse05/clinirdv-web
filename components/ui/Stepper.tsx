@@ -19,7 +19,7 @@ export function Stepper({ steps, current, className }: StepperProps) {
     <div className={className}>
       {/* Mobile */}
       <div className="flex flex-col gap-2 sm:hidden">
-        <p className="text-[13px] font-bold text-texte-2">
+        <p className="text-detail font-bold text-texte-2">
           Étape {current + 1} sur {steps.length} · {steps[current]?.label}
         </p>
         <div
@@ -56,7 +56,7 @@ export function Stepper({ steps, current, className }: StepperProps) {
               </span>
               <span className="min-w-0">
                 <span className={cn("block text-sm font-bold", !done && !active ? "text-texte-2" : "text-encre")}>{s.label}</span>
-                {s.value && <span className="block truncate text-[13px] text-texte-2">{s.value}</span>}
+                {s.value && <span className="block break-words text-detail leading-tight text-texte-2">{s.value}</span>}
               </span>
             </li>
           );

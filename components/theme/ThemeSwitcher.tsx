@@ -59,7 +59,7 @@ export function ThemeSwitcher({ surface = "clair", orientation = "horizontal", c
               tabIndex={checked ? 0 : -1}
               onClick={() => setTheme(option.value)}
               className={cn(
-                "flex h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-[14px] border-2 px-3 text-[13px] font-bold transition-colors",
+                "flex h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-[14px] border-2 px-3 text-detail font-bold transition-colors",
                 orientation === "vertical" ? "justify-start" : "flex-1 justify-center",
                 dark
                   ? checked

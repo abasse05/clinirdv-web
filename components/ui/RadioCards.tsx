@@ -62,7 +62,7 @@ export function RadioCards<T extends string>({
             {option.leading}
             <span className="min-w-0 flex-1">
               <span className="block font-bold text-encre">{option.label}</span>
-              {option.description && <span className="block text-[13px] text-texte-2">{option.description}</span>}
+              {option.description && <span className="block text-detail text-texte-2">{option.description}</span>}
             </span>
             {!option.disabled && (
               <span

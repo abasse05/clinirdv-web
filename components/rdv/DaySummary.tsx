@@ -20,7 +20,7 @@ const PRESENTATION: Record<Presentation, { ligne: string; pastille: string; icon
     ligne: "items-center gap-3.5 rounded-carte bg-surface px-4 py-3 shadow-[inset_0_0_0_1px_var(--filet)]",
     pastille: "size-9",
     icone: { size: 16, strokeWidth: 2.6 },
-    nom: "text-[15px]",
+    nom: "text-corps",
   },
   // C-Bureau-Tableau : ligne sous filet, contenu aligné en haut, pastille de 34 px.
   ligne: {
@@ -41,11 +41,11 @@ export function CancelledRow({ rdv, presentation = "carte", className }: { rdv: 
         <Icon name="close" {...style.icone} />
       </span>
       <span className="min-w-0 flex-1">
-        <span className={cn("block truncate font-bold", style.nom)}>
+        <span className={cn("block break-words font-bold leading-tight", style.nom)}>
           <span className="sr-only">Annulé : </span>
           {nomPatient(rdv.patient)} · {formatHeure(rdv.debut)}
         </span>
-        {note && <span className="block text-[13px] text-texte-2">{note}</span>}
+        {note && <span className="block text-detail text-texte-2">{note}</span>}
       </span>
     </div>
   );
@@ -59,9 +59,9 @@ export function DoctorPresenceRow({ medecin, nombreRdv, className }: { medecin: 
       <Avatar nom={nom} size="sm" />
       <span className="min-w-0 flex-1">
         <span className="block truncate text-sm font-bold">{nom}</span>
-        <span className="block truncate text-[13px] text-texte-2">{medecin.specialite}</span>
+        <span className="block truncate text-detail text-texte-2">{medecin.specialite}</span>
       </span>
-      <span className="shrink-0 text-[13px] font-bold text-texte-3">
+      <span className="shrink-0 text-detail font-bold text-texte-3">
         <span aria-hidden="true">{nombreRdv} RDV</span>
         <span className="sr-only">
           {nombreRdv} rendez-vous
@@ -105,7 +105,7 @@ export function DayCounters({
         return (
           <li
             key={statut}
-            className={cn("inline-flex h-[30px] items-center rounded-full px-3 text-[13px] font-semibold", tons, statut === "Annule" && "font-bold")}
+            className={cn("inline-flex h-[30px] items-center rounded-full px-3 text-detail font-semibold", tons, statut === "Annule" && "font-bold")}
           >
             {libelleCompteur(statut, compteurs[statut])}
           </li>

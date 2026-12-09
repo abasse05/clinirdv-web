@@ -69,8 +69,8 @@ export function DayStrip({ days, value, onValueChange, className }: DayStripProp
             )}
           >
             <span className="text-xs font-semibold">{j.court}</span>
-            <span className="font-titre text-[22px] font-extrabold leading-none">{j.numero}</span>
-            {day.count !== undefined && <span className="text-[11px] font-medium">{day.count} RDV</span>}
+            <span className="font-titre text-titre-section font-extrabold leading-none">{j.numero}</span>
+            {day.count !== undefined && <span className="text-mini font-medium">{day.count} RDV</span>}
           </button>
         );
       })}

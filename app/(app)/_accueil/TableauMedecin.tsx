@@ -153,7 +153,7 @@ export function TableauMedecin({ rdvId }: { rdvId: string | null }) {
                 <div className="pt-5">{journeeVide}</div>
               ) : (
                 <section aria-labelledby="titre-journee-mobile" className={cn("flex flex-col gap-2", estompe)}>
-                  <h2 id="titre-journee-mobile" className="mx-1 mb-0.5 mt-1 font-titre text-[19px] font-bold">
+                  <h2 id="titre-journee-mobile" className="mx-1 mb-0.5 mt-1 font-titre text-titre-section font-bold leading-normal">
                     Ma journée
                   </h2>
                   {journee ? (
@@ -172,10 +172,10 @@ export function TableauMedecin({ rdvId }: { rdvId: string | null }) {
       <div className="mx-auto hidden w-full max-w-7xl flex-col gap-6 px-10 pb-10 pt-9 lg:flex">
         {!enLigne && <BandeauHorsLigne misAJour={rdvs.dataUpdatedAt} />}
         <header>
-          <p className="text-[15px] font-semibold text-texte-2">
+          <p className="text-corps font-semibold text-texte-2">
             {formatDateTitre(jour)} · {formatHeure(maintenant)}
           </p>
-          <h1 className="mt-1 font-titre text-[42px] font-extrabold leading-none tracking-[-0.02em]">{salutation}.</h1>
+          <h1 className="mt-1 font-titre text-titre-page font-extrabold leading-none">{salutation}.</h1>
         </header>
 
         {erreurBloquante ? (

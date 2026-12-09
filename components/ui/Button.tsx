@@ -17,8 +17,8 @@ const VARIANTS: Record<ButtonVariant, string> = {
 };
 
 const SIZES: Record<ButtonSize, string> = {
-  sm: "h-11 px-3.5 text-[15px]", // 44 px : cible tactile minimale, actions secondaires dans une carte
-  md: "h-12 px-[18px] text-[15px]", // 48 px : cible tactile confortable
+  sm: "h-11 px-3.5 text-corps", // 44 px : cible tactile minimale, actions secondaires dans une carte
+  md: "h-12 px-[18px] text-corps", // 48 px : cible tactile confortable
   lg: "h-14 px-[22px] text-base",
 };
 

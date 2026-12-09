@@ -15,8 +15,8 @@ export function EmptyState({ title, description, action, className }: EmptyState
   return (
     <div className={cn("flex flex-col items-center gap-3 px-4 py-10 text-center", className)}>
       <TrianglesVides />
-      <h2 className="font-titre text-[22px] font-bold text-encre">{title}</h2>
-      {description && <p className="max-w-sm text-[15px] leading-relaxed text-texte-2">{description}</p>}
+      <h2 className="font-titre text-titre-section font-bold leading-normal text-encre">{title}</h2>
+      {description && <p className="max-w-sm text-corps leading-relaxed text-texte-2">{description}</p>}
       {action && <div className="mt-2">{action}</div>}
     </div>
   );
@@ -39,7 +39,7 @@ export function ErrorState({ title, description, code, icon = "alert", action, c
       <span className="flex size-[46px] items-center justify-center rounded-2xl bg-danger-pale text-danger">
         <Icon name={icon} size={22} strokeWidth={2.2} />
       </span>
-      <h2 className="font-titre text-[21px] font-extrabold leading-tight text-encre">{title}</h2>
+      <h2 className="font-titre text-titre-section font-extrabold leading-tight text-encre">{title}</h2>
       {description && <p className="text-sm leading-relaxed text-texte-2">{description}</p>}
       {code && <p className="text-xs text-texte-2">Code : {code}</p>}
       {action && <div className="mt-2">{action}</div>}

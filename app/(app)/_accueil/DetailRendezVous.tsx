@@ -57,10 +57,10 @@ export function DetailRendezVous({
 
       <section aria-labelledby="titre-detail-rdv" className="rounded-panneau bg-accent-pale p-[18px] text-encre">
         <div className="flex items-center justify-between gap-3">
-          <p className="font-titre text-[30px] font-extrabold leading-tight">{formatPlage(rdv.debut, rdv.fin)}</p>
+          <p className="font-titre text-chiffre font-extrabold leading-tight">{formatPlage(rdv.debut, rdv.fin)}</p>
           <StatusBadge statut={rdv.statut} size="md" />
         </div>
-        <h1 id="titre-detail-rdv" className="mb-0.5 mt-2 font-titre text-[26px] font-extrabold leading-tight">
+        <h1 id="titre-detail-rdv" className="mb-0.5 mt-2 text-balance break-words font-titre text-titre-ecran font-extrabold">
           {nomPatient(rdv.patient)}
         </h1>
         <p className="text-sm text-texte-3">
@@ -69,7 +69,7 @@ export function DetailRendezVous({
         {rdv.statut === "Planifie" && rdv.arriveLe && <ArrivalBadge arriveLe={rdv.arriveLe} className="mt-2" />}
       </section>
 
-      <dl className="grid grid-cols-[96px_minmax(0,1fr)] gap-2.5 px-1 text-[15px]">
+      <dl className="grid grid-cols-[96px_minmax(0,1fr)] gap-2.5 px-1 text-corps">
         <dt className="text-texte-2">Motif</dt>
         <dd>
           {rdv.motif}
@@ -92,12 +92,12 @@ export function DetailRendezVous({
         )}
       </dl>
 
-      <Link href={lienFiche(rdv.patient.id)} className="inline-flex min-h-11 items-center self-start px-1 text-[15px] font-bold text-action underline underline-offset-2">
+      <Link href={lienFiche(rdv.patient.id)} className="inline-flex min-h-11 items-center self-start px-1 text-corps font-bold text-action underline underline-offset-2">
         Voir la fiche du patient
       </Link>
 
       <section aria-labelledby="titre-statut" className="mt-1 flex flex-col gap-2">
-        <h2 id="titre-statut" className="px-1 text-[13px] font-bold uppercase tracking-[0.06em] text-texte-2">
+        <h2 id="titre-statut" className="px-1 text-detail font-bold uppercase tracking-wider text-texte-2">
           Mettre à jour le statut
         </h2>
         <AppointmentActions

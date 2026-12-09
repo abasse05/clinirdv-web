@@ -34,9 +34,9 @@ export default async function ConnexionPage({ searchParams }: Props) {
           <div className="flex flex-col gap-0.5">
             <Logo size={44} surface="sombre" />
             {/* Aligné sous le mot-symbole : pastille 44 px + écart 10 px. */}
-            <p className="pl-[54px] text-[13px] font-semibold text-structure-texte-2">Clinique Les Palmiers – Cocody</p>
+            <p className="pl-[54px] text-detail font-semibold text-structure-texte-2">Clinique Les Palmiers – Cocody</p>
           </div>
-          <h1 className="mb-2 mt-[30px] font-titre text-[56px] font-extrabold leading-[0.95] tracking-[-0.02em]">
+          <h1 className="mb-2 mt-[30px] font-titre text-affiche font-extrabold">
             Akwaba.
           </h1>
           <p className="max-w-md text-base leading-normal">
@@ -49,7 +49,7 @@ export default async function ConnexionPage({ searchParams }: Props) {
         <div className="w-full lg:max-w-[400px]">
           <FormulaireConnexion cible={cible} sessionExpiree={sessionExpiree} comptesDemo={comptesDemo} />
         </div>
-        <p className="mt-auto pt-8 text-center text-[13px] leading-normal text-texte-2 lg:mt-8 lg:max-w-[400px] lg:pt-0">
+        <p className="mt-auto pt-8 text-center text-detail leading-normal text-texte-2 lg:mt-8 lg:max-w-[400px] lg:pt-0">
           Pas encore de compte{" "}? Demandez à l’administrateur de la clinique de vous en créer un.
         </p>
       </div>

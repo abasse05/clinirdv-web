@@ -196,7 +196,7 @@ export function CancelDialog({ rdv, open, enCours, onClose, onConfirm }: CancelD
           );
         })}
         {erreurMotif && (
-          <p id="motif-erreur" className="flex items-center gap-1.5 text-[13px] text-danger">
+          <p id="motif-erreur" className="flex items-center gap-1.5 text-detail text-danger">
             <Icon name="alert" size={16} /> {erreurMotif}
           </p>
         )}
