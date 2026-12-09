@@ -22,7 +22,8 @@ export function formatLocal(value: string): string {
 export function phoneError(value: string): string | null {
   const digits = digitsOnly(value);
   if (digits.length === 0) return "Le numéro de téléphone est obligatoire.";
-  if (digits.length < 10) return "Le numéro doit avoir 10 chiffres, par exemple 07 08 12 34 56.";
+  // Numéro d'exemple en espaces insécables : un message ne peut pas porter `whitespace-nowrap`.
+  if (digits.length < 10) return "Le numéro doit avoir 10 chiffres, par exemple 07\u00a008\u00a012\u00a034\u00a056.";
   if (digits.length > 10) return "Le numéro doit comporter 10 chiffres.";
   if (!PREFIXES.includes(digits.slice(0, 2))) return "Le numéro doit commencer par 01, 05, 07, 21, 25 ou 27.";
   return null;
@@ -40,4 +41,12 @@ export function toE164(value: string): string {
 /** Format d'affichage complet : "+225 07 08 12 34 56". */
 export function formatInternational(value: string): string {
   return `+225 ${formatLocal(value)}`;
+}
+
+/**
+ * Texte qui est un numéro déjà formaté pour l'affichage (« +225 07 08 12 34 56 » ou « 07 08 12 34 56 »),
+ * par exemple une valeur du journal d'audit : à garder sur une seule ligne (`whitespace-nowrap`).
+ */
+export function estTelephoneAffiche(texte: string): boolean {
+  return /^(?:\+225 )?\d{2}(?: \d{2}){4}$/.test(texte.trim());
 }

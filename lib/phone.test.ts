@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { digitsOnly, formatInternational, formatLocal, isValidPhone, phoneError, toE164 } from "./phone";
+import { digitsOnly, estTelephoneAffiche, formatInternational, formatLocal, isValidPhone, phoneError, toE164 } from "./phone";
 
 const OBLIGATOIRE = "Le numéro de téléphone est obligatoire.";
-const LONGUEUR = "Le numéro doit avoir 10 chiffres, par exemple 07 08 12 34 56.";
+const LONGUEUR = "Le numéro doit avoir 10 chiffres, par exemple 07\u00a008\u00a012\u00a034\u00a056.";
 const PREFIXE = "Le numéro doit commencer par 01, 05, 07, 21, 25 ou 27.";
 const TROP_LONG = "Le numéro doit comporter 10 chiffres.";
 
@@ -81,5 +81,30 @@ describe("conversions", () => {
   it("aller-retour : E.164 → affichage → E.164", () => {
     const e164 = toE164("05 44 33 22 11");
     expect(toE164(formatInternational(e164))).toBe(e164);
+  });
+});
+
+describe("estTelephoneAffiche (numéro à garder sur une ligne)", () => {
+  it.each([
+    ["+225 07 08 12 34 56", true],
+    ["07 08 12 34 56", true],
+    [" +225 27 22 44 51 70 ", true],
+    ["+225 07 08 12 34 5", false],
+    ["+225 07 08 12 34 56 9", false],
+    ["+2250708123456", false],
+    ["Cocody Angré, 8ᵉ tranche, Abidjan", false],
+    ["14/03/1981", false],
+    ["", false],
+  ])("%j → %s", (texte, attendu) => {
+    expect(estTelephoneAffiche(texte)).toBe(attendu);
+  });
+
+  it("le numéro d’exemple du message d’erreur est insécable", () => {
+    expect(phoneError("0708")).toMatch(/07\u00a008\u00a012\u00a034\u00a056/);
+  });
+
+  it("reconnaît tout numéro produit par formatInternational et formatLocal", () => {
+    expect(estTelephoneAffiche(formatInternational("+2250505318742"))).toBe(true);
+    expect(estTelephoneAffiche(formatLocal("0505318742"))).toBe(true);
   });
 });

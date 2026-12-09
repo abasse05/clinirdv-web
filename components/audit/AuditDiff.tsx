@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import { formatDateLongue, formatHeure } from "@/lib/format";
+import { estTelephoneAffiche } from "@/lib/phone";
 import { ROLE_LIBELLES, type AuditEntry, type TypeAudit } from "@/lib/types";
 import { Icon, type IconName } from "@/components/icons/Icon";
 
@@ -174,10 +175,10 @@ export function AuditDiff({ entry, className }: { entry: AuditEntry; className?:
                 <tr key={c.champ} className="border-t border-lin align-top">
                   <th scope="row" className="px-3 py-3 text-left font-bold">{c.libelle}</th>
                   <td className="bg-annule-bg/50 px-3 py-3">
-                    {c.avant ? <del className="text-danger-texte">{c.avant}</del> : <span className="text-texte-2">(vide)</span>}
+                    {c.avant ? <del className={cn("text-danger-texte", estTelephoneAffiche(c.avant) && "whitespace-nowrap")}>{c.avant}</del> : <span className="text-texte-2">(vide)</span>}
                   </td>
                   <td className="bg-honore-bg/50 px-3 py-3">
-                    {c.apres ? <ins className="font-bold text-honore-fg no-underline">{c.apres}</ins> : <span className="text-texte-2">(vide)</span>}
+                    {c.apres ? <ins className={cn("font-bold text-honore-fg no-underline", estTelephoneAffiche(c.apres) && "whitespace-nowrap")}>{c.apres}</ins> : <span className="text-texte-2">(vide)</span>}
                   </td>
                 </tr>
               ))}
@@ -196,7 +197,7 @@ export function AuditDiff({ entry, className }: { entry: AuditEntry; className?:
             {entry.champsInchanges.map((c) => (
               <div key={c.libelle} className="contents">
                 <dt className="border-t border-lin px-3 py-2 first:border-t-0">{c.libelle}</dt>
-                <dd className="m-0 border-t border-lin px-3 py-2">{c.valeur ?? "—"}</dd>
+                <dd className={cn("m-0 border-t border-lin px-3 py-2", c.valeur && estTelephoneAffiche(c.valeur) && "whitespace-nowrap")}>{c.valeur ?? "—"}</dd>
               </div>
             ))}
           </dl>

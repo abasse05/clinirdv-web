@@ -273,7 +273,7 @@ export default function KitPage() {
             </Field>
             <Field
               label="Téléphone"
-              hint={phoneMessage ? undefined : `Envoyé à l’API : ${formatInternational(phone)}`}
+              hint={phoneMessage ? undefined : <>Envoyé à l’API : <span className="whitespace-nowrap">{formatInternational(phone)}</span></>}
               error={phoneMessage ?? undefined}
             >
               <PhoneInput value={phone} onValueChange={setPhone} onBlur={() => setPhoneTouched(true)} />
@@ -311,7 +311,7 @@ export default function KitPage() {
               ]}
             />
             <div className="flex flex-col gap-3">
-              <Switch checked={sms} onCheckedChange={setSms} label="Rappel par SMS la veille" description="au +225 07 49 12 70 44" />
+              <Switch checked={sms} onCheckedChange={setSms} label="Rappel par SMS la veille" description={<>au <span className="whitespace-nowrap">+225 07 49 12 70 44</span></>} />
               <Switch checked={false} onCheckedChange={() => undefined} label="Médecin actif" description="Exemple désactivé" disabled />
             </div>
           </div>

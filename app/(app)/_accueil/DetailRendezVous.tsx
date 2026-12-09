@@ -64,7 +64,7 @@ export function DetailRendezVous({
           {nomPatient(rdv.patient)}
         </h1>
         <p className="text-sm text-texte-3">
-          {sexe} · {formatAge(rdv.patient.dateNaissance, maintenant)} · {formatInternational(rdv.patient.telephone)}
+          {sexe} · {formatAge(rdv.patient.dateNaissance, maintenant)} · <span className="whitespace-nowrap">{formatInternational(rdv.patient.telephone)}</span>
         </p>
         {rdv.statut === "Planifie" && rdv.arriveLe && <ArrivalBadge arriveLe={rdv.arriveLe} className="mt-2" />}
       </section>

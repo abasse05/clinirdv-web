@@ -282,7 +282,13 @@ export function NextPatientCard(props: NextPatientCardProps) {
     );
   }
 
-  const ligneTelephone = [detail === "medecin" ? rdv.motif : null, formatInternational(rdv.patient.telephone)].filter(Boolean).join(" · ");
+  // Le numéro n'est jamais coupé (CLAUDE.md, « Typographie ») ; le motif qui le précède passe à la ligne normalement.
+  const ligneTelephone = (
+    <>
+      {detail === "medecin" && `${rdv.motif} · `}
+      <span className="whitespace-nowrap">{formatInternational(rdv.patient.telephone)}</span>
+    </>
+  );
   const actions = props.actions;
 
   if (props.disposition === "colonnes") {
