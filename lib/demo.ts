@@ -10,6 +10,7 @@
  * - lundi 7 décembre écrit à la main : journée de Dr N'Guessan = maquette M-Bureau,
  *   autres médecins = maquette C-Bureau-Tableau ;
  * - semaines 45 à 51 complétées par un générateur déterministe (une graine fixe par série) ;
+ * - deux patients à nom long, hors maquettes, avec quelques RDV en semaine 51 (noms jamais tronqués).
  * - « maintenant » = INSTANT_DEMO (lib/horloge.ts), lundi 7 décembre 2026 à 09h20.
  */
 import { INSTANT_DEMO, ajouterJours, jourDeSemaine, jourIso } from "./horloge";
@@ -103,7 +104,16 @@ const LIGNES_PATIENTS: LignePatient[] = [
   ["p-702", "Zadi", "Hervé", "Homme", "1999-03-30", "+2250150734286", "2026-12-07T07:52:00Z"],
   ["p-703", "Touré", "Salimata", "Femme", "1993-10-11", "+2250586231947", "2026-12-07T08:20:00Z"],
   ["p-701", "Kouamé", "Nadège", "Femme", "1990-04-02", "+2250709883152", "2026-12-07T09:11:00Z"],
+  // Noms longs, hors maquettes : affichage d'un nom long partout (voir RDV_NOMS_LONGS).
+  ["p-711", "N’Guessan", "Kouassi Affoué Marie-Laure", "Femme", "1986-09-25", "+2250709456123", "2025-03-11T10:40:00Z", "Cocody Riviera Palmeraie, Abidjan"],
+  ["p-712", "Bamba", "Koffi Kouadio Jean-Marie Célestin", "Homme", "1971-02-08", "+2250564718293", "2024-06-19T15:25:00Z"],
 ];
+
+/**
+ * Patients à nom long : jamais tirés par le générateur, pour que les RDV générés (et donc les maquettes)
+ * restent identiques ; leurs RDV sont écrits à la main dans RDV_NOMS_LONGS.
+ */
+const PATIENTS_NOMS_LONGS: ReadonlySet<string> = new Set(["p-711", "p-712"]);
 
 export const PATIENTS: Patient[] = LIGNES_PATIENTS.map(([id, nom, prenoms, sexe, dateNaissance, telephone, creeLe, adresse]) => ({
   id,
@@ -323,6 +333,7 @@ const RDV_GENERES = genererRendezVous(RDV_ECRITS, {
   au: "2026-12-19",
   prefixe: "g",
   remplissage: (jour) => (jour < JOUR_DEMO ? 0.24 : jour < "2026-12-14" ? 0.25 : 0.2),
+  exclus: PATIENTS_NOMS_LONGS,
 });
 
 /**
@@ -336,10 +347,22 @@ const RDV_NOVEMBRE = genererRendezVous([...RDV_ECRITS, ...RDV_GENERES], {
   au: "2026-11-28",
   prefixe: "n",
   remplissage: () => 0.24,
-  exclus: new Set(["p-205"]),
+  exclus: new Set(["p-205", ...PATIENTS_NOMS_LONGS]),
 });
 
-export const RDV_DEMO: RendezVous[] = [...RDV_ECRITS, ...RDV_GENERES, ...RDV_NOVEMBRE].sort(
+/**
+ * RDV des patients à nom long, en semaine 51 seulement : les semaines 49 et 50 (61 et 69 RDV, comparées
+ * sur la vue d'ensemble Admin) ne bougent pas. Ajoutés après la génération, sur des créneaux restés libres,
+ * pour ne pas décaler le tirage du générateur.
+ */
+const RDV_NOMS_LONGS: RendezVous[] = [
+  rdv("r-l001", "2026-12-15", "10:00", "p-711", "m-np", "Consultation", "Planifie", { creeLe: "2026-12-04T11:20:00Z" }),
+  rdv("r-l002", "2026-12-16", "09:00", "p-711", "m-bf", "Échographie", "Planifie", { creeLe: "2026-12-04T11:24:00Z" }),
+  rdv("r-l003", "2026-12-17", "10:00", "p-712", "m-yk", "Bilan tensionnel", "Planifie", { creeLe: "2026-12-03T16:05:00Z" }),
+  rdv("r-l004", "2026-12-18", "10:00", "p-712", "m-np", "Résultats d’analyses", "Planifie", { creeLe: "2026-12-03T16:08:00Z" }),
+];
+
+export const RDV_DEMO: RendezVous[] = [...RDV_ECRITS, ...RDV_GENERES, ...RDV_NOVEMBRE, ...RDV_NOMS_LONGS].sort(
   (a, b) => a.debut.localeCompare(b.debut) || a.id.localeCompare(b.id),
 );
 

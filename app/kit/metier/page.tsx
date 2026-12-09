@@ -426,7 +426,7 @@ export default function KitMetierPage() {
                 className="max-w-[390px]"
               />
               <p className="text-xs font-bold uppercase tracking-wider text-texte-2">
-                Nom long · « colonnes » dans la rangée C-Bureau-Tableau (empilée sous 572 px de carte), « entete » sur fond structure
+                Nom long · « colonnes » dans la rangée C-Bureau-Tableau (empilée sous 508 px de carte), « entete » sur fond structure
               </p>
               <div className="flex flex-wrap gap-[18px]">
                 <NextPatientCard

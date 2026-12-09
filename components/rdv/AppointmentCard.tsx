@@ -286,22 +286,23 @@ export function NextPatientCard(props: NextPatientCardProps) {
   const actions = props.actions;
 
   if (props.disposition === "colonnes") {
-    // Container query : sous `@lg` (32rem de contenu, carte de 572 px padding compris), la colonne du nom
-    // passerait sous 280 px environ et un nom long (« N’Guessan Kouassi Affoué Marie-Laure », 264 px pour
-    // sa plus longue moitié) sur trois lignes ; la carte s'empile alors (heure, puis nom et détails), sans filet.
+    // Container query : sous `@md` (28rem de contenu, carte de 508 px padding compris), la colonne du nom
+    // serait trop étroite ; la carte s'empile alors (heure, puis nom et détails), sans filet. Au-dessus,
+    // elle reste en colonnes (C-Bureau-Tableau à 1024, 1280 et 1440 px) : un nom exceptionnellement long
+    // (quatre prénoms ou plus) peut y prendre trois lignes, entier et lisible.
     return (
       <section
         aria-label={titre}
         className={cn("@container relative overflow-hidden rounded-panneau bg-accent-pale px-[30px] py-[26px] text-encre", className)}
       >
-        <div className="relative z-10 flex flex-col gap-3 @lg:flex-row @lg:items-center @lg:gap-7">
+        <div className="relative z-10 flex flex-col gap-3 @md:flex-row @md:items-center @md:gap-7">
           <div>
             <p className="text-detail font-bold uppercase tracking-wider text-accent-pale-texte">
               {titre} · {relatif}
             </p>
             <p className="mt-1.5 font-titre text-chiffre-geant font-extrabold leading-none">{formatHeure(rdv.debut)}</p>
           </div>
-          <div className="min-w-0 @lg:border-l-2 @lg:border-dashed @lg:border-accent/60 @lg:pl-7">
+          <div className="min-w-0 @md:border-l-2 @md:border-dashed @md:border-accent/60 @md:pl-7">
             <p className="text-balance break-words font-titre text-titre-ecran font-bold">{nomPatient(rdv.patient)}</p>
             <p className="mt-0.5 text-corps text-texte-3">{ligneDetail}</p>
             {props.telephone && <p className="text-corps text-texte-3">{ligneTelephone}</p>}
