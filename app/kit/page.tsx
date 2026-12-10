@@ -40,14 +40,17 @@ const TOKENS: { name: string; label: string }[] = [
 
 /** Échelle typographique (app/globals.css) : la classe est écrite en entier pour que Tailwind la génère. */
 const ECHELLE: { classe: string; taille: string; interligne: string; espacement?: string; usage: string; exemple: string; titre?: boolean }[] = [
-  { classe: "text-mini", taille: "11 px", interligne: "1,5", usage: "Libellés de la barre d’onglets, compteurs, badge compact", exemple: "12 RDV" },
-  { classe: "text-detail", taille: "13 px", interligne: "1,5", usage: "Texte secondaire : aides, erreurs, sous-titres de ligne, badges", exemple: "Dr N’Guessan Paul · Médecine générale" },
-  { classe: "text-corps", taille: "15 px", interligne: "1,5", usage: "Texte courant, boutons, navigation, noms et heures en liste", exemple: "Ouattara Seydou, ECG de contrôle" },
-  { classe: "text-titre-section", taille: "21 px", interligne: "1,25", usage: "Titres de section, d’état vide ou d’erreur, nom en carte", exemple: "Ma journée", titre: true },
+  { classe: "text-mini", taille: "11 px", interligne: "1,5", usage: "Libellés de la barre d’onglets, compteurs, badge compact, jours de DayStrip, histogramme et StatTile sm (mobile)", exemple: "12 RDV" },
+  { classe: "text-detail", taille: "13 px", interligne: "1,5", usage: "Texte secondaire : aides, erreurs, lignes sous un nom, dates en sous-titre, badges, libellés de tuile et en majuscules", exemple: "Dr N’Guessan Paul · Médecine générale" },
+  { classe: "text-corps", taille: "15 px", interligne: "1,5", usage: "Texte courant et par défaut (body), boutons, libellés de champ, messages, navigation, noms et heures en liste", exemple: "Ouattara Seydou, ECG de contrôle" },
+  { classe: "text-saisie", taille: "16 px", interligne: "1,5", usage: "Champs de saisie uniquement : sous 16 px, Safari iOS zoome au toucher", exemple: "07 08 12 34 56" },
+  { classe: "text-titre-carte", taille: "18 px", interligne: "1,25", usage: "Nom de la carte « compacte » (NextPatientCard), noms et heures en liste de l’Agenda", exemple: "Ouattara Seydou" },
+  { classe: "text-titre-section", taille: "21 px", interligne: "1,25", usage: "Titres de section (mobile et ordinateur), de dialogue, d’état vide ou d’erreur, nom en carte (entete, empilee), chiffre de StatTile sm", exemple: "Ma journée", titre: true },
   { classe: "text-titre-ecran", taille: "28 px", interligne: "1,1", usage: "Titre d’écran mobile, salutation, nom mis en avant", exemple: "Bonjour Adjoua", titre: true },
-  { classe: "text-chiffre", taille: "32 px", interligne: "1,1", usage: "Heure ou chiffre dans une carte", exemple: "09h30", titre: true },
+  { classe: "text-chiffre", taille: "32 px", interligne: "1,1", usage: "Heure ou chiffre dans une carte, StatTile lg (mobile)", exemple: "09h30", titre: true },
   { classe: "text-chiffre-tuile", taille: "42 px", interligne: "1", usage: "Chiffre de StatTile md et xl (mobile)", exemple: "13", titre: true },
   { classe: "text-titre-page", taille: "42 px", interligne: "1,05", espacement: "−0,02 em", usage: "Titre d’écran sur ordinateur", exemple: "Vue d’ensemble", titre: true },
+  { classe: "text-chiffre-grand", taille: "48 px", interligne: "1", usage: "Chiffre de StatTile lg sur ordinateur (AD-Bureau)", exemple: "13,0 %", titre: true },
   { classe: "text-affiche", taille: "56 px", interligne: "0,95", espacement: "−0,02 em", usage: "Accroche : connexion, chiffre de DashboardHero", exemple: "19", titre: true },
   { classe: "text-chiffre-geant", taille: "64 px", interligne: "1", usage: "Total du jour, heure du prochain patient, StatTile xl", exemple: "09h30", titre: true },
 ];
@@ -56,10 +59,10 @@ function Section({ id, title, description, children }: { id: string; title: stri
   return (
     <section aria-labelledby={id} className="flex flex-col gap-4 rounded-panneau bg-fond p-6 shadow-[inset_0_0_0_1px_var(--filet)] sm:p-8">
       <div>
-        <h2 id={id} className="font-titre text-2xl font-extrabold tracking-tight">
+        <h2 id={id} className="font-titre text-titre-section font-extrabold leading-normal tracking-tight">
           {title}
         </h2>
-        {description && <p className="mt-1 text-sm text-texte-2">{description}</p>}
+        {description && <p className="mt-1 text-detail text-texte-2">{description}</p>}
       </div>
       {children}
     </section>
@@ -86,10 +89,10 @@ export default function KitPage() {
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-6 px-6 py-6">
           <div>
             <Logo surface="sombre" />
-            <p className="mt-2 text-sm text-structure-texte-2">
+            <p className="mt-2 text-detail text-structure-texte-2">
               Kit de composants · thème actif : <strong>{theme === "bleu" ? "Bleu médical" : "Terracotta"}</strong>
             </p>
-            <Link href="/kit/metier" className="mt-3 inline-flex h-11 items-center gap-2 rounded-bouton bg-accent-pale px-4 text-sm font-bold text-structure">
+            <Link href="/kit/metier" className="mt-3 inline-flex h-11 items-center gap-2 rounded-bouton bg-accent-pale px-4 text-corps font-bold text-structure">
               Voir les composants métier →
             </Link>
           </div>
@@ -104,27 +107,27 @@ export default function KitPage() {
               <div key={t.name}>
                 <div className="h-14 rounded-xl shadow-[inset_0_0_0_1px_rgba(0,0,0,0.08)]" style={{ background: `var(--${t.name})` }} />
                 <p className="mt-1.5 text-detail font-bold">{t.label}</p>
-                <code className="text-xs text-texte-2">--{t.name}</code>
+                <code className="text-detail text-texte-2">--{t.name}</code>
               </div>
             ))}
           </div>
           <div className="flex flex-col gap-3 rounded-carte bg-structure p-4 text-sur-structure">
-            <p className="text-xs font-bold uppercase tracking-wider text-structure-texte-2">Voiles, uniquement sur fond structure</p>
+            <p className="text-detail font-bold uppercase tracking-wider text-structure-texte-2">Voiles, uniquement sur fond structure</p>
             <div className="grid gap-3 sm:grid-cols-2">
               {[
                 { name: "voile", classe: "bg-voile", usage: "Survols, bloc profil, sélecteur de thème" },
                 { name: "voile-fort", classe: "bg-voile-fort", usage: "Pastilles de compteurs, bouton d’un toast" },
               ].map((v) => (
                 <div key={v.name} className={cn("flex flex-col gap-1 rounded-xl p-3", v.classe)}>
-                  <span className="text-sm font-bold">Texte sur-structure</span>
+                  <span className="text-corps font-bold">Texte sur-structure</span>
                   <span className="text-detail text-structure-texte-2">{v.usage}</span>
-                  <code className="text-xs text-accent-pale">--{v.name}</code>
+                  <code className="text-detail text-accent-pale">--{v.name}</code>
                 </div>
               ))}
             </div>
           </div>
           <div className="flex flex-col gap-3">
-            <p className="text-xs font-bold uppercase tracking-wider text-texte-2">Rayons</p>
+            <p className="text-detail font-bold uppercase tracking-wider text-texte-2">Rayons</p>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-6">
               {[
                 { classe: "rounded-champ", taille: "16 px", usage: "Champs de saisie" },
@@ -139,7 +142,7 @@ export default function KitPage() {
                   <p className="mt-1.5 text-detail font-bold">
                     {r.taille} · {r.usage}
                   </p>
-                  <code className="text-xs text-texte-2">{r.classe}</code>
+                  <code className="text-detail text-texte-2">{r.classe}</code>
                 </div>
               ))}
             </div>
@@ -149,18 +152,18 @@ export default function KitPage() {
         <Section
           id="typographie"
           title="Typographie"
-          description="Dix jetons nommés par rôle (app/globals.css). Une valeur de maquette se ramène au jeton le plus proche si l’écart est de 2 px au plus. Une classe leading-* ou tracking-* standard posée à côté l’emporte sur le jeton."
+          description="Treize jetons nommés par rôle (app/globals.css) ; l’échelle par défaut de Tailwind (text-sm, text-xl…) est désactivée. Une valeur de maquette se ramène au jeton le plus proche si l’écart est de 2 px au plus. Une classe leading-* ou tracking-* standard posée à côté l’emporte sur le jeton."
         >
           <div className="flex flex-wrap items-end gap-8">
             <div>
-              <p className="font-titre text-5xl font-extrabold tracking-tight">09h30</p>
-              <p className="text-sm text-texte-2">Bricolage Grotesque (font-titre) — titres, heures, chiffres</p>
+              <p className="font-titre text-chiffre-tuile font-extrabold tracking-tight">09h30</p>
+              <p className="text-detail text-texte-2">Bricolage Grotesque (font-titre) — titres, heures, chiffres</p>
             </div>
             <div className="max-w-md">
-              <p className="text-base leading-relaxed">
+              <p className="text-corps leading-relaxed">
                 <strong>Figtree</strong> (font-sans) — texte et interface. Ouattara Seydou, ECG de contrôle, Dr Yao Kouadio.
               </p>
-              <p className="text-sm text-texte-2">400 · 600 · 700 · 800</p>
+              <p className="text-detail text-texte-2">400 · 600 · 700 · 800</p>
             </div>
           </div>
           <ul className="flex flex-col divide-y divide-filet rounded-carte bg-surface px-4 sm:px-5">
@@ -168,7 +171,7 @@ export default function KitPage() {
               <li key={e.classe} className="flex flex-col gap-1 py-4 lg:flex-row lg:items-center lg:gap-6">
                 <p className={cn("min-w-0 truncate lg:flex-1", e.classe, e.titre && "font-titre font-extrabold")}>{e.exemple}</p>
                 <div className="lg:w-80 lg:shrink-0">
-                  <code className="text-xs font-bold">{e.classe}</code>
+                  <code className="text-detail font-bold">{e.classe}</code>
                   <p className="text-detail text-texte-2">
                     {e.taille} · interligne {e.interligne}
                     {e.espacement && ` · lettres ${e.espacement}`} — {e.usage}
@@ -179,7 +182,7 @@ export default function KitPage() {
             <li className="flex flex-col gap-1 py-4 lg:flex-row lg:items-center lg:gap-6">
               <p className="min-w-0 text-detail font-bold uppercase tracking-wider text-texte-2 lg:flex-1">Prochain patient · dans 10 min</p>
               <div className="lg:w-80 lg:shrink-0">
-                <code className="text-xs font-bold">text-detail font-bold uppercase tracking-wider</code>
+                <code className="text-detail font-bold">text-detail font-bold uppercase tracking-wider</code>
                 <p className="text-detail text-texte-2">Libellé en majuscules : pas de jeton propre, l’espacement standard suffit</p>
               </div>
             </li>
@@ -198,18 +201,18 @@ export default function KitPage() {
           </div>
           <div className="flex flex-col gap-3">
             <BandeTissee />
-            <div className="flex items-center gap-3 text-sm text-texte-2">
+            <div className="flex items-center gap-3 text-corps text-texte-2">
               <Zigzag /> Pause · 12h00 – 14h00 <Zigzag />
             </div>
           </div>
           <div className="grid gap-4 md:grid-cols-2">
-            <div className="relative overflow-hidden rounded-b-entete bg-structure px-5 pb-6 pt-4 text-sm text-sur-structure">
+            <div className="relative overflow-hidden rounded-b-entete bg-structure px-5 pb-6 pt-4 text-corps text-sur-structure">
               FriseTriangles : pied d’un en-tête sur fond structure (DashboardHero).
               <div className="absolute inset-x-0 bottom-0">
                 <FriseTriangles />
               </div>
             </div>
-            <div className="relative min-h-28 overflow-hidden rounded-panneau bg-accent-pale p-5 text-sm text-accent-pale-texte">
+            <div className="relative min-h-28 overflow-hidden rounded-panneau bg-accent-pale p-5 text-corps text-accent-pale-texte">
               <p className="relative z-10 max-w-60">ZigzagCoin : décor d’angle de la carte mise en avant, à 35 % d’opacité, sous le contenu.</p>
               <ZigzagCoin />
             </div>
@@ -218,7 +221,7 @@ export default function KitPage() {
             <Avatar nom="Kouassi Aya" size="sm" />
             <Avatar nom="Kouassi Aya" />
             <Avatar nom="Kouassi Aya" size="lg" />
-            <span className="flex items-center gap-3 rounded-2xl bg-structure p-3 text-sm text-sur-structure">
+            <span className="flex items-center gap-3 rounded-2xl bg-structure p-3 text-corps text-sur-structure">
               <Avatar nom="Yapi Adjoua" variante="profil" /> Avatar « profil » (utilisateur connecté)
             </span>
           </div>
@@ -250,7 +253,7 @@ export default function KitPage() {
             </Button>
           </div>
           <div className="flex flex-wrap items-center gap-2 rounded-panneau bg-accent-pale p-5">
-            <span className="mr-2 text-sm font-semibold text-accent-pale-texte">Taille sm, sur carte « Prochain arrivant » :</span>
+            <span className="mr-2 text-detail font-semibold text-accent-pale-texte">Taille sm, sur carte « Prochain arrivant » :</span>
             <Button variant="structure" size="sm">
               Patient arrivé
             </Button>
@@ -341,7 +344,7 @@ export default function KitPage() {
             <StatTile ton="accent-pale" valeur="5 / 6" libelle="médecins actifs" />
             <StatTile ton="danger-pale" valeur="8,8 %" libelle="taux d’annulation" />
           </div>
-          <p className="text-xs font-bold uppercase tracking-wider text-texte-2">Tailles xl et lg · vue d’ensemble Admin</p>
+          <p className="text-detail font-bold uppercase tracking-wider text-texte-2">Tailles xl et lg · vue d’ensemble Admin</p>
           <div className="flex flex-wrap gap-3.5">
             <StatTile
               taille="xl"
@@ -357,7 +360,7 @@ export default function KitPage() {
             <StatTile taille="lg" ton="surface" className="flex-[1_1_200px]" libelle="Nouveaux patients" valeur={11} detail="cette semaine" />
           </div>
           <div className="rounded-panneau bg-structure p-5">
-            <p className="mb-3 text-xs font-bold uppercase tracking-wider text-structure-texte-2">Ton voile, taille sm · sur fond structure</p>
+            <p className="mb-3 text-detail font-bold uppercase tracking-wider text-structure-texte-2">Ton voile, taille sm · sur fond structure</p>
             <div className="grid max-w-[350px] grid-cols-3 gap-2">
               <StatTile ton="voile" taille="sm" valeur={2} libelle="honorés" />
               <StatTile ton="voile" taille="sm" valeur={6} libelle="restants" />
@@ -376,7 +379,7 @@ export default function KitPage() {
               />
             </div>
             <div className="rounded-panneau bg-surface p-6 shadow-[inset_0_0_0_1px_var(--filet)]">
-              <p className="mb-3 text-sm font-semibold text-texte-2">Chargement des patients…</p>
+              <p className="mb-3 text-corps font-semibold text-texte-2">Chargement des patients…</p>
               <SkeletonList rows={4} label="Chargement des patients" />
               <Skeleton className="mt-4 h-20 rounded-carte" />
             </div>
@@ -445,7 +448,7 @@ export default function KitPage() {
               </li>
             ))}
           </ul>
-          <div className="flex items-center gap-3 text-sm text-texte-2">
+          <div className="flex items-center gap-3 text-corps text-texte-2">
             <TrianglesVides /> Signature des états vides
           </div>
         </Section>

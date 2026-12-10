@@ -70,11 +70,11 @@ export function AuditRow({
         <span className="font-titre font-bold">{formatHeure(entry.date)}</span>
         <AuditTypeIcon type={entry.type} />
         <span className="min-w-0">
-          <span className="block truncate text-sm font-bold">{auteur(entry)}</span>
-          {role && <span className="block text-xs text-texte-2">{role}</span>}
+          <span className="block truncate text-corps font-bold">{auteur(entry)}</span>
+          {role && <span className="block text-detail text-texte-2">{role}</span>}
         </span>
-        <span className="min-w-0 truncate text-sm font-semibold">{entry.action}</span>
-        <span className="min-w-0 break-words text-sm leading-tight text-texte-3">{entry.entite.libelle}</span>
+        <span className="min-w-0 truncate text-corps font-semibold">{entry.action}</span>
+        <span className="min-w-0 break-words text-detail leading-tight text-texte-3">{entry.entite.libelle}</span>
       </>
     );
   } else if (disposition === "compacte") {
@@ -82,7 +82,7 @@ export function AuditRow({
     contenu = (
       <>
         <span className="w-[46px] shrink-0 font-titre font-bold">{formatHeure(entry.date)}</span>
-        <span className="min-w-0 flex-1 text-sm">
+        <span className="min-w-0 flex-1 text-corps">
           <span className="block">
             <strong>{auteur(entry)}</strong> · {entry.action}
           </span>
@@ -101,10 +101,10 @@ export function AuditRow({
         <span className="min-w-0 flex-1">
           <span className="flex justify-between gap-2">
             <span className="font-bold">{entry.action}</span>
-            <span className="font-titre text-sm font-bold">{formatHeure(entry.date)}</span>
+            <span className="font-titre text-corps font-bold">{formatHeure(entry.date)}</span>
           </span>
           <span className="block break-words text-detail leading-tight text-texte-3">{entry.entite.libelle}</span>
-          <span className="block text-xs text-texte-2">
+          <span className="block text-detail text-texte-2">
             par {auteur(entry)}
             {role ? ` · ${role}` : ""}
           </span>
@@ -145,10 +145,10 @@ export function AuditDiff({ entry, className }: { entry: AuditEntry; className?:
         <AuditTypeIcon type={entry.type} size={48} />
         <div>
           <h2 className="font-titre text-titre-section font-extrabold leading-tight">{entry.action}</h2>
-          <p className="text-sm text-texte-2">{TYPE_AUDIT_META[entry.type].label}</p>
+          <p className="text-detail text-texte-2">{TYPE_AUDIT_META[entry.type].label}</p>
         </div>
       </div>
-      <dl className="grid grid-cols-[96px_1fr] gap-x-3 gap-y-2 text-sm">
+      <dl className="grid grid-cols-[96px_1fr] gap-x-3 gap-y-2 text-corps">
         {meta.map(([k, v]) => (
           <div key={k} className="contents">
             <dt className="text-texte-2">{k}</dt>
@@ -159,12 +159,12 @@ export function AuditDiff({ entry, className }: { entry: AuditEntry; className?:
 
       {entry.changements && entry.changements.length > 0 && (
         <div className="overflow-hidden rounded-[18px] shadow-[inset_0_0_0_1px_var(--filet)]">
-          <table className="w-full border-collapse text-sm">
+          <table className="w-full border-collapse text-corps">
             <caption className="sr-only">
               {entry.changements.length} champ(s) modifié(s), valeurs avant et après
             </caption>
             <thead>
-              <tr className="bg-lin text-left text-xs font-extrabold tracking-wider">
+              <tr className="bg-lin text-left text-detail font-extrabold tracking-wider">
                 <th scope="col" className="px-3 py-2.5">CHAMP</th>
                 <th scope="col" className="px-3 py-2.5 text-annule-fg">AVANT</th>
                 <th scope="col" className="px-3 py-2.5 text-honore-fg">APRÈS</th>
@@ -189,11 +189,11 @@ export function AuditDiff({ entry, className }: { entry: AuditEntry; className?:
 
       {entry.champsInchanges && entry.champsInchanges.length > 0 && (
         <details className="group">
-          <summary className="flex min-h-9 cursor-pointer items-center gap-1 text-sm font-bold text-action">
+          <summary className="flex min-h-9 cursor-pointer items-center gap-1 text-corps font-bold text-action">
             <Icon name="chevronRight" size={16} className="transition-transform group-open:rotate-90" />
             Champs inchangés ({entry.champsInchanges.length})
           </summary>
-          <dl className="mt-1.5 grid grid-cols-[130px_1fr] overflow-hidden rounded-[14px] text-sm text-texte-2 shadow-[inset_0_0_0_1px_var(--filet)]">
+          <dl className="mt-1.5 grid grid-cols-[130px_1fr] overflow-hidden rounded-[14px] text-detail text-texte-2 shadow-[inset_0_0_0_1px_var(--filet)]">
             {entry.champsInchanges.map((c) => (
               <div key={c.libelle} className="contents">
                 <dt className="border-t border-lin px-3 py-2 first:border-t-0">{c.libelle}</dt>

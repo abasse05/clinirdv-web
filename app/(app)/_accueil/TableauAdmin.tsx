@@ -181,7 +181,7 @@ export function TableauAdmin({ periode: periodeUrl, date: dateUrl }: { periode: 
       <div className="flex flex-col gap-3 px-[18px] pt-7 lg:hidden">
         <header className="flex items-center justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-sm font-semibold text-texte-2">{formatPeriode(periode, plage, "court")}</p>
+            <p className="text-detail font-semibold text-texte-2">{formatPeriode(periode, plage, "court")}</p>
             <h1 className="mt-0.5 font-titre text-titre-ecran font-extrabold leading-tight">Vue d’ensemble</h1>
           </div>
           <Avatar nom={session.nomComplet} variante="profil" />
@@ -235,10 +235,10 @@ export function TableauAdmin({ periode: periodeUrl, date: dateUrl }: { periode: 
 
         <section aria-labelledby="titre-journal-mobile">
           <div className="flex items-center justify-between">
-            <h2 id="titre-journal-mobile" className="font-titre text-lg font-bold">
+            <h2 id="titre-journal-mobile" className="font-titre text-titre-section font-bold">
               Dernières actions
             </h2>
-            <Link href={JOURNAL} className="inline-flex min-h-11 items-center text-sm font-bold text-action underline">
+            <Link href={JOURNAL} className="inline-flex min-h-11 items-center text-corps font-bold text-action underline">
               Journal
             </Link>
           </div>
@@ -296,13 +296,13 @@ export function TableauAdmin({ periode: periodeUrl, date: dateUrl }: { periode: 
             ) : (
               <div className="flex flex-wrap gap-5">
                 <section aria-labelledby="titre-histogramme" className={cn(PANNEAU, "min-w-0 flex-[1_1_420px]")}>
-                  <h2 id="titre-histogramme" className="mb-3.5 font-titre text-xl font-bold">
+                  <h2 id="titre-histogramme" className="mb-3.5 font-titre text-titre-section font-bold">
                     {titreHistogramme}
                   </h2>
                   {histogramme ?? <Skeleton className="h-[210px] rounded-2xl" />}
                 </section>
                 <section aria-labelledby="titre-activite" className={cn(PANNEAU, "min-w-0 flex-[1_1_360px]")}>
-                  <h2 id="titre-activite" className="mb-2 font-titre text-xl font-bold">
+                  <h2 id="titre-activite" className="mb-2 font-titre text-titre-section font-bold">
                     Activité par médecin
                   </h2>
                   {activiteMedecins || chargementActivite}
@@ -473,7 +473,7 @@ function DernieresActions({
   }
   if (!requete.data) return <SkeletonList rows={disposition === "colonnes" ? 4 : 3} label="Chargement des dernières actions…" />;
   const entrees = requete.data.items.slice(0, taille);
-  if (entrees.length === 0) return <p className="border-t border-lin py-4 text-sm text-texte-2">Aucune action enregistrée pour l’instant.</p>;
+  if (entrees.length === 0) return <p className="border-t border-lin py-4 text-corps text-texte-2">Aucune action enregistrée pour l’instant.</p>;
   return (
     <ul>
       {entrees.map((e) => (

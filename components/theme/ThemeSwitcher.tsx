@@ -40,7 +40,7 @@ export function ThemeSwitcher({ surface = "clair", orientation = "horizontal", c
       <span
         id={labelId}
         className={cn(
-          "text-xs font-bold uppercase tracking-wider",
+          "text-detail font-bold uppercase tracking-wider",
           dark ? "text-structure-texte-2" : "text-texte-2",
         )}
       >

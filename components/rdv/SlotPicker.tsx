@@ -78,7 +78,7 @@ export function SlotPicker({ creneaux, value, onValueChange, maintenant, classNa
           </div>
         );
       })}
-      <div className="flex flex-wrap gap-4 text-xs text-texte-2" aria-hidden="true">
+      <div className="flex flex-wrap gap-4 text-detail text-texte-2" aria-hidden="true">
         <span className="flex items-center gap-1.5"><span className="size-3.5 rounded-[5px] border-[1.5px] border-filet" />Libre</span>
         <span className="flex items-center gap-1.5"><span className="size-3.5 rounded-[5px] bg-lin" /><s>Pris</s></span>
         <span className="flex items-center gap-1.5"><span className="size-3.5 rounded-[5px] bg-structure" />Choisi</span>
@@ -102,13 +102,13 @@ export function SlotConflict({
   return (
     <div className={cn("flex flex-col gap-3", className)}>
       <div role="alert" className="flex flex-col gap-2 rounded-[24px] bg-danger-pale p-4 text-danger-texte">
-        <p className="flex items-center gap-2.5 font-titre text-lg font-extrabold">
+        <p className="flex items-center gap-2.5 font-titre text-titre-section font-extrabold">
           <span className="flex size-10 items-center justify-center rounded-[14px] bg-danger text-sur-action">
             <Icon name="clock" size={20} />
           </span>
           Ce créneau vient d’être pris
         </p>
-        <p className="text-sm leading-relaxed">
+        <p className="text-corps leading-relaxed">
           {demande} a été réservé par un autre poste il y a quelques secondes. Le reste de votre saisie est conservé.
         </p>
       </div>
@@ -121,10 +121,10 @@ export function SlotConflict({
             onClick={() => onChoisir(c.debut)}
             className="flex h-14 flex-col items-center justify-center rounded-2xl border-[1.5px] border-structure bg-fond leading-tight text-structure hover:bg-surface"
           >
-            <span className="text-xs font-semibold">
+            <span className="text-detail font-semibold">
               {new Intl.DateTimeFormat("fr-FR", { weekday: "short", day: "numeric", timeZone: "Africa/Abidjan" }).format(new Date(c.debut))}
             </span>
-            <span className="font-titre text-lg font-extrabold">{formatHeure(c.debut)}</span>
+            <span className="font-titre text-corps font-extrabold">{formatHeure(c.debut)}</span>
           </button>
         ))}
       </div>

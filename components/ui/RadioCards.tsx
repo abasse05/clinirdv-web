@@ -38,7 +38,7 @@ export function RadioCards<T extends string>({
   const name = useId();
   return (
     <fieldset className={cn("flex flex-col gap-2", className)}>
-      <legend className={cn("mb-1.5 text-sm font-semibold text-encre", hideLegend && "sr-only")}>{legend}</legend>
+      <legend className={cn("mb-1.5 text-corps font-semibold text-encre", hideLegend && "sr-only")}>{legend}</legend>
       {options.map((option) => {
         const checked = option.value === value;
         return (

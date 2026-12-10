@@ -23,7 +23,7 @@ export function Segmented<T extends string>({ label, options, value, onValueChan
             aria-pressed={active}
             onClick={() => onValueChange(option.value)}
             className={cn(
-              "h-10 flex-1 rounded-xl px-4 text-sm font-bold transition-colors",
+              "h-10 flex-1 rounded-xl px-4 text-corps font-bold transition-colors",
               active ? "bg-structure text-sur-structure" : "text-encre hover:bg-fond/60",
             )}
           >
@@ -50,7 +50,7 @@ export function Chip({ pressed = false, onClick, children, className }: ChipProp
       aria-pressed={pressed}
       onClick={onClick}
       className={cn(
-        "inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border-[1.5px] px-3.5 text-sm font-bold transition-colors",
+        "inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border-[1.5px] px-3.5 text-corps font-bold transition-colors",
         pressed ? "border-encre bg-encre text-fond" : "border-filet bg-fond text-encre hover:bg-surface",
         className,
       )}

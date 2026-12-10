@@ -175,16 +175,25 @@
  * Libellé en majuscules : text-detail font-bold uppercase tracking-wider.
  */
 @theme {
-  /* Libellés de la barre d'onglets, compteurs, badge compact. */
+  /* Échelle par défaut de Tailwind désactivée : text-xs, text-sm… text-9xl n'existent plus. */
+  --text-*: initial;
+
+  /* Libellés de la barre d'onglets, compteurs, badge compact, jours de DayStrip, histogramme et StatTile sm (mobile). */
   --text-mini: 11px;
   --text-mini--line-height: 1.5;
-  /* Texte secondaire : aides et erreurs, sous-titres de ligne, badges, libellés de tuile. */
+  /* Texte secondaire : aides et erreurs, lignes sous un nom, dates en sous-titre, badges, libellés de tuile et en majuscules. */
   --text-detail: 13px;
   --text-detail--line-height: 1.5;
-  /* Texte courant : boutons sm et md, navigation, noms en liste, heure en liste. */
+  /* Texte courant et par défaut (body) : boutons, libellés de champ, messages, navigation, noms et heures en liste. */
   --text-corps: 15px;
   --text-corps--line-height: 1.5;
-  /* Titres de section, d'état vide ou d'erreur, nom en carte, numéro de jour. */
+  /* Champs de saisie uniquement : sous 16 px, Safari iOS zoome au toucher d'un champ. */
+  --text-saisie: 16px;
+  --text-saisie--line-height: 1.5;
+  /* Nom de la carte « compacte » (NextPatientCard) ; noms et heures en liste de l'Agenda. */
+  --text-titre-carte: 18px;
+  --text-titre-carte--line-height: 1.25;
+  /* Titres de section (mobile et ordinateur), de dialogue, d'état vide ou d'erreur, nom en carte (entete, empilee), numéro de jour, chiffre de StatTile sm. */
   --text-titre-section: 21px;
   --text-titre-section--line-height: 1.25;
   /* Titre d'écran mobile, salutation de DashboardHero, nom mis en avant. */
@@ -200,6 +209,9 @@
   --text-titre-page: 42px;
   --text-titre-page--line-height: 1.05;
   --text-titre-page--letter-spacing: -0.02em;
+  /* Chiffre de StatTile lg sur ordinateur (AD-Bureau). */
+  --text-chiffre-grand: 48px;
+  --text-chiffre-grand--line-height: 1;
   /* Accroche : titre de connexion, chiffre de DashboardHero. */
   --text-affiche: 56px;
   --text-affiche--line-height: 0.95;
@@ -214,7 +226,7 @@
     color-scheme: light;
   }
   body {
-    @apply bg-fond font-sans text-encre antialiased;
+    @apply bg-fond font-sans text-corps text-encre antialiased;
   }
   :focus-visible {
     outline: 3px solid var(--action);

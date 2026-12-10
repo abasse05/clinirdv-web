@@ -25,7 +25,7 @@ export function StatusBadge({ statut, size = "sm", className }: StatusBadgeProps
     <span
       className={cn(
         "inline-flex shrink-0 items-center gap-1 rounded-full font-bold",
-        size === "sm" ? "h-[26px] px-2.5 text-xs" : "h-[30px] px-3 text-detail",
+        size === "sm" ? "h-[26px] px-2.5 text-mini" : "h-[30px] px-3 text-detail",
         meta.classes,
         className,
       )}

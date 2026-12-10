@@ -56,11 +56,11 @@ export function Dialog({ open, onClose, title, description, children, footer, cl
         <span aria-hidden="true" className="h-[5px] w-11 self-center rounded-full bg-filet sm:hidden" />
         <div className="flex items-start gap-3">
           <div className="flex-1">
-            <h2 id={titleId} className="font-titre text-2xl font-extrabold leading-tight">
+            <h2 id={titleId} className="font-titre text-titre-section font-extrabold leading-tight">
               {title}
             </h2>
             {description && (
-              <p id={descId} className="mt-1 text-sm text-texte-2">
+              <p id={descId} className="mt-1 text-corps text-texte-2">
                 {description}
               </p>
             )}

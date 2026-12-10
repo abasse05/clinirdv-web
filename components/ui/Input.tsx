@@ -62,7 +62,7 @@ export const PasswordInput = forwardRef<HTMLInputElement, Omit<InputHTMLAttribut
           type="button"
           onClick={() => setVisible((v) => !v)}
           aria-pressed={visible}
-          className="absolute right-1.5 top-1/2 flex h-10 -translate-y-1/2 items-center gap-1.5 rounded-xl px-3 text-sm font-bold text-action hover:bg-lin"
+          className="absolute right-1.5 top-1/2 flex h-10 -translate-y-1/2 items-center gap-1.5 rounded-xl px-3 text-corps font-bold text-action hover:bg-lin"
         >
           <Icon name={visible ? "eyeOff" : "eye"} size={18} />
           {visible ? "Masquer" : "Afficher"}

@@ -28,7 +28,10 @@ const RE_FONCTION_SEULE = new RegExp(`^(?:${FONCTIONS_COULEUR})\\(`, "i");
  * (leading-tight, tracking-wider…). Signalés, variantes comprises (lg:, hover:…) :
  *   1. taille arbitraire : text-[13px], text-[1.2rem], text-[length:…], text-[clamp(…)] ;
  *   2. tout interligne arbitraire : leading-[1.1] ;
- *   3. tout espacement arbitraire : tracking-[-0.02em].
+ *   3. tout espacement arbitraire : tracking-[-0.02em] ;
+ *   4. toute taille standard de Tailwind : text-xs, text-sm, text-base, text-lg, text-xl à text-9xl,
+ *      avec ou sans interligne accolé (text-sm/6). L'échelle par défaut est désactivée dans
+ *      app/globals.css (--text-*: initial) : ces classes ne produiraient plus aucun style.
  * Les couleurs arbitraires text-[#…] restent du ressort de pas-de-couleur-en-dur.
  * Exceptions : aucune pour les classes, kit compris. Seules les classes sont lues : la taille
  * calculée de Logo.tsx (style={{ fontSize }}, proportionnelle à sa prop size) n'est pas visée.
@@ -36,6 +39,7 @@ const RE_FONCTION_SEULE = new RegExp(`^(?:${FONCTIONS_COULEUR})\\(`, "i");
 // Testées sur la classe brute : début de chaîne ou fin de variante (« lg: », « [&>p]: »), « ! » facultatif.
 const RE_TAILLE_ARBITRAIRE = /(?:^|:)!?text-\[(?:length:|\d|\.\d|calc\(|clamp\(|min\(|max\()/;
 const RE_LEADING_TRACKING_ARBITRAIRE = /(?:^|:)!?(?:leading|tracking)-\[/;
+const RE_TAILLE_STANDARD = /(?:^|:)!?text-(?:xs|sm|base|lg|[2-9]?xl)(?:\/[^\s!]+)?!?$/;
 
 const clinirdv = {
   rules: {
@@ -92,18 +96,26 @@ const clinirdv = {
     "pas-de-typo-arbitraire": {
       meta: {
         type: "problem",
-        docs: { description: "Interdit les tailles, interlignes et espacements de texte arbitraires : utiliser l'échelle de app/globals.css." },
+        docs: {
+          description:
+            "Interdit les tailles standard de Tailwind et les tailles, interlignes et espacements arbitraires : utiliser l'échelle de app/globals.css.",
+        },
         schema: [],
         messages: {
           classe:
             "Typographie arbitraire « {{valeur}} » : utiliser un jeton (text-detail, text-corps, text-titre-section…) ou une classe standard (leading-tight, tracking-wider…). Voir CLAUDE.md, « Typographie ».",
+          standard:
+            "Taille Tailwind standard « {{valeur}} » : l’échelle par défaut est désactivée. Utiliser un jeton (text-mini, text-detail, text-corps, text-saisie, text-titre-section…). Voir CLAUDE.md, « Typographie ».",
         },
       },
       create(context) {
         const verifier = (node, texte) => {
           for (const brute of texte.split(/\s+/)) {
-            if (brute && (RE_TAILLE_ARBITRAIRE.test(brute) || RE_LEADING_TRACKING_ARBITRAIRE.test(brute))) {
+            if (!brute) continue;
+            if (RE_TAILLE_ARBITRAIRE.test(brute) || RE_LEADING_TRACKING_ARBITRAIRE.test(brute)) {
               context.report({ node, messageId: "classe", data: { valeur: brute } });
+            } else if (RE_TAILLE_STANDARD.test(brute)) {
+              context.report({ node, messageId: "standard", data: { valeur: brute } });
             }
           }
         };

@@ -55,7 +55,7 @@ export function Stepper({ steps, current, className }: StepperProps) {
                 {done && <span className="sr-only">terminée</span>}
               </span>
               <span className="min-w-0">
-                <span className={cn("block text-sm font-bold", !done && !active ? "text-texte-2" : "text-encre")}>{s.label}</span>
+                <span className={cn("block text-corps font-bold", !done && !active ? "text-texte-2" : "text-encre")}>{s.label}</span>
                 {s.value && <span className="block break-words text-detail leading-tight text-texte-2">{s.value}</span>}
               </span>
             </li>

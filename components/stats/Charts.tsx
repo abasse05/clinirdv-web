@@ -63,7 +63,7 @@ export function Histogram({
       <div aria-hidden="true" className="flex h-[140px] items-stretch gap-2 lg:h-[210px] lg:gap-2.5">
         {colonnes.map((c) => (
           <div key={c.cle} className="flex min-w-0 flex-1 flex-col items-center gap-1 lg:gap-1.5">
-            <span className="text-xs font-bold lg:text-base">{c.valeur}</span>
+            <span className="text-mini font-bold lg:text-corps">{c.valeur}</span>
             <span className="flex min-h-0 w-full flex-1 items-end justify-center">
               <span
                 className={cn(
@@ -73,7 +73,7 @@ export function Histogram({
                 style={{ height: c.valeur === 0 ? 4 : `${(c.valeur / max) * 100}%` }}
               />
             </span>
-            <span className="max-w-full truncate text-xs text-texte-2 lg:text-detail">
+            <span className="max-w-full truncate text-mini text-texte-2 lg:text-detail">
               <span className="lg:hidden">{c.libelleCourt ?? c.libelle}</span>
               <span className="hidden lg:inline">{c.libelle}</span>
             </span>
@@ -141,7 +141,7 @@ export function BarList({
         {lignes.map((l) => (
           <div key={l.cle} className="grid grid-cols-[minmax(0,1fr)_46px] items-center gap-2.5 py-1.5">
             <div className="min-w-0">
-              <div className="flex justify-between gap-2 text-sm">
+              <div className="flex justify-between gap-2 text-corps">
                 <span className="truncate font-bold">{l.libelle}</span>
                 {l.complement !== undefined && <span className="shrink-0 text-texte-2">{formatComplement(l.complement)}</span>}
               </div>
@@ -149,7 +149,7 @@ export function BarList({
                 <div className="h-full rounded-full bg-structure" style={{ width: `${(l.valeur / max) * 100}%` }} />
               </div>
             </div>
-            <span className="text-right font-titre text-xl font-extrabold">{l.valeur}</span>
+            <span className="text-right font-titre text-titre-section font-extrabold">{l.valeur}</span>
           </div>
         ))}
       </div>

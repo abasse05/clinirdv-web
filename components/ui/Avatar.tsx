@@ -34,10 +34,10 @@ export function Avatar({ nom, size = "md", variante = "personne", className }: A
       aria-hidden="true"
       className={cn(
         "flex shrink-0 items-center justify-center font-bold",
-        profil && "size-10 rounded-full bg-accent-pale text-sm text-structure",
-        !profil && size === "sm" && "size-9 rounded-xl text-xs",
-        !profil && size === "md" && "size-11 rounded-2xl text-sm",
-        !profil && size === "lg" && "size-14 rounded-[18px] font-titre text-xl font-extrabold",
+        profil && "size-10 rounded-full bg-accent-pale text-corps text-structure",
+        !profil && size === "sm" && "size-9 rounded-xl text-detail",
+        !profil && size === "md" && "size-11 rounded-2xl text-corps",
+        !profil && size === "lg" && "size-14 rounded-[18px] font-titre text-titre-section font-extrabold",
         !profil && tonPour(nom),
         className,
       )}

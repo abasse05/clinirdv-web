@@ -44,7 +44,7 @@ export const PhoneInput = forwardRef<HTMLInputElement, PhoneInputProps>(function
         placeholder="07 08 12 34 56"
         value={formatLocal(value)}
         onChange={(e) => onValueChange(digitsOnly(e.target.value))}
-        className="min-w-0 flex-1 bg-transparent px-3.5 text-base text-encre outline-none placeholder:text-texte-2/70"
+        className="min-w-0 flex-1 bg-transparent px-3.5 text-saisie text-encre outline-none placeholder:text-texte-2/70"
         {...fieldAria(field)}
         aria-label={field ? undefined : "Téléphone, indicatif +225"}
         {...rest}

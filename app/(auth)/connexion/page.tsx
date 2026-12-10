@@ -39,7 +39,7 @@ export default async function ConnexionPage({ searchParams }: Props) {
           <h1 className="mb-2 mt-[30px] font-titre text-affiche font-extrabold">
             Akwaba.
           </h1>
-          <p className="max-w-md text-base leading-normal">
+          <p className="max-w-md text-corps leading-normal">
             Bienvenue sur CliniRdv. Connectez-vous avec le compte remis par l’administrateur.
           </p>
         </div>

@@ -33,7 +33,7 @@ export function FloatingActionLink({
         "inline-flex items-center justify-center font-bold transition-colors",
         buttonTon("principal"),
         // Maquette C-Mobile : 58 px de haut, rayon 22 (jeton carte, 20), ombre teintée par le jeton action-fonce.
-        "fixed bottom-[calc(var(--tabbar-encombrement)+16px)] right-[18px] z-30 h-[58px] gap-2.5 rounded-carte pl-[18px] pr-6 text-base shadow-lg shadow-action-fonce/30 lg:hidden",
+        "fixed bottom-[calc(var(--tabbar-encombrement)+16px)] right-[18px] z-30 h-[58px] gap-2.5 rounded-carte pl-[18px] pr-6 text-corps shadow-lg shadow-action-fonce/30 lg:hidden",
         className,
       )}
     >

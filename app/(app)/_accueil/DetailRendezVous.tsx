@@ -63,7 +63,7 @@ export function DetailRendezVous({
         <h1 id="titre-detail-rdv" className="mb-0.5 mt-2 text-balance break-words font-titre text-titre-ecran font-extrabold">
           {nomPatient(rdv.patient)}
         </h1>
-        <p className="text-sm text-texte-3">
+        <p className="text-detail text-texte-3">
           {sexe} · {formatAge(rdv.patient.dateNaissance, maintenant)} · <span className="whitespace-nowrap">{formatInternational(rdv.patient.telephone)}</span>
         </p>
         {rdv.statut === "Planifie" && rdv.arriveLe && <ArrivalBadge arriveLe={rdv.arriveLe} className="mt-2" />}
@@ -73,7 +73,7 @@ export function DetailRendezVous({
         <dt className="text-texte-2">Motif</dt>
         <dd>
           {rdv.motif}
-          {rdv.precisions && <span className="block text-sm text-texte-2">{rdv.precisions}</span>}
+          {rdv.precisions && <span className="block text-detail text-texte-2">{rdv.precisions}</span>}
         </dd>
         <dt className="text-texte-2">Dernière visite</dt>
         <dd>

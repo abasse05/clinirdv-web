@@ -195,10 +195,10 @@ export function TableauMedecin({ rdvId }: { rdvId: string | null }) {
 
             <section aria-labelledby="titre-journee" className={cn("flex min-w-0 flex-[1_1_460px] flex-col gap-2", estompe)}>
               <div className="flex items-center justify-between gap-3">
-                <h2 id="titre-journee" className="font-titre text-2xl font-bold">
+                <h2 id="titre-journee" className="font-titre text-titre-section font-bold leading-normal">
                   Ma journée
                 </h2>
-                {journee && <span className="text-sm text-texte-2">{resumeJournee(journee)}</span>}
+                {journee && <span className="text-detail text-texte-2">{resumeJournee(journee)}</span>}
               </div>
               {journee ? (
                 <ListeJournee
@@ -342,7 +342,7 @@ function TuilesBureau({ journee }: { journee: JourneeMedecin | null }) {
 
 function PhrasePerimetre() {
   return (
-    <p className="text-sm leading-normal text-texte-2">
+    <p className="text-corps leading-normal text-texte-2">
       Vous ne voyez que vos propres patients et rendez-vous. Pour prendre un nouveau RDV, adressez-vous au secrétariat.
     </p>
   );

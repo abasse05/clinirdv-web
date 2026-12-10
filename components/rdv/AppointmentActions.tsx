@@ -58,7 +58,7 @@ export function AppointmentActions({
 
   if (rdv.statut !== "Planifie") {
     return (
-      <p className={cn("rounded-2xl bg-lin px-4 py-3 text-sm text-texte-3", className)}>
+      <p className={cn("rounded-2xl bg-lin px-4 py-3 text-corps text-texte-3", className)}>
         {onReprogrammer
           ? "Ce rendez-vous est clos. Pour le modifier, reprogrammez-en un nouveau."
           : "Ce rendez-vous est clos : son statut ne peut plus être changé."}
@@ -129,7 +129,7 @@ export function AppointmentActions({
         }}
       />
       {aide.length > 0 && (
-        <p className={cn("text-sm text-texte-2", !pile && "basis-full")}>{aide.join(" ")}</p>
+        <p className={cn("text-detail text-texte-2", !pile && "basis-full")}>{aide.join(" ")}</p>
       )}
     </div>
   );
@@ -179,7 +179,7 @@ export function CancelDialog({ rdv, open, enCours, onClose, onConfirm }: CancelD
       }
     >
       <fieldset className="flex flex-col gap-1.5" aria-describedby={erreurMotif ? "motif-erreur" : undefined}>
-        <legend className="mb-1.5 text-sm font-semibold">Motif</legend>
+        <legend className="mb-1.5 text-corps font-semibold">Motif</legend>
         {MOTIFS_ANNULATION.map((m) => {
           const checked = motif === m;
           return (
@@ -204,7 +204,7 @@ export function CancelDialog({ rdv, open, enCours, onClose, onConfirm }: CancelD
       <Field label="Commentaire" optional>
         <Textarea rows={2} value={commentaire} onChange={(e) => setCommentaire(e.target.value)} maxLength={COMMENTAIRE_ANNULATION_MAX} />
       </Field>
-      <label className="flex items-center gap-2.5 text-sm font-semibold">
+      <label className="flex items-center gap-2.5 text-corps font-semibold">
         <input type="checkbox" checked={prevenir} onChange={(e) => setPrevenir(e.target.checked)} className="size-5 accent-[var(--structure)]" />
         Prévenir le patient par SMS
       </label>

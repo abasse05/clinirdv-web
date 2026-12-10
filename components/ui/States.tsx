@@ -40,8 +40,8 @@ export function ErrorState({ title, description, code, icon = "alert", action, c
         <Icon name={icon} size={22} strokeWidth={2.2} />
       </span>
       <h2 className="font-titre text-titre-section font-extrabold leading-tight text-encre">{title}</h2>
-      {description && <p className="text-sm leading-relaxed text-texte-2">{description}</p>}
-      {code && <p className="text-xs text-texte-2">Code : {code}</p>}
+      {description && <p className="text-corps leading-relaxed text-texte-2">{description}</p>}
+      {code && <p className="text-detail text-texte-2">Code : {code}</p>}
       {action && <div className="mt-2">{action}</div>}
     </div>
   );
@@ -82,11 +82,11 @@ export function Notice({ ton, titre, children, icon, className }: NoticeProps) {
     <div role={horsLigne ? "status" : undefined} className={cn("flex items-start gap-3 rounded-carte p-4", style.classes, className)}>
       <Icon name={icon ?? style.icon} size={20} strokeWidth={2.2} className="mt-px shrink-0" />
       {horsLigne ? (
-        <p className="text-sm leading-relaxed">
+        <p className="text-corps leading-relaxed">
           {titre && <strong className="font-bold">{titre}</strong>} {children}
         </p>
       ) : (
-        <div className="flex flex-col gap-0.5 text-sm leading-relaxed">
+        <div className="flex flex-col gap-0.5 text-corps leading-relaxed">
           {titre && <p className="font-bold">{titre}</p>}
           {children && <div>{children}</div>}
         </div>

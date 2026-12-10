@@ -92,7 +92,7 @@ export function Sidebar({
               {initiales(session.nomComplet)}
             </span>
             <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-bold">{session.nomComplet}</p>
+              <p className="truncate text-corps font-bold">{session.nomComplet}</p>
               <p className="text-detail text-structure-texte-2">{ROLE_LIBELLES[session.role]}</p>
             </div>
             {onLogout && (

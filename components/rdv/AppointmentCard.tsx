@@ -52,7 +52,7 @@ export function ArrivalBadge({ arriveLe, className }: { arriveLe: string; classN
   return (
     <span
       className={cn(
-        "inline-flex h-6 max-w-full items-center gap-1 rounded-full bg-succes-pale px-2.5 text-xs font-bold text-honore-fg",
+        "inline-flex h-6 max-w-full items-center gap-1 rounded-full bg-succes-pale px-2.5 text-mini font-bold text-honore-fg",
         className,
       )}
     >
@@ -111,7 +111,7 @@ export function AppointmentCard({
           <span className="block truncate text-detail text-texte-2">{rdv.motif}</span>
           {badgeArrivee}
         </span>
-        {avecMedecin && <span className="truncate text-sm text-texte-3">{nomMedecin(rdv.medecin)}</span>}
+        {avecMedecin && <span className="truncate text-detail text-texte-3">{nomMedecin(rdv.medecin)}</span>}
         <StatusBadge statut={rdv.statut} />
       </Wrapper>
     );
@@ -120,7 +120,7 @@ export function AppointmentCard({
   if (disposition === "compacte") {
     return (
       <Wrapper {...rest} rdv={rdv} label={label} className={cn("flex items-center gap-3.5 rounded-carte px-4 py-3 text-encre transition-colors", fond, rest.className)}>
-        <span className="w-[58px] shrink-0 font-titre text-lg font-bold">{formatHeure(rdv.debut)}</span>
+        <span className="w-[58px] shrink-0 font-titre text-corps font-bold">{formatHeure(rdv.debut)}</span>
         <span className="min-w-0 flex-1 text-corps">
           {nom}
           <span className="block truncate text-detail text-texte-2">
@@ -145,7 +145,7 @@ export function AppointmentCard({
         rest.className,
       )}
     >
-      <span className="w-[52px] shrink-0 font-titre text-base font-bold">{formatHeure(rdv.debut)}</span>
+      <span className="w-[52px] shrink-0 font-titre text-corps font-bold">{formatHeure(rdv.debut)}</span>
       <span className="min-w-0 flex-1">
         {nom}
         <span className="block truncate text-detail text-texte-2">{sousTitre}</span>
@@ -252,7 +252,7 @@ export function NextPatientCard(props: NextPatientCardProps) {
         className={cn("block rounded-bloc bg-accent-pale px-[18px] py-4 text-encre", className)}
       >
         <span className="flex items-center justify-between gap-2">
-          <span className="text-xs font-bold uppercase tracking-wider text-accent-pale-texte">
+          <span className="text-detail font-bold uppercase tracking-wider text-accent-pale-texte">
             {titre} · {relatif}
           </span>
           <StatusBadge statut={rdv.statut} />
@@ -261,7 +261,7 @@ export function NextPatientCard(props: NextPatientCardProps) {
           <span className="shrink-0 font-titre text-chiffre font-extrabold leading-none">{formatHeure(rdv.debut)}</span>
           <span className="min-w-0 text-balance break-words font-titre text-titre-section font-bold">{nom}</span>
         </span>
-        <span className="mt-1 block truncate text-sm text-texte-3">{detailCourt}</span>
+        <span className="mt-1 block truncate text-detail text-texte-3">{detailCourt}</span>
       </Link>
     );
   }
@@ -271,12 +271,12 @@ export function NextPatientCard(props: NextPatientCardProps) {
       <section aria-label={titre} className={cn("flex items-center gap-4 rounded-panneau bg-accent-pale px-5 py-[18px] text-encre", className)}>
         <div className="shrink-0 text-center">
           <p className="font-titre text-chiffre font-extrabold leading-none">{formatHeure(rdv.debut)}</p>
-          <p className="mt-1 text-xs font-bold text-accent-pale-texte">{relatif}</p>
+          <p className="mt-1 text-detail font-bold text-accent-pale-texte">{relatif}</p>
         </div>
         <div className="min-w-0 flex-1 border-l-[1.5px] border-dashed border-accent/60 pl-4">
-          <p className="text-xs font-bold uppercase tracking-wider text-accent-pale-texte">{titre}</p>
-          <p className="mt-0.5 break-words text-lg font-bold leading-tight">{nomPatient(rdv.patient)}</p>
-          <p className="text-sm text-texte-3">{ligneDetail}</p>
+          <p className="text-detail font-bold uppercase tracking-wider text-accent-pale-texte">{titre}</p>
+          <p className="mt-0.5 text-balance break-words text-titre-carte font-bold">{nomPatient(rdv.patient)}</p>
+          <p className="text-detail text-texte-3">{ligneDetail}</p>
         </div>
       </section>
     );
@@ -328,11 +328,11 @@ export function NextPatientCard(props: NextPatientCardProps) {
         </span>
         <StatusBadge statut={rdv.statut} size="md" />
       </div>
-      <p className="mt-2 font-titre text-4xl font-extrabold leading-none sm:text-6xl">{formatHeure(rdv.debut)}</p>
-      <p className="mt-1 font-titre text-2xl font-bold sm:text-3xl">{nomPatient(rdv.patient)}</p>
+      <p className="mt-2 font-titre text-chiffre font-extrabold leading-none sm:text-chiffre-geant">{formatHeure(rdv.debut)}</p>
+      <p className="mt-1 text-balance break-words font-titre text-titre-section font-bold sm:text-titre-ecran">{nomPatient(rdv.patient)}</p>
       <p className="mt-0.5 text-corps text-texte-3">{ligneDetail}</p>
       {props.telephone && <p className="text-corps text-texte-3">{ligneTelephone}</p>}
-      {props.complement && <p className="text-sm text-texte-3">{props.complement}</p>}
+      {props.complement && <p className="text-detail text-texte-3">{props.complement}</p>}
       {actions && <div className="mt-[18px] flex flex-wrap gap-2">{actions}</div>}
     </section>
   );
@@ -366,7 +366,7 @@ export function FreeSlot({
     return (
       <div
         className={cn(
-          "flex items-center rounded-2xl border-2 border-dotted border-accent/60 text-sm text-texte-2",
+          "flex items-center rounded-2xl border-2 border-dotted border-accent/60 text-corps text-texte-2",
           // Ordinateur (M-Bureau) : grille 70 px | texte, comme les lignes ; mobile (M-Mobile) : 44 px.
           colonnes ? "min-h-[46px] px-4" : "min-h-11 gap-3 px-3.5",
           className,
@@ -386,7 +386,7 @@ export function FreeSlot({
   const content = (
     <>
       {heureEl}
-      <span className="flex-1 text-sm font-semibold">Créneau libre</span>
+      <span className="flex-1 text-corps font-semibold">Créneau libre</span>
       <span className="flex size-8 items-center justify-center rounded-full bg-structure text-sur-structure">
         <Icon name="plus" size={16} strokeWidth={2.6} />
       </span>
@@ -410,7 +410,7 @@ export function PauseRow({ debut, fin, className }: { debut: string; fin: string
     <div
       role="separator"
       aria-label={`Pause de ${debut} à ${fin}`}
-      className={cn("flex items-center justify-center gap-3 py-0.5 text-xs font-semibold text-texte-2", className)}
+      className={cn("flex items-center justify-center gap-3 py-0.5 text-detail font-semibold text-texte-2", className)}
     >
       <Zigzag /> Pause · {debut} – {fin} <Zigzag />
     </div>
@@ -420,7 +420,7 @@ export function PauseRow({ debut, fin, className }: { debut: string; fin: string
 /** Ligne « Maintenant · 09h20 » insérée dans une liste chronologique. */
 export function NowLine({ heure }: { heure: string }) {
   return (
-    <div role="separator" aria-label={`Maintenant, ${heure}`} className="flex items-center gap-2 text-xs font-bold text-action">
+    <div role="separator" aria-label={`Maintenant, ${heure}`} className="flex items-center gap-2 text-detail font-bold text-action">
       <span className="flex h-6 items-center rounded-full bg-action px-2.5 text-sur-action">Maintenant · {heure}</span>
       <span className="h-0.5 flex-1 rounded bg-action" />
     </div>

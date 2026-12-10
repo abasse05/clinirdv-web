@@ -39,7 +39,7 @@ export function DashboardHero({
     <header className={cn("relative overflow-hidden rounded-b-entete bg-structure text-sur-structure", className)}>
       <div className="px-[22px] pb-[22px] pt-7">
         <div className="flex items-center justify-between gap-3">
-          <p className="text-sm font-semibold text-accent-pale">{formatDateTitre(jour)}</p>
+          <p className="text-detail font-semibold text-accent-pale">{formatDateTitre(jour)}</p>
           <Avatar nom={utilisateur} variante="profil" />
         </div>
         {chiffre !== undefined ? (

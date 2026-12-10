@@ -108,7 +108,7 @@ export function TableauSecretaire() {
               <ProchainArrivantMobile journee={journee} maintenant={maintenant} />
 
               <section aria-labelledby="titre-ensuite" className={cn("flex flex-col gap-3.5", estompe)}>
-                <h2 id="titre-ensuite" className="mx-1 mt-1.5 font-titre text-xl font-bold">
+                <h2 id="titre-ensuite" className="mx-1 mt-1.5 font-titre text-titre-section font-bold">
                   Ensuite
                 </h2>
                 {!journee ? (
@@ -116,7 +116,7 @@ export function TableauSecretaire() {
                 ) : journee.total === 0 ? (
                   <JourneeVide />
                 ) : journee.ensuite.length === 0 ? (
-                  <p className="mx-1 text-sm text-texte-2">Aucun autre rendez-vous à venir aujourd’hui.</p>
+                  <p className="mx-1 text-corps text-texte-2">Aucun autre rendez-vous à venir aujourd’hui.</p>
                 ) : (
                   <ul className="flex flex-col gap-3.5">
                     {journee.ensuite.map((r) => (
@@ -130,7 +130,7 @@ export function TableauSecretaire() {
 
               {journee && journee.total > 0 && (
                 <section aria-labelledby="titre-annulations-mobile" className={cn("flex flex-col gap-3.5", estompe)}>
-                  <h2 id="titre-annulations-mobile" className="mx-1 mt-1.5 font-titre text-xl font-bold">
+                  <h2 id="titre-annulations-mobile" className="mx-1 mt-1.5 font-titre text-titre-section font-bold">
                     Annulations du jour
                   </h2>
                   <ListeAnnulations journee={journee} presentation="carte" />
@@ -148,12 +148,12 @@ export function TableauSecretaire() {
               <div className="flex flex-wrap gap-8">
                 <section aria-labelledby="titre-journee" className={cn("min-w-0 flex-[999_1_520px]", estompe)}>
                   <div className="mb-3 flex items-center justify-between gap-3">
-                    <h2 id="titre-journee" className="font-titre text-2xl font-bold">
+                    <h2 id="titre-journee" className="font-titre text-titre-section font-bold leading-normal">
                       La journée
                     </h2>
                     <Link
                       href={`/agenda?date=${jour}`}
-                      className="inline-flex min-h-11 items-center text-sm font-bold text-action underline underline-offset-2"
+                      className="inline-flex min-h-11 items-center text-corps font-bold text-action underline underline-offset-2"
                     >
                       Ouvrir l’agenda
                     </Link>
@@ -175,14 +175,14 @@ export function TableauSecretaire() {
 
                 <aside aria-label="Résumé de la journée" className={cn("flex min-w-0 flex-[1_1_280px] flex-col gap-6", estompe)}>
                   <section aria-labelledby="titre-annulations" className={PANNEAU}>
-                    <h2 id="titre-annulations" className="mb-2.5 font-titre text-xl font-bold">
+                    <h2 id="titre-annulations" className="mb-2.5 font-titre text-titre-section font-bold">
                       Annulations du jour
                     </h2>
                     {journee ? <ListeAnnulations journee={journee} presentation="ligne" /> : <SkeletonList rows={2} label="Chargement des annulations…" />}
                   </section>
 
                   <section aria-labelledby="titre-presents" className={PANNEAU}>
-                    <h2 id="titre-presents" className="mb-2.5 font-titre text-xl font-bold">
+                    <h2 id="titre-presents" className="mb-2.5 font-titre text-titre-section font-bold">
                       Médecins présents
                     </h2>
                     {medecins.isError && !medecins.data ? (
@@ -196,7 +196,7 @@ export function TableauSecretaire() {
                     ) : !presents ? (
                       <SkeletonList rows={4} label="Chargement des médecins…" />
                     ) : presents.length === 0 ? (
-                      <p className="text-sm text-texte-2">Aucun médecin en consultation aujourd’hui.</p>
+                      <p className="text-corps text-texte-2">Aucun médecin en consultation aujourd’hui.</p>
                     ) : (
                       <ul>
                         {presents.map(({ medecin, nombreRdv }) => (
@@ -338,7 +338,7 @@ function ChiffresDuJour({ journee }: { journee: Journee | null }) {
 }
 
 function ListeAnnulations({ journee, presentation }: { journee: Journee; presentation: "carte" | "ligne" }) {
-  if (journee.annulations.length === 0) return <p className="text-sm text-texte-2">Aucune annulation aujourd’hui.</p>;
+  if (journee.annulations.length === 0) return <p className="text-corps text-texte-2">Aucune annulation aujourd’hui.</p>;
   return (
     <ul className={cn("flex flex-col", presentation === "carte" && "gap-2")}>
       {journee.annulations.map((r) => (

@@ -65,7 +65,7 @@ function ToastView({ toast, onDismiss }: { toast: ToastItem; onDismiss: () => vo
       )}
     >
       <Icon name={success ? "check" : "alert"} size={20} strokeWidth={success ? 2.8 : 2.2} />
-      <div className="flex-1 text-sm">{toast.message}</div>
+      <div className="flex-1 text-corps">{toast.message}</div>
       {toast.action && (
         <button
           type="button"
@@ -74,7 +74,7 @@ function ToastView({ toast, onDismiss }: { toast: ToastItem; onDismiss: () => vo
             onDismiss();
           }}
           className={cn(
-            "h-10 rounded-xl px-3 text-sm font-bold",
+            "h-10 rounded-xl px-3 text-corps font-bold",
             success ? "bg-voile-fort text-accent-pale" : "bg-danger text-sur-action",
           )}
         >

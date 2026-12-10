@@ -38,10 +38,10 @@ function Section({ id, title, description, children }: { id: string; title: stri
   return (
     <section aria-labelledby={id} className="flex flex-col gap-4 rounded-panneau bg-fond p-5 shadow-[inset_0_0_0_1px_var(--filet)] sm:p-7">
       <div>
-        <h2 id={id} className="font-titre text-2xl font-extrabold tracking-tight">
+        <h2 id={id} className="font-titre text-titre-section font-extrabold leading-normal tracking-tight">
           {title}
         </h2>
-        {description && <p className="mt-1 text-sm text-texte-2">{description}</p>}
+        {description && <p className="mt-1 text-detail text-texte-2">{description}</p>}
       </div>
       {children}
     </section>
@@ -179,14 +179,14 @@ export default function KitMetierPage() {
       <main className="mx-auto flex min-w-0 max-w-6xl flex-col gap-6 px-4 py-7 sm:px-8">
         <header className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="text-sm font-semibold text-texte-2">
+            <p className="text-detail font-semibold text-texte-2">
               <Link href="/kit" className="text-action underline-offset-2 hover:underline">
                 Kit de base
               </Link>{" "}
               › Composants métier
             </p>
-            <h1 className="mt-1 font-titre text-4xl font-extrabold tracking-tight">Composants métier</h1>
-            <p className="mt-1 text-sm text-texte-2">
+            <h1 className="mt-1 font-titre text-titre-ecran font-extrabold lg:text-titre-page">Composants métier</h1>
+            <p className="mt-1 text-detail text-texte-2">
               Données de démonstration : {formatDateLongue(MAINTENANT_DEMO)}, {formatHeure(MAINTENANT_DEMO)}.
             </p>
           </div>
@@ -201,7 +201,7 @@ export default function KitMetierPage() {
             ]}
           />
         </header>
-        <p className="-mt-3 text-sm text-texte-2">
+        <p className="-mt-3 text-detail text-texte-2">
           La barre latérale (ordinateur) et la barre d’onglets (mobile) changent selon le rôle choisi.
         </p>
 
@@ -229,21 +229,21 @@ export default function KitMetierPage() {
               ))}
             </div>
             <div className="flex flex-col gap-3 rounded-panneau bg-surface p-5 shadow-[inset_0_0_0_1px_var(--filet)]">
-              <p className="text-xs font-bold uppercase tracking-wider text-texte-2">Rendez-vous sélectionné</p>
-              <p className="font-titre text-3xl font-extrabold">{formatHeure(rdvSel.debut)}</p>
+              <p className="text-detail font-bold uppercase tracking-wider text-texte-2">Rendez-vous sélectionné</p>
+              <p className="font-titre text-chiffre font-extrabold">{formatHeure(rdvSel.debut)}</p>
               <p className="flex items-center gap-3">
                 <Avatar nom={`${rdvSel.patient.nom} ${rdvSel.patient.prenoms}`} />
                 <span>
                   <span className="block font-bold">
                     {rdvSel.patient.nom} {rdvSel.patient.prenoms}
                   </span>
-                  <span className="block text-sm text-texte-2">
+                  <span className="block text-detail text-texte-2">
                     {nomMedecin(rdvSel.medecin)} · {rdvSel.motif}
                   </span>
                 </span>
               </p>
               {rdvSel.motifAnnulation && (
-                <p className="rounded-2xl bg-annule-bg px-3 py-2 text-sm text-annule-fg">
+                <p className="rounded-2xl bg-annule-bg px-3 py-2 text-corps text-annule-fg">
                   Annulé : {MOTIF_ANNULATION_LIBELLES[rdvSel.motifAnnulation]}
                   {rdvSel.commentaireAnnulation ? ` — ${rdvSel.commentaireAnnulation}` : ""}
                 </p>
@@ -324,13 +324,13 @@ export default function KitMetierPage() {
                     <StatTile key={t.libelle} ton={i === 0 ? "structure" : "surface"} valeur={t.valeur} libelle={t.libelle} />
                   ))}
                 </div>
-                <p className="text-sm leading-normal text-texte-2">
+                <p className="text-corps leading-normal text-texte-2">
                   Vous ne voyez que vos propres patients et rendez-vous. Pour prendre un nouveau RDV, adressez-vous au secrétariat.
                 </p>
                 <div className="flex flex-col gap-2">
                   <div className="flex items-center justify-between gap-3">
-                    <h3 className="font-titre text-2xl font-bold">Ma journée</h3>
-                    <span className="text-sm text-texte-2">
+                    <h3 className="font-titre text-titre-section font-bold leading-normal">Ma journée</h3>
+                    <span className="text-detail text-texte-2">
                       {rdvsMedecin.length} RDV · {journeeMedecin.filter((e) => e.type === "libre").length} créneaux libres
                     </span>
                   </div>
@@ -374,7 +374,7 @@ export default function KitMetierPage() {
               >
                 <DayCounters compteurs={compteurs} surface="structure" />
               </DashboardHero>
-              <p className="p-4 text-xs text-texte-2">DashboardHero + DayCounters (surface structure) · mobile</p>
+              <p className="p-4 text-detail text-texte-2">DashboardHero + DayCounters (surface structure) · mobile</p>
             </div>
             <div className="flex flex-col gap-4">
               <section aria-label="Chiffres du jour" className="flex flex-col justify-between gap-3.5 rounded-panneau bg-structure px-7 py-[26px] text-sur-structure">
@@ -385,11 +385,11 @@ export default function KitMetierPage() {
                 <DayCounters compteurs={compteurs} surface="structure" />
               </section>
               <div className="flex flex-col gap-2">
-                <p className="text-xs font-bold uppercase tracking-wider text-texte-2">Surface claire</p>
+                <p className="text-detail font-bold uppercase tracking-wider text-texte-2">Surface claire</p>
                 <DayCounters compteurs={compteurs} />
               </div>
               <div className="flex flex-col gap-2">
-                <p className="text-xs font-bold uppercase tracking-wider text-texte-2">Arrivée en salle d’attente</p>
+                <p className="text-detail font-bold uppercase tracking-wider text-texte-2">Arrivée en salle d’attente</p>
                 <ArrivalBadge arriveLe="2026-12-07T09:28:00Z" className="self-start" />
               </div>
             </div>
@@ -397,7 +397,7 @@ export default function KitMetierPage() {
 
           {arrivant ? (
             <div className="flex flex-col gap-4">
-              <p className="text-xs font-bold uppercase tracking-wider text-texte-2">NextPatientCard · disposition « colonnes » (ordinateur)</p>
+              <p className="text-detail font-bold uppercase tracking-wider text-texte-2">NextPatientCard · disposition « colonnes » (ordinateur)</p>
               <NextPatientCard
                 rdv={arrivant}
                 maintenant={MAINTENANT_DEMO}
@@ -416,7 +416,7 @@ export default function KitMetierPage() {
                   </>
                 }
               />
-              <p className="text-xs font-bold uppercase tracking-wider text-texte-2">NextPatientCard · disposition « compacte » (mobile, sans action)</p>
+              <p className="text-detail font-bold uppercase tracking-wider text-texte-2">NextPatientCard · disposition « compacte » (mobile, sans action)</p>
               <NextPatientCard
                 rdv={arrivant}
                 maintenant={MAINTENANT_DEMO}
@@ -425,7 +425,7 @@ export default function KitMetierPage() {
                 disposition="compacte"
                 className="max-w-[390px]"
               />
-              <p className="text-xs font-bold uppercase tracking-wider text-texte-2">
+              <p className="text-detail font-bold uppercase tracking-wider text-texte-2">
                 Nom long · « colonnes » dans la rangée C-Bureau-Tableau (empilée sous 508 px de carte), « entete » sur fond structure
               </p>
               <div className="flex flex-wrap gap-[18px]">
@@ -459,19 +459,19 @@ export default function KitMetierPage() {
               </div>
             </div>
           ) : (
-            <p className="text-sm text-texte-2">Plus aucun patient attendu aujourd’hui.</p>
+            <p className="text-corps text-texte-2">Plus aucun patient attendu aujourd’hui.</p>
           )}
 
           <div className="grid gap-6 lg:grid-cols-[1fr_1.4fr] [&>*]:min-w-0">
             <div className="flex flex-col gap-3.5">
-              <h3 className="font-titre text-xl font-bold">Ensuite · AppointmentCard « compacte » (mobile)</h3>
+              <h3 className="font-titre text-titre-section font-bold">Ensuite · AppointmentCard « compacte » (mobile)</h3>
               {[...ensuite, ...(arrivantNomLong ? [arrivantNomLong] : [])].map((r) => (
                 <AppointmentCard key={r.id} rdv={r} disposition="compacte" onSelect={(x) => setSelection(x.id)} />
               ))}
-              <p className="text-xs text-texte-2">Après « Patient arrivé », la carte passe au patient suivant et la ligne affiche l’arrivée.</p>
+              <p className="text-detail text-texte-2">Après « Patient arrivé », la carte passe au patient suivant et la ligne affiche l’arrivée.</p>
             </div>
             <div className="flex flex-col gap-1.5">
-              <h3 className="mb-1.5 font-titre text-xl font-bold">La journée · AppointmentCard « colonnes » (ordinateur)</h3>
+              <h3 className="mb-1.5 font-titre text-titre-section font-bold">La journée · AppointmentCard « colonnes » (ordinateur)</h3>
               {[...rdvs.slice(0, 6), ...(arrivantNomLong ? [arrivantNomLong] : [])].map((r) => (
                 <AppointmentCard key={r.id} rdv={r} disposition="colonnes" onSelect={(x) => setSelection(x.id)} />
               ))}
@@ -480,7 +480,7 @@ export default function KitMetierPage() {
 
           <div className="grid gap-6 lg:grid-cols-2 [&>*]:min-w-0">
             <div className="flex flex-col gap-2">
-              <h3 className="font-titre text-xl font-bold">Annulations du jour · cartes (mobile)</h3>
+              <h3 className="font-titre text-titre-section font-bold">Annulations du jour · cartes (mobile)</h3>
               <ul className="flex flex-col gap-2">
                 {annulations.map((r) => (
                   <li key={r.id}>
@@ -491,7 +491,7 @@ export default function KitMetierPage() {
             </div>
             <div className="flex flex-col gap-4">
               <section aria-labelledby="kit-annulations" className="rounded-panneau bg-surface p-[22px] shadow-[inset_0_0_0_1px_var(--filet)]">
-                <h3 id="kit-annulations" className="mb-2.5 font-titre text-xl font-bold">
+                <h3 id="kit-annulations" className="mb-2.5 font-titre text-titre-section font-bold">
                   Annulations du jour · lignes (ordinateur)
                 </h3>
                 <ul>
@@ -503,7 +503,7 @@ export default function KitMetierPage() {
                 </ul>
               </section>
               <section aria-labelledby="kit-presents" className="rounded-panneau bg-surface p-[22px] shadow-[inset_0_0_0_1px_var(--filet)]">
-                <h3 id="kit-presents" className="mb-2.5 font-titre text-xl font-bold">
+                <h3 id="kit-presents" className="mb-2.5 font-titre text-titre-section font-bold">
                   Médecins présents
                 </h3>
                 <ul>
@@ -536,10 +536,10 @@ export default function KitMetierPage() {
             }))}
           />
           <div className="flex gap-2">
-            <button type="button" className="h-10 rounded-xl px-3 text-sm font-bold text-action hover:bg-lin" onClick={() => setEtape((e) => Math.max(0, e - 1))}>
+            <button type="button" className="h-10 rounded-xl px-3 text-corps font-bold text-action hover:bg-lin" onClick={() => setEtape((e) => Math.max(0, e - 1))}>
               ← Étape précédente
             </button>
-            <button type="button" className="h-10 rounded-xl px-3 text-sm font-bold text-action hover:bg-lin" onClick={() => setEtape((e) => Math.min(ETAPES.length - 1, e + 1))}>
+            <button type="button" className="h-10 rounded-xl px-3 text-corps font-bold text-action hover:bg-lin" onClick={() => setEtape((e) => Math.min(ETAPES.length - 1, e + 1))}>
               Étape suivante →
             </button>
           </div>
@@ -560,12 +560,12 @@ export default function KitMetierPage() {
           <div className="grid gap-5 lg:grid-cols-2 [&>*]:min-w-0">
             {HISTOGRAMMES_KIT.map((h) => (
               <div key={h.titre} className="rounded-panneau bg-surface p-[22px] shadow-[inset_0_0_0_1px_var(--filet)]">
-                <h3 className="mb-3.5 font-titre text-xl font-bold">{h.titre}</h3>
+                <h3 className="mb-3.5 font-titre text-titre-section font-bold">{h.titre}</h3>
                 <Histogram titre={h.titre} enTeteColonne={h.enTete} colonnes={h.colonnes} />
               </div>
             ))}
             <div className="rounded-panneau bg-surface p-[22px] shadow-[inset_0_0_0_1px_var(--filet)]">
-              <h3 className="mb-2 font-titre text-xl font-bold">Activité par médecin</h3>
+              <h3 className="mb-2 font-titre text-titre-section font-bold">Activité par médecin</h3>
               <BarList
                 titre="Activité par médecin, semaine 50"
                 enTetes={{ libelle: "Médecin", valeur: "RDV", complement: "Annulés" }}
@@ -575,7 +575,7 @@ export default function KitMetierPage() {
             </div>
           </div>
           <div>
-            <p className="mb-2 text-xs font-bold uppercase tracking-wider text-texte-2">AuditRow « colonnes » · ordinateur</p>
+            <p className="mb-2 text-detail font-bold uppercase tracking-wider text-texte-2">AuditRow « colonnes » · ordinateur</p>
             <div className="overflow-x-auto">
               <div className="flex min-w-[760px] flex-col">
                 {AUDIT_RECENT_KIT.map((e) => (
@@ -585,7 +585,7 @@ export default function KitMetierPage() {
             </div>
           </div>
           <div className="max-w-[390px]">
-            <p className="mb-2 text-xs font-bold uppercase tracking-wider text-texte-2">AuditRow « compacte » · mobile</p>
+            <p className="mb-2 text-detail font-bold uppercase tracking-wider text-texte-2">AuditRow « compacte » · mobile</p>
             {AUDIT_RECENT_KIT.slice(0, 3).map((e) => (
               <AuditRow key={e.id} entry={e} disposition="compacte" href={`/admin/journal?entree=${encodeURIComponent(e.id)}`} />
             ))}

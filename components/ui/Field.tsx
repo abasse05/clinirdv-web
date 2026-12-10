@@ -36,7 +36,7 @@ export function Field({ label, optional, hint, error, className, children }: Fie
   return (
     <FieldContext.Provider value={{ id, hintId, errorId, invalid: Boolean(error) }}>
       <div className={cn("flex flex-col gap-1.5", className)}>
-        <label htmlFor={id} className="text-sm font-semibold text-encre">
+        <label htmlFor={id} className="text-corps font-semibold text-encre">
           {label}
           {optional && <span className="font-normal text-texte-2"> (facultatif)</span>}
         </label>
@@ -60,7 +60,7 @@ export function Field({ label, optional, hint, error, className, children }: Fie
 /** Classes communes aux champs de saisie (hauteur 52 px, rayon 16 px). */
 export function fieldClasses(invalid: boolean, extra?: string) {
   return cn(
-    "h-[52px] w-full rounded-champ bg-surface px-3.5 text-base text-encre placeholder:text-texte-2/70",
+    "h-[52px] w-full rounded-champ bg-surface px-3.5 text-saisie text-encre placeholder:text-texte-2/70",
     "border-[1.5px] outline-none transition-colors focus:border-action",
     invalid ? "border-danger border-2" : "border-filet",
     "disabled:cursor-not-allowed disabled:opacity-60",
