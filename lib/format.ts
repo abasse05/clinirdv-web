@@ -186,6 +186,11 @@ const quantieme = (jour: string) => {
   return n === "1" ? "1er" : n;
 };
 
+/** « Décembre » : mois d'un jour, majuscule initiale, sans l'année (titre de l'agenda sur mobile). */
+export function formatMois(jour: string): string {
+  return majuscule(moisSeul.format(toDate(jour)));
+}
+
 /**
  * Plage de jours ISO : "du 7 au 12 décembre 2026", "du 30 novembre au 5 décembre 2026",
  * "du 28 décembre 2026 au 2 janvier 2027". `avecAnnee: false` : "du 7 au 12 décembre"

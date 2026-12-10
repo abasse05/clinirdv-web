@@ -42,7 +42,7 @@ type ChipProps = {
   className?: string;
 };
 
-/** Puce de filtre (spécialité, rôle, période…). */
+/** Puce de filtre (spécialité, rôle, médecin…), 44 px de haut (cible tactile). */
 export function Chip({ pressed = false, onClick, children, className }: ChipProps) {
   return (
     <button
@@ -50,7 +50,7 @@ export function Chip({ pressed = false, onClick, children, className }: ChipProp
       aria-pressed={pressed}
       onClick={onClick}
       className={cn(
-        "inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border-[1.5px] px-3.5 text-corps font-bold transition-colors",
+        "inline-flex h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border-[1.5px] px-3.5 text-corps font-bold transition-colors",
         pressed ? "border-encre bg-encre text-fond" : "border-filet bg-fond text-encre hover:bg-surface",
         className,
       )}

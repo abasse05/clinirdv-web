@@ -20,6 +20,9 @@ type Common = {
   className?: string;
 };
 
+/** Taille du nom et de l'heure en liste : `corps` (défaut) ou `titre-carte` (listes de l'Agenda). */
+type TexteListe = "corps" | "titre-carte";
+
 function Wrapper({ href, scroll, onSelect, rdv, className, children, label }: Common & { children: React.ReactNode; label: string }) {
   if (href) {
     return (
@@ -71,14 +74,16 @@ export function ArrivalBadge({ arriveLe, className }: { arriveLe: string; classN
  *   avec `point="motif"`, sans la colonne médecin : heure | patient et motif | statut (M-Bureau, « Ma journée »).
  * - "compacte" : ligne courte sur mobile (C-Mobile, « Ensuite ») : heure, patient, « médecin · spécialité », sans statut.
  * L'arrivée en salle d'attente (`ArrivalBadge`) s'affiche dans les trois dispositions.
+ * `texte="titre-carte"` (carte, colonnes) : nom et heure en `text-titre-carte`, comme dans l'Agenda.
  */
 export function AppointmentCard({
   rdv,
   point = "medecin",
   disposition = "carte",
+  texte = "corps",
   selected,
   ...rest
-}: Common & { disposition?: "carte" | "colonnes" | "compacte" }) {
+}: Common & { disposition?: "carte" | "colonnes" | "compacte"; texte?: TexteListe }) {
   const annule = rdv.statut === "Annule";
   const termine = rdv.statut !== "Planifie";
   const arrivee = arriveeAffichee(rdv);
@@ -86,7 +91,11 @@ export function AppointmentCard({
   const label = `${ariaLabel(rdv)}. ${statut}${arrivee ? `, en salle d’attente depuis ${formatHeure(arrivee)}` : ""}`;
   const fond = selected ? "bg-accent-pale shadow-[0_0_0_2px_var(--action)]" : "bg-surface shadow-[inset_0_0_0_1px_var(--filet)] hover:bg-lin/50";
   // Jamais tronqué : un nom long passe à la ligne, interligne serré (CLAUDE.md, « Typographie »).
-  const nom = <span className={cn("block break-words font-bold leading-tight", annule && "line-through")}>{nomPatient(rdv.patient)}</span>;
+  const grand = texte === "titre-carte" && disposition !== "compacte";
+  const tailleHeure = grand ? "text-titre-carte" : "text-corps";
+  const nom = (
+    <span className={cn("block break-words font-bold leading-tight", grand && "text-titre-carte", annule && "line-through")}>{nomPatient(rdv.patient)}</span>
+  );
   const badgeArrivee = arrivee && <ArrivalBadge arriveLe={arrivee} className="mt-1" />;
 
   if (disposition === "colonnes") {
@@ -105,7 +114,7 @@ export function AppointmentCard({
           rest.className,
         )}
       >
-        <span className="font-titre text-corps font-bold">{formatHeure(rdv.debut)}</span>
+        <span className={cn("font-titre font-bold", tailleHeure)}>{formatHeure(rdv.debut)}</span>
         <span className="min-w-0">
           {nom}
           <span className="block truncate text-detail text-texte-2">{rdv.motif}</span>
@@ -145,7 +154,7 @@ export function AppointmentCard({
         rest.className,
       )}
     >
-      <span className="w-[52px] shrink-0 font-titre text-corps font-bold">{formatHeure(rdv.debut)}</span>
+      <span className={cn("shrink-0 font-titre font-bold", grand ? "w-[60px]" : "w-[52px]", tailleHeure)}>{formatHeure(rdv.debut)}</span>
       <span className="min-w-0 flex-1">
         {nom}
         <span className="block truncate text-detail text-texte-2">{sousTitre}</span>
@@ -343,6 +352,10 @@ export function NextPatientCard(props: NextPatientCardProps) {
  * - `reservable` (défaut) : lien ou bouton « Réserver le créneau de 11h00 », avec le « + » ;
  * - `reservable={false}` : simple mention, sans action (journée du médecin, qui ne prend pas de RDV).
  * - `disposition="colonnes"` : aligné sur `AppointmentCard disposition="colonnes"` (colonne d'heure de 70 px).
+ * - `disposition="cellule"` : cellule de la grille semaine (C-Bureau-Agenda), même hauteur minimale
+ *   qu'`AppointmentCell` : « + Libre » en pointillé, sans heure (elle est en tête de ligne).
+ * `label` remplace le libellé accessible (« Réserver le créneau du mardi 8 décembre à 11h00 »).
+ * `texte="titre-carte"` : heure en `text-titre-carte`, alignée sur `AppointmentCard texte="titre-carte"` (Agenda).
  */
 export function FreeSlot({
   heure,
@@ -350,17 +363,50 @@ export function FreeSlot({
   onSelect,
   reservable = true,
   disposition = "carte",
+  label,
+  texte = "corps",
   className,
 }: {
   heure?: string;
   href?: string;
   onSelect?: () => void;
   reservable?: boolean;
-  disposition?: "carte" | "colonnes";
+  disposition?: "carte" | "colonnes" | "cellule";
+  label?: string;
+  texte?: TexteListe;
   className?: string;
 }) {
   const colonnes = disposition === "colonnes";
-  const heureEl = heure && <span className={cn("font-titre font-bold", colonnes ? "w-[70px] shrink-0" : "w-[52px] shrink-0")}>{heure}</span>;
+  const libelle = label ?? (heure ? `Réserver le créneau de ${heure}` : "Réserver ce créneau");
+
+  if (disposition === "cellule") {
+    const classesCellule = cn(
+      "flex min-h-12 items-center justify-center gap-1 rounded-[14px] border-2 border-dotted border-accent/60 px-1 text-detail font-bold text-texte-3",
+      reservable && "hover:bg-surface",
+      className,
+    );
+    if (!reservable) return <div className={classesCellule}>Libre</div>;
+    const contenu = (
+      <>
+        <Icon name="plus" size={12} strokeWidth={2.6} />
+        Libre
+      </>
+    );
+    return href ? (
+      <Link href={href} aria-label={libelle} className={classesCellule}>
+        {contenu}
+      </Link>
+    ) : (
+      <button type="button" aria-label={libelle} onClick={onSelect} className={cn("w-full", classesCellule)}>
+        {contenu}
+      </button>
+    );
+  }
+
+  const grand = texte === "titre-carte";
+  const heureEl = heure && (
+    <span className={cn("shrink-0 font-titre font-bold", colonnes ? "w-[70px]" : grand ? "w-[60px]" : "w-[52px]", grand && "text-titre-carte")}>{heure}</span>
+  );
 
   if (!reservable) {
     return (
@@ -392,15 +438,23 @@ export function FreeSlot({
       </span>
     </>
   );
-  const label = heure ? `Réserver le créneau de ${heure}` : "Réserver ce créneau";
   return href ? (
-    <Link href={href} aria-label={label} className={classes}>
+    <Link href={href} aria-label={libelle} className={classes}>
       {content}
     </Link>
   ) : (
-    <button type="button" aria-label={label} onClick={onSelect} className={cn("w-full text-left", classes)}>
+    <button type="button" aria-label={libelle} onClick={onSelect} className={cn("w-full text-left", classes)}>
       {content}
     </button>
+  );
+}
+
+/** Cellule « Fermé » de la grille semaine : aucun médecin affiché ne consulte à cette heure ce jour-là. */
+export function ClosedCell({ className }: { className?: string }) {
+  return (
+    <div className={cn("flex min-h-12 items-center justify-center rounded-[14px] bg-lin px-1 text-detail text-texte-2", className)}>
+      Fermé
+    </div>
   );
 }
 

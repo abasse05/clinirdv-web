@@ -15,6 +15,7 @@ import {
   formatJourCourt,
   formatJourDate,
   formatJourMois,
+  formatMois,
   formatPeriode,
   formatPeriodeComparaison,
   formatPlage,
@@ -48,6 +49,12 @@ describe("dates en français", () => {
     ["formatDateLongue depuis un instant à +01:00 (veille à Abidjan)", formatDateLongue, "2026-12-07T00:30:00+01:00", "dimanche 6 décembre 2026"],
   ])("%s", (_, f, valeur, attendu) => {
     expect(f(valeur)).toBe(attendu);
+  });
+
+  it("formatMois : mois seul, majuscule initiale (y compris le 1er et le 31)", () => {
+    expect(formatMois("2026-12-07")).toBe("Décembre");
+    expect(formatMois("2027-01-01")).toBe("Janvier");
+    expect(formatMois("2026-08-31")).toBe("Août");
   });
 
   it("formatJour : abréviation, nom et numéro", () => {

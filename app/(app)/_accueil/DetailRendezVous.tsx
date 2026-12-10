@@ -6,7 +6,7 @@ import { Icon } from "@/components/icons/Icon";
 import { AppointmentActions } from "@/components/rdv/AppointmentActions";
 import { ArrivalBadge } from "@/components/rdv/AppointmentCard";
 import { StatusBadge } from "@/components/ui/StatusBadge";
-import { formatAge, formatDateSimple, formatJourMois, formatPlage, nomPatient } from "@/lib/format";
+import { formatAge, formatDateSimple, formatJourMois, formatPlage, nomMedecin, nomPatient } from "@/lib/format";
 import { formatInternational } from "@/lib/phone";
 import { requetes } from "@/lib/query/requetes";
 import { STATUT_LIBELLES, type RendezVous } from "@/lib/types";
@@ -34,25 +34,34 @@ export function useDerniereVisite(rdv: RendezVous): { date: string | null; texte
 /**
  * Détail d'un RDV sur mobile (maquette M-Mobile 02) : carte d'en-tête, motif, dernière visite, « Pris par »,
  * fiche du patient, puis les actions de statut (sans « Reprogrammer » : le médecin passe par le secrétariat).
- * Bloc propre à l'écran (pas un composant du kit) ; ouvert par `?rdv=<id>`.
+ * Bloc propre aux écrans (pas un composant du kit) ; ouvert par `?rdv=<id>` (« Ma journée », Agenda).
+ * - `retour` : lien du haut (« Ma journée » par défaut) ;
+ * - `avecMedecin` : ligne « Médecin » (secrétariat, agenda de tous les médecins) ;
+ * - `arrivee` : bouton « Patient arrivé » (secrétariat), au-dessus des actions de statut.
  */
 export function DetailRendezVous({
   rdv,
   maintenant,
   actions,
+  retour = { href: ACCUEIL, libelle: "Ma journée" },
+  avecMedecin = false,
+  arrivee,
 }: {
   rdv: RendezVous;
   maintenant: Date;
   actions: ReturnType<typeof useActionsRdv>;
+  retour?: { href: string; libelle: string };
+  avecMedecin?: boolean;
+  arrivee?: React.ReactNode;
 }) {
   const derniereVisite = useDerniereVisite(rdv);
   const sexe = rdv.patient.sexe === "Femme" ? "Femme" : "Homme";
 
   return (
     <div className="flex flex-col gap-3.5 px-5 pt-3">
-      <Link href={ACCUEIL} className="-ml-1 inline-flex h-11 items-center gap-1 self-start font-bold text-encre">
+      <Link href={retour.href} className="-ml-1 inline-flex h-11 items-center gap-1 self-start font-bold text-encre">
         <Icon name="chevronLeft" size={18} strokeWidth={2.2} />
-        Ma journée
+        {retour.libelle}
       </Link>
 
       <section aria-labelledby="titre-detail-rdv" className="rounded-panneau bg-accent-pale p-[18px] text-encre">
@@ -70,6 +79,14 @@ export function DetailRendezVous({
       </section>
 
       <dl className="grid grid-cols-[96px_minmax(0,1fr)] gap-2.5 px-1 text-corps">
+        {avecMedecin && (
+          <>
+            <dt className="text-texte-2">Médecin</dt>
+            <dd>
+              {nomMedecin(rdv.medecin)} · {rdv.medecin.specialite}
+            </dd>
+          </>
+        )}
         <dt className="text-texte-2">Motif</dt>
         <dd>
           {rdv.motif}
@@ -100,6 +117,7 @@ export function DetailRendezVous({
         <h2 id="titre-statut" className="px-1 text-detail font-bold uppercase tracking-wider text-texte-2">
           Mettre à jour le statut
         </h2>
+        {arrivee}
         <AppointmentActions
           rdv={rdv}
           maintenant={maintenant}

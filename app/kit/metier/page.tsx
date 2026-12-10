@@ -6,7 +6,7 @@ import { AppShell } from "@/components/layout/AppShell";
 import { DashboardHero } from "@/components/layout/DashboardHero";
 import { FloatingActionLink } from "@/components/layout/FloatingAction";
 import { AppointmentActions } from "@/components/rdv/AppointmentActions";
-import { AppointmentCard, AppointmentCell, ArrivalBadge, FreeSlot, NextPatientCard, NowLine, PauseRow } from "@/components/rdv/AppointmentCard";
+import { AppointmentCard, AppointmentCell, ArrivalBadge, ClosedCell, FreeSlot, NextPatientCard, NowLine, PauseRow } from "@/components/rdv/AppointmentCard";
 import { CancelledRow, DayCounters, DoctorPresenceRow, compterParStatut } from "@/components/rdv/DaySummary";
 import { DayStrip } from "@/components/rdv/DayStrip";
 import { Button, buttonClasses } from "@/components/ui/Button";
@@ -519,11 +519,22 @@ export default function KitMetierPage() {
           <FloatingActionLink href="#secretariat" label="Nouveau RDV" labelAccessible="Nouveau RDV : prendre un rendez-vous" />
         </Section>
 
-        <Section id="semaine" title="Cellules de la vue semaine">
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <Section
+          id="semaine"
+          title="Cellules de la vue semaine"
+          description="Hauteur variable : un nom long agrandit la cellule. Créneau libre (« cellule », réservable ou non) et heure sans consultation (ClosedCell)."
+        >
+          <div className="grid grid-cols-2 items-start gap-2 sm:grid-cols-4">
             {rdvs.slice(0, 4).map((r) => (
               <AppointmentCell key={r.id} rdv={r} selected={r.id === selection} onSelect={(x) => setSelection(x.id)} />
             ))}
+            <FreeSlot
+              disposition="cellule"
+              label="Réserver le créneau du mardi 8 décembre à 11h30"
+              onSelect={() => show({ message: "Ouverture de la prise de RDV à 11h30 (démonstration)." })}
+            />
+            <FreeSlot disposition="cellule" reservable={false} />
+            <ClosedCell />
           </div>
         </Section>
 
