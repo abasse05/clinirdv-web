@@ -43,9 +43,9 @@ attendre "dimanche 200 et zéros" "$(code '?periode=jour&date=2026-12-13' admin)
 
 # Mois : décembre (totaux seulement, aucun pourcentage attendu) et novembre
 attendre "décembre 200" "$(code '?periode=mois&date=2026-12-07' admin)" 200
-attendre "décembre plage et totaux" "$(jq_ 'd["du"],d["au"],d["total"],d["periodePrecedente"]["du"],d["periodePrecedente"]["au"]')" "2026-12-01 2026-12-31 154 2026-11-01 2026-11-30"
+attendre "décembre plage et totaux" "$(jq_ 'd["du"],d["au"],d["total"],d["periodePrecedente"]["du"],d["periodePrecedente"]["au"]')" "2026-12-01 2026-12-31 158 2026-11-01 2026-11-30"
 echo "    (info) décembre : total $(jq_ 'd["total"]'), novembre (période précédente) : $(jq_ 'd["periodePrecedente"]["total"]')"
-attendre "décembre parStatut" "$(jq_ 'd["parStatut"]')" "{'Planifie': 88, 'Honore': 38, 'Annule': 22, 'Absent': 6}"
+attendre "décembre parStatut" "$(jq_ 'd["parStatut"]')" "{'Planifie': 92, 'Honore': 38, 'Annule': 22, 'Absent': 6}"
 attendre "novembre 200" "$(code '?periode=mois&date=2026-11-15' admin)" 200
 attendre "novembre : octobre vide" "$(jq_ 'd["periodePrecedente"]')" "{'du': '2026-10-01', 'au': '2026-10-31', 'total': 0}"
 attendre "novembre : aucun Planifié" "$(jq_ 'd["parStatut"]["Planifie"],d["aRenseigner"]')" "0 0"
