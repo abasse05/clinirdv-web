@@ -2,7 +2,7 @@
 
 Vérifications manuelles, hors build : rien ici n’est importé par l’application.
 
-Les règles des modules purs (`lib/regles-rdv.ts`, `lib/statistiques.ts`, `lib/periodes.ts`, `lib/horloge.ts`, `lib/format.ts`, `lib/phone.ts`, `lib/navigation.ts`), la session signée et le magasin de démo sont testés par **`yarn test`** (Vitest, fichiers `*.test.ts` à côté de chaque module). Ce dossier ne garde que les tests d’API par `curl`, qui demandent un serveur lancé.
+Les règles des modules purs (`lib/regles-rdv.ts`, `lib/patients.ts`, `lib/statistiques.ts`, `lib/periodes.ts`, `lib/horloge.ts`, `lib/format.ts`, `lib/phone.ts`, `lib/navigation.ts`), la session signée et le magasin de démo sont testés par **`yarn test`** (Vitest, fichiers `*.test.ts` à côté de chaque module). Ce dossier ne garde que les tests d’API par `curl`, qui demandent un serveur lancé.
 
 ## `tests-stats.sh` — route `GET /api/statistiques/activite`
 
@@ -19,3 +19,14 @@ B=http://localhost:3001 scripts/verif/tests-stats.sh  # autre adresse (ex. yarn 
 ```
 
 Le script se connecte avec les comptes de démonstration ; leur mot de passe est le seul utilisé, modifiable par `MOT_DE_PASSE_DEMO`. Il s’arrête (code 2) si la connexion échoue, par exemple sans `AUTH_MODE=demo`. Code de sortie 1 si un test échoue.
+
+## `tests-patients.sh` — routes `/api/patients` et `/api/patients/{id}`
+
+Liste et recherche (nom, téléphone, totaux, tri, pagination), fiche et `ETag`, droits (Médecin en lecture seule sur ses patients, 403 sur ceux d’un confrère), validation (téléphone de plus de 10 chiffres refusé), doublons possibles (409 `doublon-possible`, confirmation par `doublonsConfirmes`, contrôle à la modification seulement si téléphone, nom, prénoms ou date de naissance changent), `PATCH` avec `If-Match` (400, 404, 409 `version-perimee`, sans changement), journal d’audit (`docs/api/regles-patients.md`).
+
+**Prérequis :** les mêmes que `tests-stats.sh`. Le script **crée et modifie** des dossiers (p-713, p-714) : le lancer sur un serveur fraîchement (re)démarré, et **après** `tests-stats.sh`, dont les chiffres de nouveaux patients changeraient sinon.
+
+```bash
+scripts/verif/tests-patients.sh
+B=http://localhost:3001 scripts/verif/tests-patients.sh
+```

@@ -1,7 +1,8 @@
 import { useMutation, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useMaintenant } from "@/components/horloge/HorlogeProvider";
+import { creerPatient, modifierPatient } from "@/lib/services/patients";
 import { annulerArrivee, annulerRendezVous, changerStatut, marquerArrivee, restaurerStatut } from "@/lib/services/rendez-vous";
-import type { AnnulerRendezVous, RendezVous } from "@/lib/types";
+import type { AnnulerRendezVous, CreerPatient, ModifierPatient, Patient, RendezVous } from "@/lib/types";
 import { cles } from "./cles";
 
 /*
@@ -100,4 +101,39 @@ export function useStatutRdv() {
     ),
     restaurer: useMutationRdv<CibleRendezVous>(({ id, version }) => restaurerStatut(id, version), planifie),
   };
+}
+
+/*
+ * Dossiers patients (secrétariat, Admin). Pas d'affichage optimiste : l'enregistrement d'un formulaire attend
+ * la réponse du serveur, qui peut refuser (400 par champ) ou demander une confirmation (409 doublon possible).
+ * Après succès : la fiche en cache prend la réponse (nouvelle `version`), puis les listes de patients, les RDV
+ * (nom et téléphone du patient y sont recopiés) et le journal sont invalidés.
+ */
+
+function useApresEnregistrementPatient() {
+  const queryClient = useQueryClient();
+  return {
+    onSuccess: (patient: Patient) => queryClient.setQueryData(cles.patients.fiche(patient.id), patient),
+    onSettled: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: cles.patients.tout }),
+        queryClient.invalidateQueries({ queryKey: cles.rendezVous.tout }),
+        queryClient.invalidateQueries({ queryKey: cles.audit.tout }),
+      ]),
+  };
+}
+
+/** Création d'un dossier : `creer.mutateAsync({ ...donnees, doublonsConfirmes })`. */
+export function useCreerPatient() {
+  const apres = useApresEnregistrementPatient();
+  return useMutation<Patient, Error, CreerPatient>({ mutationFn: creerPatient, ...apres });
+}
+
+/** Modification d'un dossier : `modifier.mutateAsync({ id, version, demande })` (champs modifiés seulement). */
+export function useModifierPatient() {
+  const apres = useApresEnregistrementPatient();
+  return useMutation<Patient, Error, { id: string; version: string; demande: ModifierPatient }>({
+    mutationFn: ({ id, version, demande }) => modifierPatient(id, version, demande),
+    ...apres,
+  });
 }

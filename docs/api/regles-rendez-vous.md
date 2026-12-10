@@ -49,7 +49,7 @@ Cahier des charges des rendez-vous, tiré des tableaux de bord (étape 4) : lect
 
 ### 6. Concurrence et mutations (convention)
 
-**Règle de toutes les modifications d’une ressource versionnée** (RDV aujourd’hui ; patients, médecins et comptes ensuite) : arrivée, changement de statut, annulation, reprogrammation, modification.
+**Règle de toutes les modifications d’une ressource versionnée** (RDV et dossiers patients aujourd’hui, voir aussi `regles-patients.md` ; médecins et comptes ensuite) : arrivée, changement de statut, annulation, reprogrammation, modification.
 
 - **La version attendue voyage dans l’en-tête `If-Match`**, sous forme d’ETag fort entre guillemets : `If-Match: "AAAAAAAAB9E="`. Elle ne figure **jamais** dans le corps (`AnnulerRendezVous.version` sera retiré à l’écran d’annulation).
 - **Les réponses de succès portent l’en-tête `ETag`** avec la nouvelle version (`ETag: "AAAAAAAAB+A="`), en plus du champ `version` du JSON.

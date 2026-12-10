@@ -35,7 +35,8 @@ export const ROLE_LIBELLES: Record<Role, string> = {
 export const THEMES = ["terracotta", "bleu"] as const;
 export type Theme = (typeof THEMES)[number];
 
-export type Sexe = "Homme" | "Femme";
+export const SEXES = ["Femme", "Homme"] as const;
+export type Sexe = (typeof SEXES)[number];
 
 /** 1 = lundi … 6 = samedi (la clinique est fermée le dimanche). */
 export type JourSemaine = 1 | 2 | 3 | 4 | 5 | 6;
@@ -88,6 +89,11 @@ export type Patient = {
   adresse?: string | null;
   creeLe: string;
   creePar?: string | null;
+  /**
+   * Jeton de concurrence opaque (rowversion). Renvoyé dans `If-Match` lors d'une modification ;
+   * périmé → 409 `version-perimee`. Jamais affiché.
+   */
+  version: string;
 };
 
 /** Version allégée renvoyée dans les listes et dans un rendez-vous. */
@@ -238,6 +244,60 @@ export type AnnulerRendezVous = {
 /** Longueur maximale du commentaire d'annulation. */
 export const COMMENTAIRE_ANNULATION_MAX = 250;
 
+/** Champs saisis d'un dossier patient (création, modification), dans l'ordre du formulaire. */
+export const CHAMPS_PATIENT = ["nom", "prenoms", "sexe", "dateNaissance", "telephone", "adresse"] as const;
+export type ChampPatient = (typeof CHAMPS_PATIENT)[number];
+
+export const CHAMP_PATIENT_LIBELLES: Record<ChampPatient, string> = {
+  nom: "Nom",
+  prenoms: "Prénoms",
+  sexe: "Sexe",
+  dateNaissance: "Date de naissance",
+  telephone: "Téléphone",
+  adresse: "Adresse",
+};
+
+/** Données d'un dossier patient validées : téléphone en E.164, date ISO, adresse `null` si vide. */
+export type DonneesPatient = Pick<Patient, "nom" | "prenoms" | "sexe" | "dateNaissance" | "telephone"> & { adresse: string | null };
+
+/**
+ * Corps de POST /api/patients. `doublonsConfirmes` : identifiants des doublons possibles que l'utilisateur
+ * a vus et acceptés (« Créer quand même ») ; sans eux, un doublon possible renvoie 409 `doublon-possible`.
+ */
+export type CreerPatient = DonneesPatient & { doublonsConfirmes?: string[] };
+
+/**
+ * Corps de PATCH /api/patients/{id} : seulement les champs modifiés. La version attendue passe dans `If-Match`.
+ * `doublonsConfirmes` : comme à la création (« Enregistrer quand même »).
+ */
+export type ModifierPatient = Partial<DonneesPatient> & { doublonsConfirmes?: string[] };
+
+/** Pourquoi un patient existant est signalé comme doublon possible. */
+export const MOTIFS_DOUBLON = ["telephone", "identite"] as const;
+export type MotifDoublon = (typeof MOTIFS_DOUBLON)[number];
+
+export const MOTIF_DOUBLON_LIBELLES: Record<MotifDoublon, string> = {
+  telephone: "même téléphone",
+  identite: "mêmes nom, prénoms et date de naissance",
+};
+
+/** Patient existant qui ressemble à celui que l'on crée ou modifie (extension `doublons` d'un 409). */
+export type DoublonPatient = Pick<Patient, "id" | "numeroDossier" | "nom" | "prenoms" | "sexe" | "dateNaissance" | "telephone"> & {
+  motifs: MotifDoublon[];
+};
+
+/** Repère de RDV d'une ligne de la liste des patients (dernier, prochain). */
+export type RepereRdv = { rendezVousId: string; debut: string; statut: StatutRdv };
+
+/** Ligne de la liste des patients : le dossier, le dernier RDV passé (non annulé) et le prochain RDV planifié. */
+export type PatientListe = Patient & { dernierRdv: RepereRdv | null; prochainRdv: RepereRdv | null };
+
+/**
+ * Page de GET /api/patients?q=&page=&taille= : `total` = patients qui correspondent à la recherche ;
+ * `totalDossiers` et `nouveauxCeMois` = tout le périmètre de l'appelant, sans la recherche.
+ */
+export type PagePatients = PageResult<PatientListe> & { totalDossiers: number; nouveauxCeMois: number };
+
 /**
  * Historique d'un patient (GET /api/patients/{id}/historique). Pour un médecin : ses seuls RDV avec ce patient.
  */
@@ -284,12 +344,15 @@ export type StatistiquesActivite = {
 /**
  * Valeurs de `ProblemDetails.type` propres à CliniRdv, pour distinguer les 409 :
  * - `versionPerimee` : la version envoyée dans `If-Match` ne correspond plus (modifié sur un autre poste) ;
- * - `etatIncompatible` : l'action n'est pas permise dans l'état actuel (RDV annulé, déjà arrivé…).
+ * - `etatIncompatible` : l'action n'est pas permise dans l'état actuel (RDV annulé, déjà arrivé…) ;
+ * - `doublonPossible` : un patient existant a le même téléphone, ou les mêmes nom, prénoms et date de naissance
+ *   (extension `doublons`) ; à confirmer par `doublonsConfirmes`.
  * Un créneau pris se reconnaît à `creneauxProposes`. Sinon `type` vaut "about:blank".
  */
 export const TYPES_PROBLEME = {
   versionPerimee: "urn:clinirdv:probleme:version-perimee",
   etatIncompatible: "urn:clinirdv:probleme:etat-incompatible",
+  doublonPossible: "urn:clinirdv:probleme:doublon-possible",
 } as const;
 
 /**
@@ -329,4 +392,6 @@ export type ProblemDetails = {
   /** Erreurs de validation par champ (status 400). */
   errors?: Record<string, string[]>;
   creneauxProposes?: Creneau[];
+  /** Avec `type` = `doublon-possible` : les patients existants qui ressemblent à la saisie. */
+  doublons?: DoublonPatient[];
 };

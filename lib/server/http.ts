@@ -22,7 +22,7 @@ export function probleme(
   detail?: string,
   enTetes?: Record<string, string>,
   type: string = "about:blank",
-  extensions?: Pick<ProblemDetails, "raison">,
+  extensions?: Pick<ProblemDetails, "raison" | "errors" | "doublons">,
 ): Response {
   const corps: ProblemDetails = { type, title, status, ...(detail ? { detail } : {}), ...extensions };
   return Response.json(corps, {
@@ -140,9 +140,12 @@ export function lirePlage(params: URLSearchParams, maxJours: number): { du: stri
   return { du, au };
 }
 
-/** 409 `version-perimee` : la version de `If-Match` ne correspond plus (modifié sur un autre poste). */
-export function versionPerimee(): Response {
-  return probleme(409, "Version périmée", "Ce rendez-vous vient d’être modifié sur un autre poste.", undefined, TYPES_PROBLEME.versionPerimee);
+/**
+ * 409 `version-perimee` : la version de `If-Match` ne correspond plus (modifié sur un autre poste).
+ * `detail` : phrase propre à la ressource (rendez-vous par défaut).
+ */
+export function versionPerimee(detail = "Ce rendez-vous vient d’être modifié sur un autre poste."): Response {
+  return probleme(409, "Version périmée", detail, undefined, TYPES_PROBLEME.versionPerimee);
 }
 
 /** 409 `etat-incompatible` avec sa `raison` stable et la phrase prête à afficher (lib/regles-rdv.ts). */

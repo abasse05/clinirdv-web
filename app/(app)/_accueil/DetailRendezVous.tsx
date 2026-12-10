@@ -7,6 +7,7 @@ import { AppointmentActions } from "@/components/rdv/AppointmentActions";
 import { ArrivalBadge } from "@/components/rdv/AppointmentCard";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { formatAge, formatDateSimple, formatJourMois, formatPlage, nomMedecin, nomPatient } from "@/lib/format";
+import { lienPatients } from "@/lib/patients";
 import { formatInternational } from "@/lib/phone";
 import { requetes } from "@/lib/query/requetes";
 import { STATUT_LIBELLES, type RendezVous } from "@/lib/types";
@@ -15,8 +16,8 @@ import type { useActionsRdv } from "./useActionsRdv";
 
 export const ACCUEIL = "/";
 
-/** Lien vers la fiche du patient (écran Patients, à venir). */
-export const lienFiche = (patientId: string) => `/patients?patient=${encodeURIComponent(patientId)}`;
+/** Lien vers la fiche du patient (écran Patients). */
+export const lienFiche = (patientId: string) => lienPatients({ patient: patientId });
 
 /**
  * Visite honorée précédant ce RDV : `date` (« 12 août 2026 ») ou `null` (première visite) ;

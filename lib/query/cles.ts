@@ -1,3 +1,4 @@
+import type { FiltrePatients } from "@/lib/services/patients";
 import type { FiltreRendezVous } from "@/lib/services/rendez-vous";
 import type { DemandeActivite } from "@/lib/services/statistiques";
 
@@ -15,6 +16,8 @@ export const cles = {
   },
   patients: {
     tout: ["patients"] as const,
+    liste: ({ q, page, taille }: FiltrePatients) => ["patients", "liste", { q, page, taille }] as const,
+    fiche: (id: string) => ["patients", "fiche", id] as const,
     historique: (id: string) => ["patients", "historique", id] as const,
   },
   medecins: {

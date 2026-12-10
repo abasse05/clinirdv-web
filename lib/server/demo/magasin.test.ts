@@ -2,12 +2,17 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { AUDIT_DEMO, RDV_DEMO } from "@/lib/demo";
 import {
   ajouterAudit,
+  creerPatient,
   creneauOccupe,
   enregistrerChangementStatut,
   lireAudit,
   lireChangementStatut,
+  lirePatientParId,
+  lirePatients,
+  lireRendezVousDuPatient,
   lireRendezVous,
   lireRendezVousParId,
+  modifierPatient,
   modifierRendezVous,
   oublierChangementStatut,
   type ChangementStatut,
@@ -169,5 +174,43 @@ describe("dernier changement de statut (restauration)", () => {
     enregistrerChangementStatut("rdv-1", changement);
     enregistrerChangementStatut("rdv-1", { ...changement, versionApres: "v3" });
     expect(lireChangementStatut("rdv-1")?.versionApres).toBe("v3");
+  });
+});
+
+describe("dossiers patients", () => {
+  const donnees = {
+    nom: "Yao",
+    prenoms: "Ella",
+    sexe: "Femme" as const,
+    dateNaissance: "1990-06-12",
+    telephone: "+2250102030405",
+    adresse: null,
+  };
+
+  it("creerPatient : identifiant et n° de dossier suivants, auteur, instant, version", () => {
+    const maintenant = new Date("2026-12-07T09:20:00Z");
+    const p = creerPatient(donnees, "Yapi Adjoua", maintenant);
+    expect(p).toMatchObject({ id: "p-713", numeroDossier: "P-00713", creePar: "Yapi Adjoua", creeLe: "2026-12-07T09:20:00.000Z", ...donnees });
+    expect(p.version).toBeTruthy();
+    expect(lirePatientParId("p-713")).toEqual(p);
+    expect(creerPatient(donnees, "Yapi Adjoua", maintenant).numeroDossier).toBe("P-00714");
+    expect(lirePatients()).toHaveLength(37);
+  });
+
+  it("modifierPatient : version contrôlée, nouvelle version, résumé recopié dans ses RDV", () => {
+    const avant = lirePatientParId("p-412")!;
+    const nouveau = { ...donnees, nom: "Kouassi", prenoms: "Aya Marie", telephone: "+2250505050505" };
+    expect(modifierPatient("p-412", "perimee", nouveau)).toEqual({ ok: false, raison: "version" });
+    const r = modifierPatient("p-412", avant.version, nouveau);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.patient.version).not.toBe(avant.version);
+    expect(r.patient.numeroDossier).toBe("P-00412");
+    const rdvs = lireRendezVousDuPatient("p-412");
+    expect(rdvs.length).toBeGreaterThan(0);
+    for (const rdv of rdvs) expect(rdv.patient).toMatchObject({ prenoms: "Aya Marie", telephone: "+2250505050505" });
+    // Le second poste, avec l'ancienne version, est refusé.
+    expect(modifierPatient("p-412", avant.version, donnees)).toEqual({ ok: false, raison: "version" });
+    expect(modifierPatient("p-inconnu", "v", donnees)).toEqual({ ok: false, raison: "introuvable" });
   });
 });

@@ -24,6 +24,8 @@ const jourSemaine = new Intl.DateTimeFormat("fr-FR", { weekday: "short", timeZon
 const jourSemaineLong = new Intl.DateTimeFormat("fr-FR", { weekday: "long", timeZone: FUSEAU });
 const jourMois = new Intl.DateTimeFormat("fr-FR", { day: "numeric", timeZone: FUSEAU });
 const jourCourt = new Intl.DateTimeFormat("fr-FR", { weekday: "short", day: "numeric", month: "short", timeZone: FUSEAU });
+const dateNumerique = new Intl.DateTimeFormat("fr-FR", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: FUSEAU });
+const nombreEntier = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 });
 const heures = new Intl.DateTimeFormat("fr-FR", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: FUSEAU });
 
 function toDate(value: string | Date): Date {
@@ -59,6 +61,11 @@ export function formatJourDate(value: string | Date): string {
 /** "7 déc. 2026" */
 export function formatDateCourte(value: string | Date): string {
   return dateCourte.format(toDate(value));
+}
+
+/** "14/03/1981" (date de naissance : saisie, journal d'audit) */
+export function formatDateNumerique(value: string | Date): string {
+  return dateNumerique.format(toDate(value));
 }
 
 /** "lun. 7 déc." (listes, journal d'audit) */
@@ -164,6 +171,11 @@ export function formatCompte(n: number, mot: string, pluriel?: string): string {
 export function motifCourt(motif: string): string {
   const court = motif.split(/\s+jusqu['’]/)[0].trim();
   return court.charAt(0).toLowerCase() + court.slice(1);
+}
+
+/** Nombre entier à la française : « 1 248 » (espace fine insécable), pour un compteur. */
+export function formatNombre(n: number): string {
+  return nombreEntier.format(n);
 }
 
 /** Sexe abrégé pour une ligne courte (carte de l'en-tête mobile) : « H » ou « F ». */

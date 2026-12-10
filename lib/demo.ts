@@ -66,6 +66,9 @@ const med = (id: string): MedecinResume => {
 /* Patients                                                            */
 /* ------------------------------------------------------------------ */
 
+/** Version initiale de toute ressource versionnée de démo (RDV, patients), comme un rowversion. */
+const VERSION_INITIALE = "AAAAAAAAB9E=";
+
 type LignePatient = [id: string, nom: string, prenoms: string, sexe: "Homme" | "Femme", naissance: string, telephone: string, creeLe: string, adresse?: string];
 
 const LIGNES_PATIENTS: LignePatient[] = [
@@ -126,6 +129,7 @@ export const PATIENTS: Patient[] = LIGNES_PATIENTS.map(([id, nom, prenoms, sexe,
   adresse: adresse ?? null,
   creeLe,
   creePar: "Yapi Adjoua",
+  version: VERSION_INITIALE,
 }));
 
 const patient = (id: string): Patient => {
@@ -147,7 +151,6 @@ const resume = (p: Patient): PatientResume => ({
 /* Rendez-vous écrits à la main                                        */
 /* ------------------------------------------------------------------ */
 
-const VERSION_INITIALE = "AAAAAAAAB9E=";
 
 function rdv(
   id: string,

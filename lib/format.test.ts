@@ -8,6 +8,7 @@ import {
   formatCompte,
   formatDateCourte,
   formatDateLongue,
+  formatDateNumerique,
   formatDateSimple,
   formatDateTitre,
   formatHeure,
@@ -16,6 +17,7 @@ import {
   formatJourDate,
   formatJourMois,
   formatMois,
+  formatNombre,
   formatPeriode,
   formatPeriodeComparaison,
   formatPlage,
@@ -45,6 +47,8 @@ describe("dates en français", () => {
     ["formatJourMois", formatJourMois, "2026-12-04", "4 décembre"],
     ["formatJourDate", formatJourDate, "2026-12-14", "lundi 14 décembre"],
     ["formatDateCourte", formatDateCourte, A, "7 déc. 2026"],
+    ["formatDateNumerique", formatDateNumerique, "1981-03-14", "14/03/1981"],
+    ["formatDateNumerique (1er janvier, zéros)", formatDateNumerique, "2001-01-01", "01/01/2001"],
     ["formatJourCourt", formatJourCourt, A, "lun. 7 déc."],
     ["formatDateLongue depuis un instant à +01:00 (veille à Abidjan)", formatDateLongue, "2026-12-07T00:30:00+01:00", "dimanche 6 décembre 2026"],
   ])("%s", (_, f, valeur, attendu) => {
@@ -86,6 +90,14 @@ describe("heures", () => {
     ["2026-12-07T08:00:00Z", "il y a 1 h 20"],
   ])("formatRelatif(%s) → %s", (cible, attendu) => {
     expect(formatRelatif(cible, MAINTENANT)).toBe(attendu);
+  });
+});
+
+describe("formatNombre", () => {
+  it("espace fine insécable entre les milliers", () => {
+    expect(formatNombre(1248)).toBe(`1${FINE}248`);
+    expect(formatNombre(35)).toBe("35");
+    expect(formatNombre(0)).toBe("0");
   });
 });
 

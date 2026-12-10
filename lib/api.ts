@@ -41,6 +41,10 @@ export class ApiError extends Error {
   get versionPerimee() {
     return this.status === 409 && this.problem.type === TYPES_PROBLEME.versionPerimee;
   }
+  /** 409 `doublon-possible` : des patients existants ressemblent au dossier (liste dans `problem.doublons`). */
+  get doublonPossible() {
+    return this.status === 409 && this.problem.type === TYPES_PROBLEME.doublonPossible;
+  }
   /** 429 : trop de tentatives (blocage temporaire), voir `retryAfter`. */
   get tropDeTentatives() {
     return this.status === 429;

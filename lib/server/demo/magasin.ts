@@ -1,7 +1,7 @@
 import "server-only";
 import { AUDIT_DEMO, MEDECINS, PATIENTS, RDV_DEMO } from "@/lib/demo";
 import { jourIso } from "@/lib/horloge";
-import type { AuditEntry, Medecin, MotifAnnulation, Patient, RendezVous, StatutRdv } from "@/lib/types";
+import type { AuditEntry, DonneesPatient, Medecin, MotifAnnulation, Patient, RendezVous, StatutRdv } from "@/lib/types";
 
 /*
  * Magasin de démonstration en mémoire, côté serveur uniquement.
@@ -80,6 +80,11 @@ export function lireRendezVousDuPatient(patientId: string, medecinId?: string | 
   return structuredClone(liste).sort((a, b) => b.debut.localeCompare(a.debut) || b.id.localeCompare(a.id));
 }
 
+/** Tous les RDV (d'un seul médecin si `medecinId`), dans l'ordre du magasin : repères de la liste des patients. */
+export function lireTousRendezVous(medecinId?: string | null): RendezVous[] {
+  return structuredClone(etat().rendezVous.filter((r) => !medecinId || r.medecin.id === medecinId));
+}
+
 /** Un autre RDV non annulé du même médecin commence-t-il au même instant ? (restauration d'une annulation) */
 export function creneauOccupe(medecinId: string, debut: string, saufId: string): boolean {
   return etat().rendezVous.some((r) => r.id !== saufId && r.medecin.id === medecinId && r.debut === debut && r.statut !== "Annule");
@@ -122,6 +127,44 @@ export function modifierRendezVous(
   if (liste[index].version !== version) return { ok: false, raison: "version" };
   liste[index] = { ...liste[index], ...patch, version: nouvelleVersion() };
   return { ok: true, rdv: structuredClone(liste[index]) };
+}
+
+/**
+ * Crée un dossier patient : identifiant et numéro de dossier suivants (p-713 → « P-00713 »), version initiale.
+ * Les contrôles (validation, doublons, droits) sont faits avant, par la route.
+ */
+export function creerPatient(donnees: DonneesPatient, auteur: string, maintenant: Date): Patient {
+  const liste = etat().patients;
+  const suivant = Math.max(0, ...liste.map((p) => Number(p.id.replace(/^p-/, "")) || 0)) + 1;
+  const patient: Patient = {
+    id: `p-${suivant}`,
+    numeroDossier: `P-${String(suivant).padStart(5, "0")}`,
+    ...donnees,
+    creeLe: maintenant.toISOString(),
+    creePar: auteur,
+    version: nouvelleVersion(),
+  };
+  liste.push(patient);
+  return structuredClone(patient);
+}
+
+export type ResultatModificationPatient = { ok: true; patient: Patient } | { ok: false; raison: "introuvable" | "version" };
+
+/**
+ * Modifie un dossier patient si `version` correspond encore (sinon `version` → 409), lui attribue une nouvelle version
+ * et met à jour le résumé du patient porté par ses RDV (nom, téléphone… affichés dans l'agenda).
+ */
+export function modifierPatient(id: string, version: string, donnees: DonneesPatient): ResultatModificationPatient {
+  const { patients, rendezVous } = etat();
+  const index = patients.findIndex((p) => p.id === id);
+  if (index === -1) return { ok: false, raison: "introuvable" };
+  if (patients[index].version !== version) return { ok: false, raison: "version" };
+  patients[index] = { ...patients[index], ...donnees, version: nouvelleVersion() };
+  const { nom, prenoms, telephone, sexe, dateNaissance } = patients[index];
+  for (const r of rendezVous) {
+    if (r.patient.id === id) r.patient = { id, nom, prenoms, telephone, sexe, dateNaissance };
+  }
+  return { ok: true, patient: structuredClone(patients[index]) };
 }
 
 /** Inscrit une entrée au journal (ajout seul) et renvoie l'entrée complète. */

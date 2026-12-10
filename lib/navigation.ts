@@ -73,6 +73,9 @@ export function isActive(pathname: string, href: string): boolean {
 export const ROUTE_ACCUEIL = "/";
 export const ROUTE_CONNEXION = "/connexion";
 export const ROUTE_ACCES_REFUSE = "/acces-refuse";
+/** Formulaires de dossier patient (PF-Bureau, P-Mobile 04) : secrétariat et Admin. La fiche reste `/patients?patient=`. */
+export const ROUTE_PATIENT_NOUVEAU = "/patients/nouveau";
+export const ROUTE_PATIENT_MODIFIER = "/patients/modifier";
 
 /**
  * Rôles autorisés par préfixe de route (le préfixe le plus long l'emporte ; "/" est exact).
@@ -85,6 +88,8 @@ export const ACCES: readonly { prefixe: string; roles: readonly Role[] }[] = [
   { prefixe: "/patients", roles: ROLES },
   { prefixe: "/compte", roles: ROLES },
   { prefixe: ROUTE_ACCES_REFUSE, roles: ROLES },
+  { prefixe: ROUTE_PATIENT_NOUVEAU, roles: ["Secretaire", "Admin"] },
+  { prefixe: ROUTE_PATIENT_MODIFIER, roles: ["Secretaire", "Admin"] },
   { prefixe: "/rendez-vous/nouveau", roles: ["Secretaire", "Admin"] },
   { prefixe: "/admin", roles: ["Admin"] },
 ];
