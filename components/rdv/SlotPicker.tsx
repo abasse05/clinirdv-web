@@ -2,7 +2,7 @@
 
 import { useId } from "react";
 import { cn } from "@/lib/cn";
-import { formatHeure } from "@/lib/format";
+import { formatHeure, formatJour } from "@/lib/format";
 import type { Creneau } from "@/lib/types";
 import { Icon } from "@/components/icons/Icon";
 
@@ -114,19 +114,22 @@ export function SlotConflict({
       </div>
       <p className="font-bold">Créneaux libres les plus proches</p>
       <div className="grid grid-cols-2 gap-2">
-        {proposes.map((c) => (
-          <button
-            key={c.debut}
-            type="button"
-            onClick={() => onChoisir(c.debut)}
-            className="flex h-14 flex-col items-center justify-center rounded-2xl border-[1.5px] border-structure bg-fond leading-tight text-structure hover:bg-surface"
-          >
-            <span className="text-detail font-semibold">
-              {new Intl.DateTimeFormat("fr-FR", { weekday: "short", day: "numeric", timeZone: "Africa/Abidjan" }).format(new Date(c.debut))}
-            </span>
-            <span className="font-titre text-corps font-extrabold">{formatHeure(c.debut)}</span>
-          </button>
-        ))}
+        {proposes.map((c) => {
+          const jour = formatJour(c.debut);
+          return (
+            <button
+              key={c.debut}
+              type="button"
+              onClick={() => onChoisir(c.debut)}
+              className="flex h-14 flex-col items-center justify-center rounded-2xl border-[1.5px] border-structure bg-fond leading-tight text-structure hover:bg-surface"
+            >
+              <span className="text-detail font-semibold">
+                {jour.court} {jour.numero}
+              </span>
+              <span className="font-titre text-corps font-extrabold">{formatHeure(c.debut)}</span>
+            </button>
+          );
+        })}
       </div>
     </div>
   );
