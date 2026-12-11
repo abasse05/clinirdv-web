@@ -8,7 +8,7 @@ const LONGUEUR_MAX_MOT_DE_PASSE = 256;
 
 /**
  * POST /api/auth/connexion — { email, motDePasse }
- * 200 : utilisateur connecté (cookie de session posé) · 400 : corps invalide
+ * 200 : utilisateur connecté et `doitChangerMotDePasse` (cookie de session posé) · 400 : corps invalide
  * 401 : identifiants refusés (message volontairement générique) · 403 : origine refusée
  * 429 : trop de tentatives, avec `Retry-After` en secondes (simulé en mode démo)
  */
@@ -51,5 +51,5 @@ export async function POST(request: Request) {
     return probleme(401, "Connexion impossible", "Adresse e-mail ou mot de passe incorrect.");
   }
   if (demo) succesDemo(email);
-  return Response.json(session satisfies SessionUtilisateur, { headers: { "Cache-Control": "no-store" } });
+  return Response.json(session satisfies SessionUtilisateur & { doitChangerMotDePasse: boolean }, { headers: { "Cache-Control": "no-store" } });
 }

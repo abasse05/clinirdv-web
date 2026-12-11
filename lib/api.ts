@@ -1,4 +1,4 @@
-import { ROUTE_CONNEXION, cheminConnexion, isActive } from "./navigation";
+import { ROUTE_CONNEXION, ROUTE_NOUVEAU_MOT_DE_PASSE, cheminConnexion, isActive } from "./navigation";
 import { TYPES_PROBLEME, type ProblemDetails } from "./types";
 
 /*
@@ -56,6 +56,22 @@ export class ApiError extends Error {
   /** 422 `creneau-invalide` : créneau passé, dimanche, hors horaires, trop loin, médecin inactif (`problem.raison`). */
   get creneauInvalide() {
     return this.status === 422 && this.problem.type === TYPES_PROBLEME.creneauInvalide;
+  }
+  /** 409 `rdv-a-reprogrammer` : des RDV sortiraient des horaires (liste dans `problem.rendezVous`), à confirmer. */
+  get rdvAReprogrammer() {
+    return this.status === 409 && this.problem.type === TYPES_PROBLEME.rdvAReprogrammer;
+  }
+  /** 409 `compte-protege` : soi-même ou dernier Admin actif (`problem.raison`). */
+  get compteProtege() {
+    return this.status === 409 && this.problem.type === TYPES_PROBLEME.compteProtege;
+  }
+  /** 409 `email-pris` : adresse déjà utilisée par un autre compte. */
+  get emailPris() {
+    return this.status === 409 && this.problem.type === TYPES_PROBLEME.emailPris;
+  }
+  /** 403 `mot-de-passe-a-changer` : mot de passe temporaire à changer avant toute autre action. */
+  get motDePasseAChanger() {
+    return this.status === 403 && this.problem.type === TYPES_PROBLEME.motDePasseAChanger;
   }
   /** 429 : trop de tentatives (blocage temporaire), voir `retryAfter`. */
   get tropDeTentatives() {
@@ -117,6 +133,7 @@ export async function api<T>(chemin: string, { body, headers, rediriger401 = tru
         ? (payload as ProblemDetails)
         : { title: response.statusText || "Erreur", status: response.status };
     if (response.status === 401 && rediriger401) retourConnexion();
+    if (response.status === 403 && problem.type === TYPES_PROBLEME.motDePasseAChanger) versChoixMotDePasse();
     throw new ApiError(problem, { retryAfter: lireRetryAfter(response.headers.get("retry-after")) });
   }
   return payload as T;
@@ -138,6 +155,12 @@ function retourConnexion() {
   const { pathname, search } = window.location;
   if (isActive(pathname, ROUTE_CONNEXION)) return;
   window.location.assign(cheminConnexion(`${pathname}${search}`, true));
+}
+
+/** Mot de passe temporaire à changer (réinitialisé pendant l'utilisation) : rechargement vers l'écran de choix. */
+function versChoixMotDePasse() {
+  if (isActive(window.location.pathname, ROUTE_NOUVEAU_MOT_DE_PASSE)) return;
+  window.location.assign(ROUTE_NOUVEAU_MOT_DE_PASSE);
 }
 
 /** Message français prêt à afficher pour une erreur d'API. */

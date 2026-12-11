@@ -16,6 +16,7 @@
 import { INSTANT_DEMO, ajouterJours, jourDeSemaine, jourIso } from "./horloge";
 import type {
   AuditEntry,
+  Compte,
   Creneau,
   Medecin,
   MedecinResume,
@@ -38,6 +39,9 @@ export const JOUR_DEMO = jourIso(MAINTENANT_DEMO);
 const plages = (jours: number[], ...creneaux: [string, string][]): PlageHoraire[] =>
   jours.flatMap((j) => creneaux.map(([debut, fin]) => ({ jour: j as PlageHoraire["jour"], debut, fin })));
 
+/** Version initiale de toute ressource versionnée de démo (RDV, patients, médecins, comptes), comme un rowversion. */
+const VERSION_INITIALE = "AAAAAAAAB9E=";
+
 export const MEDECINS: Medecin[] = [
   {
     id: "m-np",
@@ -49,12 +53,26 @@ export const MEDECINS: Medecin[] = [
     // Le lundi après-midi s'arrête à 16h00 (maquette M-Bureau : « 2 créneaux libres »).
     horaires: [...plages([1], ["08:00", "12:00"], ["14:00", "16:00"]), ...plages([2, 3, 4, 5], ["08:00", "12:00"], ["14:00", "17:00"])],
     utilisateurId: "u-np",
+    version: VERSION_INITIALE,
   },
-  { id: "m-km", nom: "Koné", prenoms: "Mariam", specialite: "Pédiatrie", actif: true, dureeCreneau: 30, horaires: plages([1, 2, 3, 4, 5, 6], ["08:00", "12:00"]) },
-  { id: "m-bf", nom: "Bamba", prenoms: "Fatou", specialite: "Gynécologie", actif: true, dureeCreneau: 30, horaires: plages([1, 3, 5], ["08:00", "12:00"], ["14:00", "17:00"]) },
-  { id: "m-yk", nom: "Yao", prenoms: "Kouadio", specialite: "Cardiologie", actif: true, dureeCreneau: 30, horaires: plages([1, 4], ["08:00", "17:00"]) },
-  { id: "m-kd", nom: "Kambiré", prenoms: "Désiré", specialite: "Ophtalmologie", actif: true, dureeCreneau: 30, horaires: plages([2, 4, 6], ["08:00", "12:00"]) },
-  { id: "m-ec", nom: "Ehui", prenoms: "Clarisse", specialite: "Médecine générale", actif: false, motifInactivite: "En congé jusqu’au lundi 14 décembre", dureeCreneau: 30, horaires: [] },
+  { id: "m-km", nom: "Koné", prenoms: "Mariam", specialite: "Pédiatrie", actif: true, dureeCreneau: 30, horaires: plages([1, 2, 3, 4, 5, 6], ["08:00", "12:00"]), utilisateurId: "u-km", version: VERSION_INITIALE },
+  { id: "m-bf", nom: "Bamba", prenoms: "Fatou", specialite: "Gynécologie", actif: true, dureeCreneau: 30, horaires: plages([1, 3, 5], ["08:00", "12:00"], ["14:00", "17:00"]), utilisateurId: "u-bf", version: VERSION_INITIALE },
+  { id: "m-yk", nom: "Yao", prenoms: "Kouadio", specialite: "Cardiologie", actif: true, dureeCreneau: 30, horaires: plages([1, 4], ["08:00", "17:00"]), utilisateurId: "u-yk", version: VERSION_INITIALE },
+  // Sans compte : sert à tester « Créer son compte » depuis la fiche (maquette G-Mobile 04).
+  { id: "m-kd", nom: "Kambiré", prenoms: "Désiré", specialite: "Ophtalmologie", actif: true, dureeCreneau: 30, horaires: plages([2, 4, 6], ["08:00", "12:00"]), utilisateurId: null, version: VERSION_INITIALE },
+  {
+    id: "m-ec",
+    nom: "Ehui",
+    prenoms: "Clarisse",
+    specialite: "Médecine générale",
+    actif: false,
+    motifInactivite: "En congé",
+    dateRetour: "2026-12-14",
+    dureeCreneau: 30,
+    horaires: [],
+    utilisateurId: "u-ec",
+    version: VERSION_INITIALE,
+  },
 ];
 
 const med = (id: string): MedecinResume => {
@@ -65,9 +83,6 @@ const med = (id: string): MedecinResume => {
 /* ------------------------------------------------------------------ */
 /* Patients                                                            */
 /* ------------------------------------------------------------------ */
-
-/** Version initiale de toute ressource versionnée de démo (RDV, patients), comme un rowversion. */
-const VERSION_INITIALE = "AAAAAAAAB9E=";
 
 type LignePatient = [id: string, nom: string, prenoms: string, sexe: "Homme" | "Femme", naissance: string, telephone: string, creeLe: string, adresse?: string];
 
@@ -391,6 +406,43 @@ export const SESSIONS: Record<"secretaire" | "medecin" | "admin", Session> = {
   medecin: { id: "u-np", nomComplet: "Dr N’Guessan Paul", email: "n.paul@lespalmiers.ci", role: "Medecin", medecinId: "m-np", theme: "terracotta" },
   admin: { id: "u-ks", nomComplet: "Kouadio Serge", email: "s.kouadio@lespalmiers.ci", role: "Admin", medecinId: null, theme: "bleu" },
 };
+
+/* ------------------------------------------------------------------ */
+/* Comptes (écran Comptes, magasin de démo)                            */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Comptes de la clinique, sans aucun mot de passe : ceux-ci restent côté serveur
+ * (lib/server/comptes-demo.ts), jamais dans ce fichier, que lit aussi la vitrine /kit.
+ * Dr Koné Mariam a un mot de passe temporaire (réinitialisé, maquette G-Mobile 06) : parcours de première connexion.
+ * Dr Kambiré Désiré n'a pas de compte (maquette G-Mobile 04).
+ */
+export const COMPTES: Compte[] = (
+  [
+    ["u-ks", "Kouadio Serge", "s.kouadio@lespalmiers.ci", "Admin", "2026-12-07T08:10:00Z"],
+    ["u-ya", "Yapi Adjoua", "secretariat@lespalmiers.ci", "Secretaire", "2026-12-07T07:52:00Z"],
+    ["u-tf", "Tanoh Fabienne", "f.tanoh@lespalmiers.ci", "Secretaire", "2026-12-05T08:15:00Z"],
+    ["u-rb", "Brou Rachelle", "r.brou@lespalmiers.ci", "Secretaire", "2026-12-04T17:40:00Z"],
+    ["u-pa", "Assi Prisca", "p.assi@lespalmiers.ci", "Secretaire", "2026-12-04T12:03:00Z", { actif: false, desactiveLe: "2026-12-07T08:47:00Z" }],
+    ["u-np", "Dr N’Guessan Paul", "n.paul@lespalmiers.ci", "Medecin", "2026-12-07T08:02:00Z", { medecinId: "m-np" }],
+    ["u-km", "Dr Koné Mariam", "m.kone@lespalmiers.ci", "Medecin", "2026-12-04T09:12:00Z", { medecinId: "m-km", doitChangerMotDePasse: true }],
+    ["u-bf", "Dr Bamba Fatou", "f.bamba@lespalmiers.ci", "Medecin", "2026-12-05T10:05:00Z", { medecinId: "m-bf" }],
+    ["u-yk", "Dr Yao Kouadio", "k.yao@lespalmiers.ci", "Medecin", "2026-12-07T07:58:00Z", { medecinId: "m-yk" }],
+    ["u-ec", "Dr Ehui Clarisse", "c.ehui@lespalmiers.ci", "Medecin", "2026-11-27T16:20:00Z", { medecinId: "m-ec", actif: false, desactiveLe: "2026-11-30T17:00:00Z" }],
+  ] as [string, string, string, Compte["role"], string, Partial<Compte>?][]
+).map(([id, nomComplet, email, role, derniereConnexion, autres]) => ({
+  id,
+  nomComplet,
+  email,
+  role,
+  actif: true,
+  derniereConnexion,
+  desactiveLe: null,
+  medecinId: null,
+  doitChangerMotDePasse: false,
+  version: VERSION_INITIALE,
+  ...autres,
+}));
 
 /* ------------------------------------------------------------------ */
 /* Journal d'audit (lundi 7 décembre au matin)                         */

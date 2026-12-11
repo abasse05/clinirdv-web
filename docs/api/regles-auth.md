@@ -1,6 +1,6 @@
 # Authentification — règles pour l’API .NET
 
-Cahier des charges de la partie authentification de l’API .NET 10 de CliniRdv, tiré de l’écran de connexion du front (étape 3).
+Cahier des charges de la partie authentification de l’API .NET 10 de CliniRdv, tiré de l’écran de connexion du front (étape 3) et de l’écran « Choisissez votre mot de passe » (E-Etats, lot Administration). La gestion des comptes par l’Admin est décrite dans `regles-comptes.md`.
 
 ## Contexte
 
@@ -35,15 +35,33 @@ Cahier des charges de la partie authentification de l’API .NET 10 de CliniRdv,
 
 ### 4. Mot de passe temporaire
 
-- Créé par l’Admin à la création du compte ou à une réinitialisation, valable un temps limité (par exemple 72 h).
-- Tant que `doitChangerMotDePasse` vaut vrai, toute route répond **403** avec un `type` dédié, sauf le changement de mot de passe et la déconnexion.
+- Il est généré par le serveur à la création du compte ou à une réinitialisation (`regles-comptes.md`, § 2 et 7), et montré une seule fois à l’Admin.
+- Il est **valable 24 h**. Passé ce délai, la connexion échoue avec le 401 générique du § 2.
+- Une connexion réussie avec ce mot de passe renvoie `doitChangerMotDePasse: true`.
+- **Tant que `doitChangerMotDePasse` vaut vrai**, toute route répond **403** avec le type `urn:clinirdv:probleme:mot-de-passe-a-changer` (titre « Mot de passe à changer »).
+- Exceptions :
+  - `POST /auth/mot-de-passe` (§ 5) ;
+  - la déconnexion ;
+  - la lecture de la session (`GET /api/auth/session` côté BFF : nom et rôle pour l’écran).
+- Côté front :
+  - `proxy.ts` redirige toute page vers `/nouveau-mot-de-passe` ;
+  - `api()` fait de même sur ce 403.
 
 ### 5. Changement de mot de passe
 
-`POST /auth/mot-de-passe` avec `{ actuel, nouveau }`.
+`POST /auth/mot-de-passe` avec `{ nouveau }`.
 
-- Règles (maquette E-Etats) : 10 caractères minimum, une majuscule, un chiffre, différent du mot de passe temporaire (ou de l’actuel).
-- Erreurs : **400** `ValidationProblemDetails`, avec un tableau `errors` par champ.
+- Au premier changement, le mot de passe actuel n’est pas redemandé : l’utilisateur vient de le saisir à la connexion, et la session prouve qu’il le connaît.
+- Pour un changement volontaire plus tard (écran Compte, à venir), l’API exigera `{ actuel, nouveau }`.
+- **Règles** (maquette E-Etats, `lib/mot-de-passe.ts`) :
+  - de 10 à 256 caractères ;
+  - au moins une majuscule et un chiffre ;
+  - **différent du mot de passe actuel**, donc du temporaire. Seul le serveur peut le vérifier ; l’écran laisse cette règle non cochée.
+- **Erreurs** : **400**, avec `errors.nouveau`.
+- **204** :
+  - le mot de passe est changé et `doitChangerMotDePasse` passe à faux ;
+  - les **autres sessions sont révoquées**, et la session courante reçoit un cookie renouvelé ;
+  - le changement est journalisé (« Mot de passe changé par l’utilisateur »), sans le mot de passe.
 
 ### 6. Pas de « mot de passe oublié » en libre-service
 
@@ -57,8 +75,14 @@ Cahier des charges de la partie authentification de l’API .NET 10 de CliniRdv,
 
 ### 8. Révocation
 
-- Désactivation d’un compte : révocation immédiate de ses jetons de rafraîchissement.
-- Déconnexion : révoque le jeton de rafraîchissement.
+- **Désactivation**, **changement de rôle** ou **réinitialisation du mot de passe** par l’Admin : révocation immédiate de toutes les sessions du compte (jetons de rafraîchissement, et jetons d’accès par un numéro de génération, ou `security stamp` d’ASP.NET Core Identity).
+- **Changement de son propre mot de passe** : révocation des autres sessions.
+- **Déconnexion** : révocation du jeton de rafraîchissement.
+- **Démo** :
+  - le cookie signé porte la génération de session du compte (`gen`) ;
+  - chaque action ci-dessus fait avancer cette génération ;
+  - `lireEtatSession` (`lib/server/session.ts`) refuse un cookie d’une génération ancienne, ou d’un compte désactivé. Les pages renvoient alors vers `/connexion?expiree=1`, les routes répondent 401.
+  - `proxy.ts` ne lit que le cookie : la vérification complète se fait dans les layouts et les routes.
 
 ### 9. Journal d’audit
 
@@ -71,6 +95,8 @@ Cahier des charges de la partie authentification de l’API .NET 10 de CliniRdv,
 
 ## Côté front, au branchement de l’API
 
-- **Changement du mot de passe à la première connexion** (planche E-Etats, « Choisissez votre mot de passe ») : quand la réponse de connexion porte `doitChangerMotDePasse`, `FormulaireConnexion` redirigera vers cet écran au lieu de la page demandée.
+- **Changement du mot de passe à la première connexion** (planche E-Etats, « Choisissez votre mot de passe ») : déjà en place.
+  - Quand la réponse de connexion porte `doitChangerMotDePasse`, `FormulaireConnexion` redirige vers `/nouveau-mot-de-passe`. Le cookie de session porte alors le drapeau `mdp`, et `proxy.ts` ramène toute page vers cet écran.
+  - Au branchement, `lib/server/session.ts` devra lire ce drapeau dans la réponse de l’API.
 - **`Retry-After`** : `lib/server/relais-api.ts` devra transmettre cet en-tête quand l’API répond 429. Le front sait déjà le lire (`ApiError.retryAfter`).
 - **Mode démo** : la simulation du blocage (`lib/server/comptes-demo.ts`) disparaît avec lui. Elle ne compte que par e-mail, pour pouvoir tester l’écran ; elle ne suit pas la règle IP + e-mail ci-dessus.

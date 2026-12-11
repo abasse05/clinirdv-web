@@ -1,7 +1,7 @@
 import "server-only";
 import { AUDIT_DEMO, MEDECINS, PATIENTS, RDV_DEMO } from "@/lib/demo";
 import { jourIso } from "@/lib/horloge";
-import type { AuditEntry, CreerRendezVous, DonneesPatient, Medecin, MedecinResume, MotifAnnulation, Patient, PatientResume, RendezVous, StatutRdv } from "@/lib/types";
+import type { AuditEntry, CreerRendezVous, DonneesMedecin, DonneesPatient, Medecin, MedecinResume, MotifAnnulation, Patient, PatientResume, RendezVous, StatutRdv } from "@/lib/types";
 
 /*
  * Magasin de démonstration en mémoire, côté serveur uniquement.
@@ -193,6 +193,53 @@ export function modifierPatient(id: string, version: string, donnees: DonneesPat
     if (r.patient.id === id) r.patient = { id, nom, prenoms, telephone, sexe, dateNaissance };
   }
   return { ok: true, patient: structuredClone(patients[index]) };
+}
+
+/** Une fiche médecin par son identifiant, ou `null`. */
+export function lireMedecinParId(id: string): Medecin | null {
+  const medecin = etat().medecins.find((m) => m.id === id);
+  return medecin ? structuredClone(medecin) : null;
+}
+
+/** Nouvelle fiche médecin (`m-<n>`), sans compte rattaché. */
+export function creerMedecin(donnees: DonneesMedecin): Medecin {
+  const { medecins } = etat();
+  const numero = medecins.reduce((max, m) => Math.max(max, Number(/^m-(\d+)$/.exec(m.id)?.[1] ?? 0)), 100) + 1;
+  const medecin: Medecin = { id: `m-${numero}`, ...structuredClone(donnees), utilisateurId: null, version: nouvelleVersion() };
+  medecins.push(medecin);
+  return structuredClone(medecin);
+}
+
+export type ResultatModificationMedecin = { ok: true; medecin: Medecin } | { ok: false; raison: "introuvable" | "version" };
+
+/**
+ * Modifie une fiche si la version correspond, et recopie son résumé (nom, prénoms, spécialité) dans ses RDV.
+ * Les RDV ne sont jamais annulés ni déplacés ici.
+ */
+export function modifierMedecin(id: string, version: string, donnees: DonneesMedecin): ResultatModificationMedecin {
+  const { medecins, rendezVous } = etat();
+  const index = medecins.findIndex((m) => m.id === id);
+  if (index === -1) return { ok: false, raison: "introuvable" };
+  if (medecins[index].version !== version) return { ok: false, raison: "version" };
+  medecins[index] = { ...medecins[index], ...structuredClone(donnees), version: nouvelleVersion() };
+  const { nom, prenoms, specialite } = medecins[index];
+  for (const r of rendezVous) {
+    if (r.medecin.id === id) r.medecin = { id, nom, prenoms, specialite };
+  }
+  return { ok: true, medecin: structuredClone(medecins[index]) };
+}
+
+/**
+ * Rattache la fiche `medecinId` au compte `compteId` (et détache toute autre fiche de ce compte), ou détache
+ * le compte de toute fiche si `medecinId` vaut `null`. Change la version des fiches touchées.
+ */
+export function rattacherFiche(compteId: string, medecinId: string | null): void {
+  for (const m of etat().medecins) {
+    const doitEtreRattachee = m.id === medecinId;
+    const estRattachee = m.utilisateurId === compteId;
+    if (doitEtreRattachee && !estRattachee) Object.assign(m, { utilisateurId: compteId, version: nouvelleVersion() });
+    else if (!doitEtreRattachee && estRattachee) Object.assign(m, { utilisateurId: null, version: nouvelleVersion() });
+  }
 }
 
 /** Inscrit une entrée au journal (ajout seul) et renvoie l'entrée complète. */

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Logo } from "@/components/brand/Logo";
 import { BandeTissee } from "@/components/brand/Motif";
 import { PARAM_EXPIREE, PARAM_RETOUR, ROUTE_ACCUEIL, cheminRetourSur } from "@/lib/navigation";
-import { COMPTES_DEMO, MOT_DE_PASSE_DEMO, modeDemoActif } from "@/lib/server/comptes-demo";
+import { COMPTES_CONNEXION_DEMO, modeDemoActif } from "@/lib/server/comptes-demo";
 import { FormulaireConnexion, type CompteDemo } from "./FormulaireConnexion";
 
 export const metadata: Metadata = { title: "Connexion" };
@@ -23,7 +23,7 @@ export default async function ConnexionPage({ searchParams }: Props) {
   // build : en production cette branche disparaît et le mot de passe n'est jamais envoyé au navigateur.
   const comptesDemo: CompteDemo[] | null =
     process.env.NODE_ENV === "development" && modeDemoActif()
-      ? COMPTES_DEMO.map(({ email, nomComplet, role }) => ({ email, nomComplet, role, motDePasse: MOT_DE_PASSE_DEMO }))
+      ? COMPTES_CONNEXION_DEMO.map((c) => ({ ...c }))
       : null;
 
   return (

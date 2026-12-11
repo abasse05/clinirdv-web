@@ -1,6 +1,7 @@
 import { keepPreviousData, queryOptions } from "@tanstack/react-query";
 import { dernieresActions } from "@/lib/services/audit";
-import { listerMedecins } from "@/lib/services/medecins";
+import { listerComptes } from "@/lib/services/comptes";
+import { lireMedecin, listerMedecins, rdvAReprogrammer } from "@/lib/services/medecins";
 import { historiquePatient, lirePatient, listerPatients, type FiltrePatients } from "@/lib/services/patients";
 import { lireRendezVous, listerRendezVous, type FiltreRendezVous } from "@/lib/services/rendez-vous";
 import { statistiquesActivite, type DemandeActivite } from "@/lib/services/statistiques";
@@ -25,6 +26,13 @@ export const requetes = {
   historiquePatient: (id: string) => queryOptions({ queryKey: cles.patients.historique(id), queryFn: () => historiquePatient(id) }),
 
   medecins: () => queryOptions({ queryKey: cles.medecins.liste(), queryFn: listerMedecins, staleTime: 5 * 60_000 }),
+
+  medecin: (id: string) => queryOptions({ queryKey: cles.medecins.fiche(id), queryFn: () => lireMedecin(id) }),
+
+  /** Recalculé à chaque lecture (RDV reprogrammés, annulés) : pas de cache long. */
+  rdvAReprogrammer: (id: string) => queryOptions({ queryKey: cles.medecins.aReprogrammer(id), queryFn: () => rdvAReprogrammer(id), staleTime: 0 }),
+
+  comptes: () => queryOptions({ queryKey: cles.comptes.liste(), queryFn: listerComptes }),
 
   activite: (demande: DemandeActivite) =>
     queryOptions({ queryKey: cles.statistiques.activite(demande), queryFn: () => statistiquesActivite(demande) }),

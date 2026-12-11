@@ -113,13 +113,34 @@ export type Medecin = {
   prenoms: string;
   specialite: string;
   actif: boolean;
-  /** Raison affichée quand le médecin est inactif, ex. "En congé jusqu'au 14 décembre". */
+  /** Motif court quand le médecin est inactif, ex. "En congé" (libellé complet : `libelleInactivite`, lib/medecins.ts). */
   motifInactivite?: string | null;
-  /** Durée d'un créneau en minutes (30 par défaut). */
+  /** Date de retour prévue (ISO "2026-12-14"), facultative, seulement si inactif. Purement indicative. */
+  dateRetour?: string | null;
+  /** Durée d'un créneau en minutes (30 par défaut), parmi `DUREES_CRENEAU`. */
   dureeCreneau: number;
+  /** Au plus deux plages par jour ; l'écart entre elles est la pause. */
   horaires: PlageHoraire[];
   utilisateurId?: string | null;
+  /** Jeton de concurrence (If-Match / ETag), comme un patient ou un RDV. */
+  version: string;
 };
+
+/** Durées de créneau proposées (minutes). */
+export const DUREES_CRENEAU = [10, 15, 20, 30, 45, 60] as const;
+
+/** Données saisies d'une fiche médecin (création, modification). */
+export type DonneesMedecin = Pick<
+  Medecin,
+  "nom" | "prenoms" | "specialite" | "actif" | "dureeCreneau" | "horaires"
+> & { motifInactivite: string | null; dateRetour: string | null };
+
+/**
+ * Corps de POST /api/medecins et de PATCH /api/medecins/{id} (fiche complète ; version dans `If-Match`).
+ * `rdvConfirmes` : identifiants des RDV « à reprogrammer » que l'Admin a vus et acceptés ; sans eux, une
+ * modification qui laisse des RDV planifiés hors des horaires renvoie 409 `rdv-a-reprogrammer`.
+ */
+export type EnregistrerMedecin = DonneesMedecin & { rdvConfirmes?: string[] };
 
 export type MedecinResume = Pick<Medecin, "id" | "nom" | "prenoms" | "specialite">;
 
@@ -165,10 +186,35 @@ export type Utilisateur = {
   role: Role;
   actif: boolean;
   derniereConnexion?: string | null;
+  /** Instant ISO de la désactivation, si le compte est désactivé. */
+  desactiveLe?: string | null;
+  /** Fiche médecin rattachée (rôle Médecin uniquement). */
   medecinId?: string | null;
   doitChangerMotDePasse: boolean;
   theme?: Theme | null;
+  /** Jeton de concurrence (If-Match / ETag). */
+  version: string;
 };
+
+/** Compte tel que le voit l'Admin (GET /api/comptes) : jamais de mot de passe ni d'empreinte. */
+export type Compte = Omit<Utilisateur, "theme">;
+
+/** Corps de POST /api/comptes. `medecinId` obligatoire pour le rôle Médecin (fiche sans compte). */
+export type CreerCompte = { nomComplet: string; email: string; role: Role; medecinId?: string | null };
+
+/** Corps de PATCH /api/comptes/{id} : un seul changement à la fois. Version dans `If-Match`. */
+export type ModifierCompte =
+  | { role: Role; medecinId?: string | null }
+  | { actif: boolean };
+
+/**
+ * Réponse de la création et de la réinitialisation : le mot de passe temporaire n'est renvoyé qu'ici,
+ * une seule fois ; il n'est ni relu ensuite, ni journalisé.
+ */
+export type CompteEtMotDePasse = { compte: Compte; motDePasseTemporaire: string };
+
+/** Corps de POST /api/auth/mot-de-passe. */
+export type ChangerMotDePasse = { nouveau: string };
 
 /** Utilisateur connecté, extrait du JWT ou de GET /api/me. */
 export type Session = Pick<Utilisateur, "id" | "nomComplet" | "email" | "role" | "medecinId" | "theme">;
@@ -376,7 +422,30 @@ export const TYPES_PROBLEME = {
   creneauPris: "urn:clinirdv:probleme:creneau-pris",
   patientIndisponible: "urn:clinirdv:probleme:patient-indisponible",
   creneauInvalide: "urn:clinirdv:probleme:creneau-invalide",
+  /** 409 : des RDV planifiés à venir sortiraient des horaires (extension `rendezVous`), à confirmer par `rdvConfirmes`. */
+  rdvAReprogrammer: "urn:clinirdv:probleme:rdv-a-reprogrammer",
+  /** 409 : protection d'un compte (soi-même, dernier Admin actif), avec `raison`. */
+  compteProtege: "urn:clinirdv:probleme:compte-protege",
+  /** 409 : adresse e-mail déjà utilisée par un autre compte (sans tenir compte de la casse). */
+  emailPris: "urn:clinirdv:probleme:email-pris",
+  /** 403 : mot de passe temporaire à changer avant toute autre action. */
+  motDePasseAChanger: "urn:clinirdv:probleme:mot-de-passe-a-changer",
 } as const;
+
+/** Raison d'un 409 `compte-protege` (lib/comptes.ts). */
+export const RAISONS_PROTECTION_COMPTE = [
+  "soi-meme-desactivation",
+  "soi-meme-role",
+  "soi-meme-reinitialisation",
+  "dernier-admin",
+] as const;
+export type RaisonProtectionCompte = (typeof RAISONS_PROTECTION_COMPTE)[number];
+
+/** RDV signalé « à reprogrammer » (hors des nouveaux horaires, ou médecin désactivé). */
+export type RdvAReprogrammer = Pick<RendezVous, "id" | "debut" | "fin" | "motif"> & {
+  patient: Pick<PatientResume, "id" | "nom" | "prenoms" | "telephone">;
+  medecin: Pick<MedecinResume, "id">;
+};
 
 /**
  * Raison stable d'un refus 409 `etat-incompatible` ou 422 `creneau-invalide` (extension `raison` du ProblemDetails),
@@ -419,12 +488,14 @@ export type ProblemDetails = {
   title: string;
   status: number;
   detail?: string;
-  /** Avec `type` = `etat-incompatible` ou `creneau-invalide` : la règle qui refuse l'action. */
-  raison?: RaisonRefus;
+  /** Avec `type` = `etat-incompatible`, `creneau-invalide` ou `compte-protege` : la règle qui refuse l'action. */
+  raison?: RaisonRefus | RaisonProtectionCompte;
   /** Erreurs de validation par champ (status 400). */
   errors?: Record<string, string[]>;
   /** Avec `type` = `creneau-pris` : les 3 prochains créneaux libres du même médecin (`disponible` vaut vrai). */
   creneauxProposes?: Creneau[];
   /** Avec `type` = `doublon-possible` : les patients existants qui ressemblent à la saisie. */
   doublons?: DoublonPatient[];
+  /** Avec `type` = `rdv-a-reprogrammer` : les RDV planifiés à venir concernés. */
+  rendezVous?: RdvAReprogrammer[];
 };

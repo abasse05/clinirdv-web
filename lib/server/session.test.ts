@@ -21,12 +21,26 @@ vi.mock("next/navigation", () => ({
   },
 }));
 
-import { MOT_DE_PASSE_DEMO } from "./comptes-demo";
-import { exigerRole, fermerSession, lireEtatSession, lireSession, ouvrirSession } from "./session";
+import { COMPTE_TEMPORAIRE_DEMO, MOT_DE_PASSE_DEMO } from "./comptes-demo";
+import { changerMotDePasse, modifierCompte, lireCompteParId, reinitialiserMotDePasse } from "./demo/comptes";
+import {
+  exigerRole,
+  exigerSession,
+  fermerSession,
+  lireEtatCookie,
+  lireEtatSession,
+  lireSession,
+  ouvrirSession,
+  renouvelerSession,
+} from "./session";
 
 const COOKIE = "clinirdv_session";
 const SECRET = "secret-de-test-pour-vitest-0123456789-abcdefghij";
 const ADMIN = { email: "s.kouadio@lespalmiers.ci", session: { id: "u-ks", nomComplet: "Kouadio Serge", role: "Admin" } };
+const OUVERTE = { ...ADMIN.session, doitChangerMotDePasse: false };
+const AUCUNE = { session: null, perimee: false, motDePasseAChanger: false };
+const PERIMEE = { session: null, perimee: true, motDePasseAChanger: false };
+const VALIDE = { session: ADMIN.session, perimee: false, motDePasseAChanger: false };
 const HUIT_HEURES_MS = 8 * 60 * 60 * 1000;
 
 /* Signature indépendante, avec le même secret : fabrique des cookies « authentiques » au contenu choisi. */
@@ -42,6 +56,9 @@ const valeurCookie = () => pot.get(COOKIE)?.value;
 
 beforeEach(() => {
   pot.clear();
+  // Comptes et magasin de démo remis à neuf, comme au redémarrage du serveur.
+  delete (globalThis as Record<symbol, unknown>)[Symbol.for("clinirdv.comptes-demo")];
+  delete (globalThis as Record<symbol, unknown>)[Symbol.for("clinirdv.magasin-demo")];
   vi.stubEnv("SESSION_SECRET", SECRET);
   vi.stubEnv("AUTH_MODE", "demo");
 });
@@ -53,12 +70,12 @@ afterEach(() => {
 
 describe("ouvrirSession", () => {
   it("identifiants de démo valides → session et cookie httpOnly, Secure, SameSite=Lax, 32 h", async () => {
-    expect(await ouvrirSession(ADMIN.email, MOT_DE_PASSE_DEMO)).toEqual(ADMIN.session);
+    expect(await ouvrirSession(ADMIN.email, MOT_DE_PASSE_DEMO)).toEqual(OUVERTE);
     expect(pot.get(COOKIE)?.options).toEqual({ httpOnly: true, secure: true, sameSite: "lax", path: "/", maxAge: 8 * 3600 + 24 * 3600 });
   });
 
   it("e-mail normalisé (casse, espaces)", async () => {
-    expect(await ouvrirSession("  S.Kouadio@LesPalmiers.CI ", MOT_DE_PASSE_DEMO)).toEqual(ADMIN.session);
+    expect(await ouvrirSession("  S.Kouadio@LesPalmiers.CI ", MOT_DE_PASSE_DEMO)).toEqual(OUVERTE);
   });
 
   it.each<[string, string, string]>([
@@ -76,26 +93,36 @@ describe("ouvrirSession", () => {
     expect(pot.size).toBe(0);
   });
 
-  it("le cookie ne contient que l’identité et l’expiration, sans mot de passe", async () => {
+  it("le cookie ne contient que l’identité, l’expiration et la génération, sans mot de passe", async () => {
     await ouvrirSession(ADMIN.email, MOT_DE_PASSE_DEMO);
     const contenu = JSON.parse(Buffer.from(valeurCookie()!.split(".")[0], "base64url").toString("utf8"));
-    expect(Object.keys(contenu).sort()).toEqual(["exp", "id", "nomComplet", "role"]);
+    expect(Object.keys(contenu).sort()).toEqual(["exp", "gen", "id", "nomComplet", "role"]);
+  });
+
+  it("compte désactivé → null, comme un mauvais mot de passe", async () => {
+    expect(await ouvrirSession("p.assi@lespalmiers.ci", MOT_DE_PASSE_DEMO)).toBeNull();
+    expect(pot.size).toBe(0);
+  });
+
+  it("met à jour la dernière connexion (horloge de la démo)", async () => {
+    await ouvrirSession(ADMIN.email, MOT_DE_PASSE_DEMO);
+    expect(lireCompteParId("u-ks")?.derniereConnexion).toBe("2026-12-07T09:20:00.000Z");
   });
 });
 
 describe("lireEtatSession : signature et contenu", () => {
   it("cookie valide → session, perimee faux", async () => {
     await ouvrirSession(ADMIN.email, MOT_DE_PASSE_DEMO);
-    expect(await lireEtatSession()).toEqual({ session: ADMIN.session, perimee: false });
+    expect(await lireEtatSession()).toEqual(VALIDE);
     expect(await lireSession()).toEqual(ADMIN.session);
   });
 
   it("aucun cookie → pas de session, perimee faux (jamais connecté)", async () => {
-    expect(await lireEtatSession()).toEqual({ session: null, perimee: false });
+    expect(await lireEtatSession()).toEqual(AUCUNE);
   });
 
   it("la signature indépendante du test est acceptée (contrôle de l’outil de test)", async () => {
-    poser(await signerAvecLeSecret(base64url(JSON.stringify({ ...ADMIN.session, exp: dansUneHeure() }))));
+    poser(await signerAvecLeSecret(base64url(JSON.stringify({ ...ADMIN.session, exp: dansUneHeure(), gen: 1 }))));
     expect(await lireSession()).toEqual(ADMIN.session);
   });
 
@@ -105,7 +132,7 @@ describe("lireEtatSession : signature et contenu", () => {
     // Premier caractère : ses 6 bits comptent (le dernier porte des bits de remplissage ignorés au décodage).
     const premier = signature[0] === "A" ? "B" : "A";
     poser(`${charge}.${premier}${signature.slice(1)}`);
-    expect(await lireEtatSession()).toEqual({ session: null, perimee: true });
+    expect(await lireEtatSession()).toEqual(PERIMEE);
   });
 
   it("contenu modifié (rôle élevé) avec l’ancienne signature → refusé", async () => {
@@ -113,15 +140,15 @@ describe("lireEtatSession : signature et contenu", () => {
     const [charge, signature] = valeurCookie()!.split(".");
     const contenu = JSON.parse(Buffer.from(charge, "base64url").toString("utf8"));
     poser(`${base64url(JSON.stringify({ ...contenu, role: "Admin" }))}.${signature}`);
-    expect(await lireEtatSession()).toEqual({ session: null, perimee: true });
+    expect(await lireEtatSession()).toEqual(PERIMEE);
   });
 
   it("signé avec un autre secret → refusé", async () => {
     const cle = await crypto.subtle.importKey("raw", new TextEncoder().encode(`${SECRET}-autre`), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
-    const charge = base64url(JSON.stringify({ ...ADMIN.session, exp: dansUneHeure() }));
+    const charge = base64url(JSON.stringify({ ...ADMIN.session, exp: dansUneHeure(), gen: 1 }));
     const signature = new Uint8Array(await crypto.subtle.sign("HMAC", cle, new TextEncoder().encode(charge)));
     poser(`${charge}.${base64url(signature)}`);
-    expect(await lireEtatSession()).toEqual({ session: null, perimee: true });
+    expect(await lireEtatSession()).toEqual(PERIMEE);
   });
 
   it.each<[string, string]>([
@@ -132,20 +159,23 @@ describe("lireEtatSession : signature et contenu", () => {
     ["chaîne quelconque", "n’importe quoi"],
   ])("forme invalide (%s) → refusée, perimee vrai", async (_, valeur) => {
     poser(valeur);
-    expect(await lireEtatSession()).toEqual({ session: null, perimee: true });
+    expect(await lireEtatSession()).toEqual(PERIMEE);
   });
 
   it.each<[string, () => string]>([
-    ["rôle inconnu", () => JSON.stringify({ ...ADMIN.session, role: "SuperAdmin", exp: dansUneHeure() })],
-    ["exp absent", () => JSON.stringify(ADMIN.session)],
-    ["exp en texte", () => JSON.stringify({ ...ADMIN.session, exp: String(dansUneHeure()) })],
-    ["id vide", () => JSON.stringify({ ...ADMIN.session, id: "", exp: dansUneHeure() })],
-    ["nomComplet absent", () => JSON.stringify({ id: "u-ks", role: "Admin", exp: dansUneHeure() })],
+    ["rôle inconnu", () => JSON.stringify({ ...ADMIN.session, role: "SuperAdmin", exp: dansUneHeure(), gen: 1 })],
+    ["exp absent", () => JSON.stringify({ ...ADMIN.session, gen: 1 })],
+    ["exp en texte", () => JSON.stringify({ ...ADMIN.session, exp: String(dansUneHeure()), gen: 1 })],
+    ["id vide", () => JSON.stringify({ ...ADMIN.session, id: "", exp: dansUneHeure(), gen: 1 })],
+    ["nomComplet absent", () => JSON.stringify({ id: "u-ks", role: "Admin", exp: dansUneHeure(), gen: 1 })],
+    ["génération absente (ancien format)", () => JSON.stringify({ ...ADMIN.session, exp: dansUneHeure() })],
+    ["génération en texte", () => JSON.stringify({ ...ADMIN.session, exp: dansUneHeure(), gen: "1" })],
+    ["mdp autre que vrai", () => JSON.stringify({ ...ADMIN.session, exp: dansUneHeure(), gen: 1, mdp: false })],
     ["JSON cassé", () => "{\"id\":"],
     ["JSON null", () => "null"],
   ])("signé mais contenu invalide (%s) → refusé", async (_, contenu) => {
     poser(await signerAvecLeSecret(base64url(contenu())));
-    expect(await lireEtatSession()).toEqual({ session: null, perimee: true });
+    expect(await lireEtatSession()).toEqual(PERIMEE);
   });
 });
 
@@ -165,7 +195,7 @@ describe("expiration (8 h)", () => {
 
   it("8 h pile → expirée, perimee vrai", async () => {
     vi.setSystemTime(OUVERTURE.getTime() + HUIT_HEURES_MS);
-    expect(await lireEtatSession()).toEqual({ session: null, perimee: true });
+    expect(await lireEtatSession()).toEqual(PERIMEE);
   });
 
   it("le lendemain → expirée", async () => {
@@ -193,7 +223,92 @@ describe("exigerRole et fermerSession", () => {
     await ouvrirSession(ADMIN.email, MOT_DE_PASSE_DEMO);
     await fermerSession();
     expect(pot.has(COOKIE)).toBe(false);
-    expect(await lireEtatSession()).toEqual({ session: null, perimee: false });
+    expect(await lireEtatSession()).toEqual(AUCUNE);
+  });
+});
+
+describe("révocation (génération de session)", () => {
+  const KOUADIO = "u-ks";
+  const SECRETAIRE = { email: "secretariat@lespalmiers.ci", id: "u-ya" };
+
+  it("signé avec une génération antérieure → refusé (perimee vrai) par lireEtatSession, accepté par lireEtatCookie", async () => {
+    poser(await signerAvecLeSecret(base64url(JSON.stringify({ ...ADMIN.session, exp: dansUneHeure(), gen: 0 }))));
+    expect(await lireEtatSession()).toEqual(PERIMEE);
+    expect(await lireEtatCookie()).toEqual(VALIDE);
+  });
+
+  it("réinitialisation du mot de passe → la session ouverte avant est refusée", async () => {
+    await ouvrirSession(SECRETAIRE.email, MOT_DE_PASSE_DEMO);
+    expect(await lireSession()).not.toBeNull();
+    const compte = lireCompteParId(SECRETAIRE.id)!;
+    expect(reinitialiserMotDePasse(SECRETAIRE.id, compte.version).ok).toBe(true);
+    expect(await lireEtatSession()).toEqual(PERIMEE);
+    // Le proxy, qui ne lit que le cookie, laisse passer : le layout refuse (exigerSession → /connexion?expiree=1).
+    expect((await lireEtatCookie()).session).not.toBeNull();
+    await expect(exigerSession()).rejects.toThrow("redirect:/connexion?expiree=1");
+  });
+
+  it("désactivation et changement de rôle → refusée ; un autre compte n’est pas touché", async () => {
+    await ouvrirSession(SECRETAIRE.email, MOT_DE_PASSE_DEMO);
+    const v = lireCompteParId(SECRETAIRE.id)!.version;
+    modifierCompte(SECRETAIRE.id, v, { actif: false }, new Date());
+    expect(await lireSession()).toBeNull();
+
+    pot.clear();
+    await ouvrirSession(ADMIN.email, MOT_DE_PASSE_DEMO);
+    const autre = lireCompteParId("u-tf")!;
+    modifierCompte("u-tf", autre.version, { role: "Admin", medecinId: null }, new Date());
+    expect(await lireSession()).toEqual(ADMIN.session);
+    const moi = lireCompteParId(KOUADIO)!;
+    modifierCompte(KOUADIO, moi.version, { role: "Secretaire", medecinId: null }, new Date());
+    expect(await lireSession()).toBeNull();
+  });
+});
+
+describe("mot de passe temporaire", () => {
+  const TEMPORAIRE = { id: "u-km", nomComplet: "Dr Koné Mariam", role: "Medecin" };
+
+  it("connexion → doitChangerMotDePasse, cookie `mdp`, redirection vers le choix du mot de passe", async () => {
+    expect(await ouvrirSession(COMPTE_TEMPORAIRE_DEMO.email, COMPTE_TEMPORAIRE_DEMO.motDePasse)).toEqual({ ...TEMPORAIRE, doitChangerMotDePasse: true });
+    const contenu = JSON.parse(Buffer.from(valeurCookie()!.split(".")[0], "base64url").toString("utf8"));
+    expect(contenu.mdp).toBe(true);
+    expect(await lireEtatCookie()).toEqual({ session: TEMPORAIRE, perimee: false, motDePasseAChanger: true });
+    expect(await lireEtatSession()).toEqual({ session: TEMPORAIRE, perimee: false, motDePasseAChanger: true });
+    await expect(exigerSession()).rejects.toThrow("redirect:/nouveau-mot-de-passe");
+    await expect(exigerRole(["Medecin"])).rejects.toThrow("redirect:/nouveau-mot-de-passe");
+  });
+
+  it("le mot de passe de démo commun ne remplace pas le temporaire", async () => {
+    expect(await ouvrirSession(COMPTE_TEMPORAIRE_DEMO.email, MOT_DE_PASSE_DEMO)).toBeNull();
+  });
+
+  it("changement : identique refusé ; sinon nouvelle génération, cookie renouvelé, ancien cookie refusé", async () => {
+    await ouvrirSession(COMPTE_TEMPORAIRE_DEMO.email, COMPTE_TEMPORAIRE_DEMO.motDePasse);
+    const ancien = valeurCookie()!;
+    expect(changerMotDePasse(TEMPORAIRE.id, COMPTE_TEMPORAIRE_DEMO.motDePasse)).toEqual({ ok: false, raison: "identique" });
+    const r = changerMotDePasse(TEMPORAIRE.id, "Palmiers2027");
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    await renouvelerSession(TEMPORAIRE as never, r.generation);
+    expect(await lireEtatSession()).toEqual({ session: TEMPORAIRE, perimee: false, motDePasseAChanger: false });
+    await expect(exigerSession()).resolves.toEqual(TEMPORAIRE);
+    poser(ancien);
+    expect(await lireSession()).toBeNull();
+    // Nouveau mot de passe accepté, temporaire refusé.
+    pot.clear();
+    expect(await ouvrirSession(COMPTE_TEMPORAIRE_DEMO.email, COMPTE_TEMPORAIRE_DEMO.motDePasse)).toBeNull();
+    expect(await ouvrirSession(COMPTE_TEMPORAIRE_DEMO.email, "Palmiers2027")).toEqual({ ...TEMPORAIRE, doitChangerMotDePasse: false });
+  });
+
+  it("temporaire expiré après 24 h → connexion refusée", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-07T08:00:00Z"));
+    expect(lireCompteParId(TEMPORAIRE.id)?.doitChangerMotDePasse).toBe(true); // initialise le magasin à cet instant
+    vi.setSystemTime(new Date("2026-12-08T07:59:59Z"));
+    expect(await ouvrirSession(COMPTE_TEMPORAIRE_DEMO.email, COMPTE_TEMPORAIRE_DEMO.motDePasse)).not.toBeNull();
+    pot.clear();
+    vi.setSystemTime(new Date("2026-12-08T08:00:00Z"));
+    expect(await ouvrirSession(COMPTE_TEMPORAIRE_DEMO.email, COMPTE_TEMPORAIRE_DEMO.motDePasse)).toBeNull();
   });
 });
 

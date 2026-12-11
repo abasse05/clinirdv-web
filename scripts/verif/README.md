@@ -2,7 +2,7 @@
 
 Vérifications manuelles, hors build : rien ici n’est importé par l’application.
 
-Les règles des modules purs (`lib/regles-rdv.ts`, `lib/regles-creneau.ts`, `lib/prise-rdv.ts`, `lib/patients.ts`, `lib/statistiques.ts`, `lib/periodes.ts`, `lib/horloge.ts`, `lib/format.ts`, `lib/phone.ts`, `lib/navigation.ts`), la session signée et le magasin de démo sont testés par **`yarn test`** (Vitest, fichiers `*.test.ts` à côté de chaque module). Ce dossier ne garde que les tests d’API par `curl`, qui demandent un serveur lancé.
+Les règles des modules purs (`lib/regles-rdv.ts`, `lib/regles-creneau.ts`, `lib/prise-rdv.ts`, `lib/patients.ts`, `lib/medecins.ts`, `lib/comptes.ts`, `lib/mot-de-passe.ts`, `lib/statistiques.ts`, `lib/periodes.ts`, `lib/horloge.ts`, `lib/format.ts`, `lib/phone.ts`, `lib/navigation.ts`), la session signée et le magasin de démo sont testés par **`yarn test`** (Vitest, fichiers `*.test.ts` à côté de chaque module). Ce dossier ne garde que les tests d’API par `curl`, qui demandent un serveur lancé.
 
 ## `tests-stats.sh` — route `GET /api/statistiques/activite`
 
@@ -40,4 +40,39 @@ B=http://localhost:3001 scripts/verif/tests-patients.sh
 ```bash
 scripts/verif/tests-stats.sh && scripts/verif/tests-patients.sh && scripts/verif/tests-rdv.sh
 B=http://localhost:3001 scripts/verif/tests-rdv.sh
+```
+
+## `tests-admin.sh` — fiches médecins, comptes, première connexion
+
+Ce script couvre les routes de gestion de l’Admin.
+
+**Fiches médecins** (`docs/api/regles-medecins.md`) :
+- lecture et droits : le Médecin ne voit que sa fiche ; `a-reprogrammer` est réservé à la Secrétaire et à l’Admin ;
+- création : erreurs par champ, chaque règle d’horaires, « Dr » retiré, `Location` et `ETag` ;
+- `PATCH` avec `If-Match` : 400, 404, version périmée ;
+- 409 `rdv-a-reprogrammer` avec la liste des RDV ; rien n’est enregistré tant que la confirmation `rdvConfirmes` est incomplète ; aucun RDV n’est annulé ;
+- journal de la confirmation ; une fiche sans changement n’est pas journalisée ;
+- changement de durée de créneau sans 409 ; désactivation puis réactivation.
+
+**Comptes** (`docs/api/regles-comptes.md`) :
+- liste sans aucun secret ;
+- création : 400 ; 409 `email-pris` (casse ignorée, comptes désactivés compris) ; fiche déjà rattachée ; mot de passe temporaire renvoyé une seule fois et absent du journal ;
+- protections `soi-meme-*` ;
+- désactivation et réactivation, avec révocation des sessions ;
+- changement de rôle avec rattachement et détachement de la fiche.
+
+**Première connexion** (`docs/api/regles-auth.md`, § 4, 5 et 8) :
+- 403 `mot-de-passe-a-changer` et redirection des pages ;
+- règles du nouveau mot de passe, 204 avec cookie renouvelé ;
+- réinitialisation : sessions révoquées, `/connexion?expiree=1`.
+
+La protection `dernier-admin` ne peut pas se produire par l’API : l’auteur de la requête est lui-même un Admin actif. Elle est testée par `yarn test` (`lib/comptes.test.ts`).
+
+**Prérequis :**
+- les mêmes que `tests-stats.sh` ;
+- le script **modifie des fiches et des comptes** (horaires de Dr Bamba, Dr Kambiré désactivé puis réactivé et doté d’un compte, rôle de Brou Rachelle, mots de passe) : le lancer sur un serveur fraîchement (re)démarré, **après** les trois autres.
+
+```bash
+scripts/verif/tests-stats.sh && scripts/verif/tests-patients.sh && scripts/verif/tests-rdv.sh && scripts/verif/tests-admin.sh
+B=http://localhost:3001 scripts/verif/tests-admin.sh
 ```

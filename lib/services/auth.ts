@@ -1,15 +1,18 @@
 import { api } from "@/lib/api";
-import type { SessionUtilisateur } from "@/lib/types";
+import type { ChangerMotDePasse, SessionUtilisateur } from "@/lib/types";
 
 /*
  * Authentification, via les routes BFF de Next.js (/api/auth/*).
  * Le cookie de session est posé et lu par le serveur ; le navigateur ne voit jamais de jeton.
  */
 
-/** Connexion. Lève ApiError 401 si les identifiants sont refusés. */
-export function seConnecter(email: string, motDePasse: string): Promise<SessionUtilisateur> {
+/**
+ * Connexion. Lève ApiError 401 si les identifiants sont refusés.
+ * `doitChangerMotDePasse` : mot de passe temporaire, à changer avant toute autre action.
+ */
+export function seConnecter(email: string, motDePasse: string): Promise<SessionUtilisateur & { doitChangerMotDePasse: boolean }> {
   // 401 = identifiants refusés ici, pas une session expirée : pas de redirection.
-  return api<SessionUtilisateur>("/api/auth/connexion", {
+  return api<SessionUtilisateur & { doitChangerMotDePasse: boolean }>("/api/auth/connexion", {
     method: "POST",
     body: { email, motDePasse },
     rediriger401: false,
@@ -24,4 +27,12 @@ export function seDeconnecter(): Promise<void> {
 /** Utilisateur courant. Lève ApiError 401 sans session valide. */
 export function sessionCourante(): Promise<SessionUtilisateur> {
   return api<SessionUtilisateur>("/api/auth/session");
+}
+
+/**
+ * Nouveau mot de passe (première connexion, après réinitialisation). 400 `errors.nouveau` si une règle n'est
+ * pas respectée, dont « différent du temporaire », vérifiée par le serveur seul. Le cookie est renouvelé.
+ */
+export function changerMotDePasse(demande: ChangerMotDePasse): Promise<void> {
+  return api<void>("/api/auth/mot-de-passe", { method: "POST", body: demande });
 }

@@ -19,6 +19,7 @@ function medecin(id: string, horaires: [JourSemaine[], string, string][], extra:
     nom: id,
     prenoms: "Test",
     specialite: "Médecine générale",
+    version: "v1",
     actif: true,
     dureeCreneau: 30,
     horaires: horaires.flatMap(([jours, debut, fin]) => jours.map((jour) => ({ jour, debut, fin }))),

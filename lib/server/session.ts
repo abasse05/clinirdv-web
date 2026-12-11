@@ -1,16 +1,24 @@
 import "server-only";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { ROUTE_ACCES_REFUSE, ROUTE_CONNEXION } from "@/lib/navigation";
+import { ROUTE_ACCES_REFUSE, ROUTE_NOUVEAU_MOT_DE_PASSE, cheminConnexion } from "@/lib/navigation";
 import { ROLES, type Role, type SessionUtilisateur } from "@/lib/types";
-import { COMPTES_DEMO, MOT_DE_PASSE_DEMO, modeDemoActif } from "./comptes-demo";
+import { modeDemoActif } from "./comptes-demo";
+import { etatSessionCompte, verifierIdentifiants } from "./demo/comptes";
+import { maintenantServeur } from "./horloge";
 
 /*
  * Session de l'utilisateur, côté serveur uniquement.
  *
- * Interface publique (stable) : ouvrirSession, lireSession, lireEtatSession, fermerSession, exigerRole.
- * Phase démo : un cookie httpOnly `clinirdv_session` contenant { id, nomComplet, role, exp }
+ * Interface publique (stable) : ouvrirSession, renouvelerSession, lireSession, lireEtatSession, lireEtatCookie,
+ * fermerSession, exigerSession, exigerRole.
+ * Phase démo : un cookie httpOnly `clinirdv_session` contenant { id, nomComplet, role, exp, gen, mdp? }
  * signé en HMAC-SHA256 (Web Crypto) avec SESSION_SECRET.
+ * - `gen` : génération de session du compte (lib/server/demo/comptes.ts). Une réinitialisation, une désactivation,
+ *   un changement de rôle ou de mot de passe l'incrémente : un cookie d'une génération antérieure est refusé
+ *   (révocation), comme l'API révoquera les jetons de rafraîchissement.
+ * - `mdp` : mot de passe temporaire à changer. Seul le proxy s'y fie (redirection optimiste) ; les layouts
+ *   et les routes relisent l'état du compte.
  * Au branchement de l'API .NET, seul l'intérieur de ce fichier change : ouvrirSession appellera
  * l'API et stockera les jetons d'accès et de rafraîchissement dans des cookies httpOnly.
  */
@@ -26,7 +34,10 @@ const DUREE_SECONDES = 8 * 60 * 60;
  */
 const MARGE_COOKIE_SECONDES = 24 * 60 * 60;
 
-type ContenuSession = SessionUtilisateur & { exp: number };
+type ContenuSession = SessionUtilisateur & { exp: number; gen: number; mdp?: true };
+
+/** État de la session : `perimee` si un cookie est présent mais refusé ; `motDePasseAChanger` si temporaire. */
+export type EtatSession = { session: SessionUtilisateur | null; perimee: boolean; motDePasseAChanger: boolean };
 
 /* ------------------------------------------------------------------ */
 /* Interface publique                                                  */
@@ -36,48 +47,69 @@ type ContenuSession = SessionUtilisateur & { exp: number };
  * Vérifie les identifiants et pose la session (route handler ou Server Function uniquement).
  * Renvoie `null` si les identifiants sont refusés, sans préciser pourquoi.
  */
-export async function ouvrirSession(email: string, motDePasse: string): Promise<SessionUtilisateur | null> {
+export async function ouvrirSession(
+  email: string,
+  motDePasse: string,
+): Promise<(SessionUtilisateur & { doitChangerMotDePasse: boolean }) | null> {
   // Tant que l'API n'est pas branchée, seule la démo explicite permet de se connecter.
   if (!modeDemoActif()) return null;
 
-  const emailNormalise = email.trim().toLowerCase();
-  const compte = COMPTES_DEMO.find((c) => c.email === emailNormalise);
-  // La comparaison du mot de passe a lieu même si le compte est inconnu (durée homogène).
-  const motDePasseValide = await egalEnTempsConstant(motDePasse, MOT_DE_PASSE_DEMO);
-  if (!compte || !motDePasseValide) return null;
-
+  const resultat = verifierIdentifiants(email, motDePasse, maintenantServeur());
+  if (!resultat) return null;
+  const { compte, generation } = resultat;
   const utilisateur: SessionUtilisateur = { id: compte.id, nomComplet: compte.nomComplet, role: compte.role };
-  const contenu: ContenuSession = { ...utilisateur, exp: Math.floor(Date.now() / 1000) + DUREE_SECONDES };
-
-  (await cookies()).set(NOM_COOKIE, await signer(contenu), {
-    httpOnly: true,
-    secure: true,
-    sameSite: "lax",
-    path: "/",
-    maxAge: DUREE_SECONDES + MARGE_COOKIE_SECONDES,
-  });
-  return utilisateur;
+  await poserCookie(utilisateur, generation, compte.doitChangerMotDePasse);
+  return { ...utilisateur, doitChangerMotDePasse: compte.doitChangerMotDePasse };
 }
 
 /**
- * Session courante (Server Component, route handler, proxy).
- * `null` si le cookie est absent, falsifié, mal formé ou expiré.
+ * Remplace le cookie de la session courante après un changement de mot de passe (nouvelle génération,
+ * plus de mot de passe à changer). Les autres sessions du compte sont révoquées.
+ */
+export async function renouvelerSession(utilisateur: SessionUtilisateur, generation: number): Promise<void> {
+  await poserCookie(utilisateur, generation, false);
+}
+
+/**
+ * Session courante (Server Component, route handler).
+ * `null` si le cookie est absent, falsifié, mal formé, expiré ou révoqué.
  */
 export async function lireSession(): Promise<SessionUtilisateur | null> {
   return (await lireEtatSession()).session;
 }
 
 /**
- * Session courante et raison de son absence.
+ * Lecture du cookie seul, sans revérifier le compte : pour le proxy (vérifications optimistes).
  * `perimee` : un cookie de session est présent mais refusé (expiré, falsifié ou mal formé) ;
  * faux si l'utilisateur n'a simplement pas de cookie.
  */
-export async function lireEtatSession(): Promise<{ session: SessionUtilisateur | null; perimee: boolean }> {
+export async function lireEtatCookie(): Promise<EtatSession> {
   const valeur = (await cookies()).get(NOM_COOKIE)?.value;
-  if (!valeur) return { session: null, perimee: false };
+  if (!valeur) return { session: null, perimee: false, motDePasseAChanger: false };
   const contenu = await verifier(valeur);
-  if (!contenu) return { session: null, perimee: true };
-  return { session: { id: contenu.id, nomComplet: contenu.nomComplet, role: contenu.role }, perimee: false };
+  if (!contenu) return { session: null, perimee: true, motDePasseAChanger: false };
+  return { session: { id: contenu.id, nomComplet: contenu.nomComplet, role: contenu.role }, perimee: false, motDePasseAChanger: contenu.mdp === true };
+}
+
+/**
+ * Session courante, revérifiée (layouts, pages, routes /api) : en démo, le compte doit exister, être actif
+ * et avoir la même génération que le cookie (sinon session révoquée : `perimee`). Le nom, le rôle et
+ * « mot de passe à changer » viennent alors du compte.
+ */
+export async function lireEtatSession(): Promise<EtatSession> {
+  const etat = await lireEtatCookie();
+  if (!etat.session || !modeDemoActif()) return etat;
+  const valeur = (await cookies()).get(NOM_COOKIE)?.value;
+  const contenu = valeur ? await verifier(valeur) : null;
+  const compte = etatSessionCompte(etat.session.id);
+  if (!contenu || !compte || !compte.actif || compte.generation !== contenu.gen) {
+    return { session: null, perimee: true, motDePasseAChanger: false };
+  }
+  return {
+    session: { id: etat.session.id, nomComplet: compte.nomComplet, role: compte.role },
+    perimee: false,
+    motDePasseAChanger: compte.doitChangerMotDePasse,
+  };
 }
 
 /** Supprime la session (route handler ou Server Function uniquement). */
@@ -86,14 +118,40 @@ export async function fermerSession(): Promise<void> {
 }
 
 /**
- * Garde pour les pages et layouts : redirige vers /connexion sans session,
- * vers /acces-refuse si le rôle n'est pas autorisé. Pour un route handler, utiliser `protegerRoute`.
+ * Garde des pages et layouts connectés : redirige vers /connexion sans session (avec `expiree=1` si le cookie
+ * est périmé ou révoqué), vers le choix du mot de passe si un mot de passe temporaire reste à changer.
+ */
+export async function exigerSession(): Promise<SessionUtilisateur> {
+  const { session, perimee, motDePasseAChanger } = await lireEtatSession();
+  if (!session) redirect(cheminConnexion(null, perimee));
+  if (motDePasseAChanger) redirect(ROUTE_NOUVEAU_MOT_DE_PASSE);
+  return session;
+}
+
+/**
+ * Garde pour les pages et layouts : comme `exigerSession`, puis /acces-refuse si le rôle n'est pas autorisé.
+ * Pour un route handler, utiliser `protegerRoute`.
  */
 export async function exigerRole(roles: readonly Role[]): Promise<SessionUtilisateur> {
-  const session = await lireSession();
-  if (!session) redirect(ROUTE_CONNEXION);
+  const session = await exigerSession();
   if (!roles.includes(session.role)) redirect(ROUTE_ACCES_REFUSE);
   return session;
+}
+
+async function poserCookie(utilisateur: SessionUtilisateur, generation: number, motDePasseAChanger: boolean): Promise<void> {
+  const contenu: ContenuSession = {
+    ...utilisateur,
+    exp: Math.floor(Date.now() / 1000) + DUREE_SECONDES,
+    gen: generation,
+    ...(motDePasseAChanger ? { mdp: true as const } : {}),
+  };
+  (await cookies()).set(NOM_COOKIE, await signer(contenu), {
+    httpOnly: true,
+    secure: true,
+    sameSite: "lax",
+    path: "/",
+    maxAge: DUREE_SECONDES + MARGE_COOKIE_SECONDES,
+  });
 }
 
 /* ------------------------------------------------------------------ */
@@ -155,22 +213,11 @@ function contenuValide(brut: unknown): brut is ContenuSession {
     typeof c.role === "string" &&
     (ROLES as readonly string[]).includes(c.role) &&
     typeof c.exp === "number" &&
-    c.exp > Math.floor(Date.now() / 1000)
+    c.exp > Math.floor(Date.now() / 1000) &&
+    typeof c.gen === "number" &&
+    Number.isInteger(c.gen) &&
+    (c.mdp === undefined || c.mdp === true)
   );
-}
-
-/** Compare deux chaînes sans fuite de durée : on compare leurs HMAC, de longueur fixe. */
-async function egalEnTempsConstant(a: string, b: string): Promise<boolean> {
-  const k = await cle();
-  const [ha, hb] = await Promise.all([
-    crypto.subtle.sign("HMAC", k, encodeur.encode(a)),
-    crypto.subtle.sign("HMAC", k, encodeur.encode(b)),
-  ]);
-  const va = new Uint8Array(ha);
-  const vb = new Uint8Array(hb);
-  let difference = 0;
-  for (let i = 0; i < va.length; i++) difference |= va[i] ^ vb[i];
-  return difference === 0;
 }
 
 /* ------------------------------------------------------------------ */

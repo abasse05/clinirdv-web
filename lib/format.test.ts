@@ -13,7 +13,10 @@ import {
   formatDateNumerique,
   formatDateSimple,
   formatDateTitre,
+  formatDerniereConnexion,
+  formatDesactivation,
   formatHeure,
+  formatHeureHoraire,
   formatJour,
   formatJourCourt,
   formatJourDate,
@@ -269,5 +272,34 @@ describe("formatJourProche (premier créneau libre)", () => {
   it("avec l’heure", () => {
     expect(formatJourHeureProche("2026-12-07T11:30:00Z", "2026-12-07")).toBe("aujourd’hui à 11h30");
     expect(formatJourHeureProche("2026-12-15T08:30:00Z", "2026-12-07")).toBe("mardi 15 décembre à 08h30");
+  });
+});
+
+describe("horaires et comptes", () => {
+  it("heure d’horaire courte", () => {
+    expect(formatHeureHoraire("08:00")).toBe("08h");
+    expect(formatHeureHoraire("14:30")).toBe("14h30");
+  });
+
+  it.each<[string | null, string]>([
+    ["2026-12-07T08:10:00Z", "aujourd’hui 08h10"],
+    ["2026-12-06T23:59:00Z", "hier 23h59"],
+    ["2026-12-05T08:15:00Z", "samedi 5 déc."],
+    ["2026-12-01T10:00:00Z", "mardi 1 déc."],
+    ["2026-11-30T10:00:00Z", "30 nov."],
+    ["2025-12-30T10:00:00Z", "30 déc. 2025"],
+    [null, "jamais"],
+  ])("dernière connexion %s → %s", (instant, attendu) => {
+    expect(formatDerniereConnexion(instant, A)).toBe(attendu);
+  });
+
+  it("changement d’année : hier tombe le 31 décembre", () => {
+    expect(formatDerniereConnexion("2026-12-31T17:40:00Z", "2027-01-01")).toBe("hier 17h40");
+    expect(formatDerniereConnexion("2026-12-28T17:40:00Z", "2027-01-01")).toBe("lundi 28 déc.");
+  });
+
+  it("désactivation", () => {
+    expect(formatDesactivation("2026-12-07T08:47:00Z", A)).toBe("désactivé le 7 déc.");
+    expect(formatDesactivation("2025-11-30T17:00:00Z", A)).toBe("désactivé le 30 nov. 2025");
   });
 });

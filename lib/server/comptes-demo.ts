@@ -1,19 +1,27 @@
 import "server-only";
-import type { SessionUtilisateur } from "@/lib/types";
+import type { Role } from "@/lib/types";
 
 /**
- * Comptes de démonstration, acceptés uniquement si AUTH_MODE=demo (voir .env.example).
- * Mêmes identifiants que les sessions du kit (`lib/demo.ts`), redéclarés ici car le mot de passe
- * ne doit jamais se trouver dans `lib/demo.ts`, que lit aussi la vitrine /kit côté navigateur.
- * Le compte médecin `u-np` est rattaché à la fiche `m-np` par `Medecin.utilisateurId`.
+ * Mots de passe des comptes de démonstration, acceptés uniquement si AUTH_MODE=demo (voir .env.example).
+ * Les comptes eux-mêmes (sans mot de passe) sont dans `lib/demo.ts` (`COMPTES`) ; les mots de passe restent ici,
+ * car `lib/demo.ts` est aussi lu par la vitrine /kit côté navigateur. Le magasin des comptes
+ * (lib/server/demo/comptes.ts) n'en garde que l'empreinte.
  * Disparaît au branchement de l'API .NET.
  */
 export const MOT_DE_PASSE_DEMO = "Palmiers2026!";
 
-export const COMPTES_DEMO: readonly (SessionUtilisateur & { email: string })[] = [
-  { id: "u-ya", nomComplet: "Yapi Adjoua", email: "secretariat@lespalmiers.ci", role: "Secretaire" },
-  { id: "u-np", nomComplet: "Dr N’Guessan Paul", email: "n.paul@lespalmiers.ci", role: "Medecin" },
-  { id: "u-ks", nomComplet: "Kouadio Serge", email: "s.kouadio@lespalmiers.ci", role: "Admin" },
+/**
+ * Compte à mot de passe temporaire (réinitialisé par l'Admin, maquette G-Mobile 06) : parcours de première
+ * connexion. Valable jusqu'au redémarrage du serveur, ou jusqu'au changement de mot de passe.
+ */
+export const COMPTE_TEMPORAIRE_DEMO = { id: "u-km", email: "m.kone@lespalmiers.ci", motDePasse: "Baobab-4827" } as const;
+
+/** Comptes proposés sur l'écran de connexion en développement (`comptesDemo`). */
+export const COMPTES_CONNEXION_DEMO: readonly { email: string; nomComplet: string; role: Role; motDePasse: string }[] = [
+  { email: "secretariat@lespalmiers.ci", nomComplet: "Yapi Adjoua", role: "Secretaire", motDePasse: MOT_DE_PASSE_DEMO },
+  { email: "n.paul@lespalmiers.ci", nomComplet: "Dr N’Guessan Paul", role: "Medecin", motDePasse: MOT_DE_PASSE_DEMO },
+  { email: "s.kouadio@lespalmiers.ci", nomComplet: "Kouadio Serge", role: "Admin", motDePasse: MOT_DE_PASSE_DEMO },
+  { email: COMPTE_TEMPORAIRE_DEMO.email, nomComplet: "Dr Koné Mariam", role: "Medecin", motDePasse: COMPTE_TEMPORAIRE_DEMO.motDePasse },
 ];
 
 /** Vrai seulement si le mode démo est activé explicitement. */

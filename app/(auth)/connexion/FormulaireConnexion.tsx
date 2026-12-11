@@ -7,6 +7,7 @@ import { Field } from "@/components/ui/Field";
 import { Input, PasswordInput } from "@/components/ui/Input";
 import { Notice } from "@/components/ui/States";
 import { ApiError, messageErreur } from "@/lib/api";
+import { ROUTE_NOUVEAU_MOT_DE_PASSE } from "@/lib/navigation";
 import { seConnecter } from "@/lib/services/auth";
 import { ROLE_LIBELLES, type Role } from "@/lib/types";
 
@@ -78,9 +79,10 @@ export function FormulaireConnexion({ cible, sessionExpiree, comptesDemo }: Prop
     setEnvoi(true);
     setErreurServeur(null);
     try {
-      await seConnecter(emailNet, motDePasse);
+      const session = await seConnecter(emailNet, motDePasse);
       // Reste en chargement jusqu'à la navigation : pas de second envoi.
-      router.replace(cible);
+      // Mot de passe temporaire : choix du mot de passe d'abord (E-Etats), la page demandée ensuite.
+      router.replace(session.doitChangerMotDePasse ? ROUTE_NOUVEAU_MOT_DE_PASSE : cible);
       router.refresh();
     } catch (error) {
       enCours.current = false;
@@ -175,13 +177,15 @@ export function FormulaireConnexion({ cible, sessionExpiree, comptesDemo }: Prop
               return (
                 <li key={compte.email} className="flex items-center justify-between gap-3">
                   <span className="min-w-0 text-detail leading-snug text-texte-2">
-                    <span className="block font-semibold text-encre">{libelle}</span>
+                    <span className="block font-semibold text-encre">
+                      {libelle} · {compte.nomComplet}
+                    </span>
                     <span className="block break-all">{compte.email}</span>
                   </span>
                   <Button
                     variant="fantome"
                     disabled={envoi}
-                    aria-label={`Remplir avec le compte ${libelle}`}
+                    aria-label={`Remplir avec le compte de ${compte.nomComplet} (${libelle})`}
                     onClick={() => remplir(compte)}
                   >
                     Remplir

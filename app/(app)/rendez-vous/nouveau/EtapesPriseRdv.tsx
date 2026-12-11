@@ -17,6 +17,7 @@ import { Switch } from "@/components/ui/Switch";
 import { formatAge, formatJourDate, formatJourHeureProche, formatPlageJours, nomMedecin, nomPatient, sexeCourt } from "@/lib/format";
 import { ajouterJours, jourDeSemaine, jourIso, plageSemaine } from "@/lib/horloge";
 import { formatInternational } from "@/lib/phone";
+import { libelleInactivite } from "@/lib/medecins";
 import { MOTIFS_SUGGERES, erreurMotif, erreurPrecisions } from "@/lib/prise-rdv";
 import { requetes } from "@/lib/query/requetes";
 import {
@@ -200,7 +201,7 @@ export function EtapeMedecin({
           description: (
             <>
               <span className="block">{m.specialite}</span>
-              <span className="block">{m.actif ? disponibilite(m) : (m.motifInactivite ?? "Ne consulte pas en ce moment")}</span>
+              <span className="block">{m.actif ? disponibilite(m) : (libelleInactivite(m) ?? "Ne consulte pas en ce moment")}</span>
             </>
           ),
           leading: <Avatar nom={nomMedecin(m)} />,

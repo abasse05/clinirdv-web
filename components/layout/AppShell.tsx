@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import { initiales } from "@/lib/format";
-import { NAVIGATION, isActive } from "@/lib/navigation";
+import { NAVIGATION, entreeActive } from "@/lib/navigation";
 import { ROLE_LIBELLES, type SessionUtilisateur } from "@/lib/types";
 import { Logo } from "@/components/brand/Logo";
 import { BandeTissee } from "@/components/brand/Motif";
@@ -68,7 +68,7 @@ export function Sidebar({
         </div>
         <nav aria-label="Navigation principale" className="flex flex-col gap-1.5">
           {items.map((item) => {
-            const active = isActive(pathname, item.href);
+            const active = entreeActive(pathname, item);
             return (
               <Link
                 key={item.href}
@@ -124,7 +124,7 @@ export function TabBar({ session, pathname, className }: { session: SessionUtili
       style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}
     >
       {items.map((item) => {
-        const active = isActive(pathname, item.href);
+        const active = entreeActive(pathname, item);
         return (
           <Link
             key={item.href}

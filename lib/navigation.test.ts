@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { NAVIGATION, cheminConnexion, cheminRetourSur, isActive, roleAutorise } from "./navigation";
+import { NAVIGATION, cheminConnexion, cheminRetourSur, entreeActive, isActive, roleAutorise } from "./navigation";
 import { ROLES, type Role } from "./types";
 
 describe("isActive", () => {
@@ -12,6 +12,21 @@ describe("isActive", () => {
     ["/admin", "/admin/journal", false],
   ])("isActive(%s, %s) → %s", (chemin, href, attendu) => {
     expect(isActive(chemin, href)).toBe(attendu);
+  });
+});
+
+describe("entreeActive", () => {
+  const gestion = NAVIGATION.Admin.tabs.find((t) => t.label === "Gestion")!;
+  it("l'onglet Gestion est actif sur les médecins et sur les comptes", () => {
+    expect(entreeActive("/admin/medecins", gestion)).toBe(true);
+    expect(entreeActive("/admin/comptes", gestion)).toBe(true);
+    expect(entreeActive("/admin/journal", gestion)).toBe(false);
+  });
+  it("dans la barre latérale, Médecins et Comptes restent distincts", () => {
+    const comptes = NAVIGATION.Admin.sidebar.find((t) => t.href === "/admin/comptes")!;
+    const medecins = NAVIGATION.Admin.sidebar.find((t) => t.href === "/admin/medecins")!;
+    expect(entreeActive("/admin/comptes", comptes)).toBe(true);
+    expect(entreeActive("/admin/comptes", medecins)).toBe(false);
   });
 });
 

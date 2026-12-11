@@ -189,6 +189,43 @@ export function motifCourt(motif: string): string {
   return court.charAt(0).toLowerCase() + court.slice(1);
 }
 
+/**
+ * Heure d'horaire « HH:mm » en forme courte : « 08:00 » → « 08h », « 14:30 » → « 14h30 ».
+ * Pour les horaires de consultation (« 08h–12h ») ; un instant passe par `formatHeure`.
+ */
+export function formatHeureHoraire(heure: string): string {
+  const [h, m] = heure.split(":");
+  return m === "00" ? `${h}h` : `${h}h${m}`;
+}
+
+const jourMoisCourt = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short", timeZone: FUSEAU });
+const jourMoisCourtAnnee = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short", year: "numeric", timeZone: FUSEAU });
+
+/** « 7 déc. » (même année que `aujourdhui`), sinon « 27 nov. 2025 ». */
+function jourMoisAbrege(value: string | Date, aujourdhui: string): string {
+  const d = toDate(value);
+  return jourIso(d).slice(0, 4) === aujourdhui.slice(0, 4) ? jourMoisCourt.format(d) : jourMoisCourtAnnee.format(d);
+}
+
+/**
+ * Dernière connexion d'un compte, relative à aujourd'hui (jour ISO) : « aujourd’hui 08h10 », « hier 17h40 »,
+ * « samedi 5 déc. » dans les 6 derniers jours, sinon « 27 nov. » (« 27 nov. 2025 » une autre année),
+ * « jamais » sans connexion.
+ */
+export function formatDerniereConnexion(value: string | Date | null | undefined, aujourdhui: string): string {
+  if (!value) return "jamais";
+  const jour = jourIso(toDate(value));
+  if (jour === aujourdhui) return `aujourd’hui ${formatHeure(value)}`;
+  if (jour === ajouterJours(aujourdhui, -1)) return `hier ${formatHeure(value)}`;
+  if (jour < aujourdhui && jour >= ajouterJours(aujourdhui, -6)) return `${jourSemaineLong.format(toDate(value))} ${jourMoisCourt.format(toDate(value))}`;
+  return jourMoisAbrege(value, aujourdhui);
+}
+
+/** « désactivé le 7 déc. » (« le 27 nov. 2025 » une autre année). */
+export function formatDesactivation(value: string | Date, aujourdhui: string): string {
+  return `désactivé le ${jourMoisAbrege(value, aujourdhui)}`;
+}
+
 /** Nombre entier à la française : « 1 248 » (espace fine insécable), pour un compteur. */
 export function formatNombre(n: number): string {
   return nombreEntier.format(n);

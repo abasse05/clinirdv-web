@@ -1,4 +1,5 @@
 import "server-only";
+import { libelleInactivite } from "@/lib/medecins";
 import { FUSEAU, ajouterJours, ecartJours, jourDeSemaine, jourIso } from "@/lib/horloge";
 import { maintenantServeur } from "@/lib/server/horloge";
 import { STATUTS_RDV, type MedecinResume, type RendezVous, type StatistiquesActivite, type StatutRdv } from "@/lib/types";
@@ -78,7 +79,7 @@ export function calculerActivite(du: string, au: string): StatistiquesActivite {
     medecins: {
       actifs: medecins.filter((m) => m.actif).length,
       total: medecins.length,
-      inactifs: medecins.filter((m) => !m.actif).map((m) => ({ medecin: resume(m), motif: m.motifInactivite ?? null })),
+      inactifs: medecins.filter((m) => !m.actif).map((m) => ({ medecin: resume(m), motif: libelleInactivite(m) })),
     },
     nouveauxPatients: lirePatients().filter((p) => {
       const jour = jourIso(new Date(p.creeLe));

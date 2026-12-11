@@ -2,7 +2,7 @@ import "server-only";
 import { ecartJours, estJourIso } from "@/lib/horloge";
 import { MESSAGES_REFUS } from "@/lib/regles-rdv";
 import { TYPES_PROBLEME, type ProblemDetails, type RaisonRefus, type Role, type SessionUtilisateur } from "@/lib/types";
-import { lireSession } from "./session";
+import { lireEtatSession } from "./session";
 
 /*
  * Outils communs aux route handlers `/api/...`.
@@ -22,7 +22,7 @@ export function probleme(
   detail?: string,
   enTetes?: Record<string, string>,
   type: string = "about:blank",
-  extensions?: Pick<ProblemDetails, "raison" | "errors" | "doublons" | "creneauxProposes">,
+  extensions?: Pick<ProblemDetails, "raison" | "errors" | "doublons" | "creneauxProposes" | "rendezVous">,
 ): Response {
   const corps: ProblemDetails = { type, title, status, ...(detail ? { detail } : {}), ...extensions };
   return Response.json(corps, {
@@ -61,8 +61,11 @@ export function origineAutorisee(request: Request): boolean {
 }
 
 /**
- * Contrôle d'entrée d'un route handler : Origin (méthodes non sûres), session, rôle.
+ * Contrôle d'entrée d'un route handler : Origin (méthodes non sûres), session (revérifiée : révocation),
+ * mot de passe temporaire à changer, rôle.
  * Renvoie la session, ou une Response ProblemDetails 401/403 à retourner telle quelle (jamais de redirection).
+ * Tant que le mot de passe temporaire n'est pas changé : 403 `mot-de-passe-a-changer`, sauf pour les routes
+ * qui passent `permettreMotDePasseAChanger` (changement de mot de passe, session courante).
  *
  * ```ts
  * const garde = await protegerRoute(request, { roles: ["Admin"] });
@@ -71,15 +74,24 @@ export function origineAutorisee(request: Request): boolean {
  */
 export async function protegerRoute(
   request: Request,
-  options: { roles?: readonly Role[]; verifierOrigine?: boolean } = {},
+  options: { roles?: readonly Role[]; verifierOrigine?: boolean; permettreMotDePasseAChanger?: boolean } = {},
 ): Promise<SessionUtilisateur | Response> {
   const verifierOrigine = options.verifierOrigine ?? !METHODES_SURES.has(request.method.toUpperCase());
   if (verifierOrigine && !origineAutorisee(request)) {
     return probleme(403, "Requête refusée", "L’origine de la requête n’est pas autorisée.");
   }
 
-  const session = await lireSession();
+  const { session, motDePasseAChanger } = await lireEtatSession();
   if (!session) return probleme(401, "Session expirée", "Votre session a expiré. Reconnectez-vous pour continuer.");
+  if (motDePasseAChanger && !options.permettreMotDePasseAChanger) {
+    return probleme(
+      403,
+      "Mot de passe à changer",
+      "Choisissez votre mot de passe avant de continuer.",
+      undefined,
+      TYPES_PROBLEME.motDePasseAChanger,
+    );
+  }
 
   if (options.roles && !options.roles.includes(session.role)) {
     return probleme(403, "Accès refusé", "Vous n’avez pas accès à cet élément.");

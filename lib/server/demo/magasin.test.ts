@@ -5,6 +5,11 @@ import {
   creerPatient,
   creerRendezVous,
   creneauOccupe,
+  creerMedecin,
+  lireMedecinParId,
+  lireMedecins,
+  modifierMedecin,
+  rattacherFiche,
   enregistrerChangementStatut,
   lireAudit,
   lireChangementStatut,
@@ -249,5 +254,47 @@ describe("creerRendezVous", () => {
     // Une copie : modifier l'objet renvoyé ne touche pas le magasin.
     rdv.motif = "Autre";
     expect(lireRendezVousParId(rdv.id)?.motif).toBe("Suivi");
+  });
+});
+
+describe("fiches médecins", () => {
+  const donnees = {
+    nom: "Ahoua",
+    prenoms: "Jean",
+    specialite: "Dermatologie",
+    actif: true,
+    dureeCreneau: 20,
+    horaires: [{ jour: 2 as const, debut: "08:00", fin: "12:00" }],
+    motifInactivite: null,
+    dateRetour: null,
+  };
+
+  it("création : identifiant suivant, sans compte, versionnée", () => {
+    const m = creerMedecin(donnees);
+    expect(m).toMatchObject({ ...donnees, id: "m-101", utilisateurId: null });
+    expect(m.version).toBeTruthy();
+    expect(creerMedecin(donnees).id).toBe("m-102");
+  });
+
+  it("modification : version contrôlée, résumé recopié dans les RDV, aucun RDV annulé", () => {
+    const avant = lireMedecinParId("m-km")!;
+    const rdvs = lireRendezVous({ du: "2026-12-07", au: "2026-12-12", medecinId: "m-km" });
+    expect(modifierMedecin("m-km", "perimee", { ...donnees })).toEqual({ ok: false, raison: "version" });
+    expect(modifierMedecin("m-zz", avant.version, { ...donnees })).toEqual({ ok: false, raison: "introuvable" });
+    const r = modifierMedecin("m-km", avant.version, { ...donnees, nom: "Koné-Diallo", actif: false, motifInactivite: "En congé", dateRetour: null });
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.medecin.version).not.toBe(avant.version);
+    expect(r.medecin.utilisateurId).toBe("u-km");
+    const apres = lireRendezVous({ du: "2026-12-07", au: "2026-12-12", medecinId: "m-km" });
+    expect(apres.map((x) => x.statut)).toEqual(rdvs.map((x) => x.statut));
+    expect(apres.every((x) => x.medecin.nom === "Koné-Diallo")).toBe(true);
+  });
+
+  it("rattachement : une seule fiche par compte, détachement", () => {
+    rattacherFiche("u-np", "m-kd");
+    expect(lireMedecins().filter((m) => m.utilisateurId === "u-np").map((m) => m.id)).toEqual(["m-kd"]);
+    rattacherFiche("u-np", null);
+    expect(lireMedecins().some((m) => m.utilisateurId === "u-np")).toBe(false);
   });
 });

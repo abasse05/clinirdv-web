@@ -1,5 +1,7 @@
 import { useMutation, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useMaintenant } from "@/components/horloge/HorlogeProvider";
+import { creerCompte, modifierCompte, reinitialiserMotDePasse } from "@/lib/services/comptes";
+import { creerMedecin, modifierMedecin } from "@/lib/services/medecins";
 import { creerPatient, modifierPatient } from "@/lib/services/patients";
 import {
   annulerArrivee,
@@ -10,7 +12,20 @@ import {
   reprogrammerRendezVous,
   restaurerStatut,
 } from "@/lib/services/rendez-vous";
-import type { AnnulerRendezVous, CreerPatient, CreerRendezVous, ModifierPatient, Patient, RendezVous } from "@/lib/types";
+import type {
+  AnnulerRendezVous,
+  Compte,
+  CompteEtMotDePasse,
+  CreerCompte,
+  CreerPatient,
+  CreerRendezVous,
+  EnregistrerMedecin,
+  Medecin,
+  ModifierCompte,
+  ModifierPatient,
+  Patient,
+  RendezVous,
+} from "@/lib/types";
 import { cles } from "./cles";
 
 /*
@@ -174,6 +189,76 @@ export function useModifierPatient() {
   const apres = useApresEnregistrementPatient();
   return useMutation<Patient, Error, { id: string; version: string; demande: ModifierPatient }>({
     mutationFn: ({ id, version, demande }) => modifierPatient(id, version, demande),
+    ...apres,
+  });
+}
+
+/* ------------------------------------------------------------------ */
+/* Administration : fiches médecins et comptes (non optimistes)        */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Après l'enregistrement d'une fiche : la fiche renvoyée remplace celle du cache ; médecins (liste, RDV à
+ * reprogrammer), RDV (résumé du médecin recopié), statistiques, comptes (rattachement) et journal sont relus.
+ */
+function useApresEnregistrementMedecin() {
+  const queryClient = useQueryClient();
+  return {
+    onSuccess: (medecin: Medecin) => queryClient.setQueryData(cles.medecins.fiche(medecin.id), medecin),
+    onSettled: () =>
+      Promise.all(
+        [cles.medecins.tout, cles.rendezVous.tout, cles.statistiques.tout, cles.comptes.tout, cles.audit.tout].map((queryKey) =>
+          queryClient.invalidateQueries({ queryKey }),
+        ),
+      ),
+  };
+}
+
+/** Création d'une fiche médecin. */
+export function useCreerMedecin() {
+  const apres = useApresEnregistrementMedecin();
+  return useMutation<Medecin, Error, EnregistrerMedecin>({ mutationFn: creerMedecin, ...apres });
+}
+
+/** Modification d'une fiche : `modifier.mutateAsync({ id, version, demande })` (fiche complète, `rdvConfirmes?`). */
+export function useModifierMedecin() {
+  const apres = useApresEnregistrementMedecin();
+  return useMutation<Medecin, Error, { id: string; version: string; demande: EnregistrerMedecin }>({
+    mutationFn: ({ id, version, demande }) => modifierMedecin(id, version, demande),
+    ...apres,
+  });
+}
+
+/**
+ * Après une action sur un compte : comptes, médecins (rattachement) et journal relus.
+ * Le mot de passe temporaire éventuel n'est jamais écrit dans le cache : l'écran le garde dans son état local.
+ */
+function useApresActionCompte() {
+  const queryClient = useQueryClient();
+  return {
+    onSettled: () =>
+      Promise.all([cles.comptes.tout, cles.medecins.tout, cles.audit.tout].map((queryKey) => queryClient.invalidateQueries({ queryKey }))),
+  };
+}
+
+export function useCreerCompte() {
+  const apres = useApresActionCompte();
+  return useMutation<CompteEtMotDePasse, Error, CreerCompte>({ mutationFn: creerCompte, ...apres });
+}
+
+/** Rôle (et fiche rattachée) ou statut : `modifier.mutateAsync({ id, version, demande })`. */
+export function useModifierCompte() {
+  const apres = useApresActionCompte();
+  return useMutation<Compte, Error, { id: string; version: string; demande: ModifierCompte }>({
+    mutationFn: ({ id, version, demande }) => modifierCompte(id, version, demande),
+    ...apres,
+  });
+}
+
+export function useReinitialiserMotDePasse() {
+  const apres = useApresActionCompte();
+  return useMutation<CompteEtMotDePasse, Error, { id: string; version: string }>({
+    mutationFn: ({ id, version }) => reinitialiserMotDePasse(id, version),
     ...apres,
   });
 }

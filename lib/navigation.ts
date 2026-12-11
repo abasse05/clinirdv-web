@@ -8,6 +8,8 @@ export type NavItem = {
   /** Libellé court (barre d'onglets mobile). */
   short: string;
   icon: IconName;
+  /** Autres sections où l'entrée est active (onglet « Gestion » : médecins et comptes). */
+  actifSur?: string[];
 };
 
 /**
@@ -56,7 +58,7 @@ export const NAVIGATION: Record<Role, { sidebar: NavItem[]; tabs: NavItem[] }> =
     tabs: [
       { href: "/", label: "Tableau de bord", short: "Accueil", icon: "home" },
       { href: "/agenda", label: "Agenda", short: "Agenda", icon: "calendar" },
-      { href: "/admin/medecins", label: "Gestion", short: "Gestion", icon: "settings" },
+      { href: "/admin/medecins", label: "Gestion", short: "Gestion", icon: "settings", actifSur: ["/admin/comptes"] },
       { href: "/admin/journal", label: "Journal d’audit", short: "Journal", icon: "journal" },
     ],
   },
@@ -67,6 +69,11 @@ export function isActive(pathname: string, href: string): boolean {
   return href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
 }
 
+/** Entrée active : son lien, ou une des sections de `actifSur`. */
+export function entreeActive(pathname: string, item: Pick<NavItem, "href" | "actifSur">): boolean {
+  return isActive(pathname, item.href) || (item.actifSur ?? []).some((h) => isActive(pathname, h));
+}
+
 /* ------------------------------------------------------------------ */
 /* Routes et droits d'accès                                            */
 /* ------------------------------------------------------------------ */
@@ -74,6 +81,12 @@ export function isActive(pathname: string, href: string): boolean {
 export const ROUTE_ACCUEIL = "/";
 export const ROUTE_CONNEXION = "/connexion";
 export const ROUTE_ACCES_REFUSE = "/acces-refuse";
+/**
+ * Choix du mot de passe après une connexion avec un mot de passe temporaire (planche E-Etats).
+ * Tant qu'il n'est pas changé, le proxy y renvoie toute page, et les routes /api répondent 403
+ * `mot-de-passe-a-changer` (sauf changement de mot de passe, session et déconnexion).
+ */
+export const ROUTE_NOUVEAU_MOT_DE_PASSE = "/nouveau-mot-de-passe";
 /** Formulaires de dossier patient (PF-Bureau, P-Mobile 04) : secrétariat et Admin. La fiche reste `/patients?patient=`. */
 export const ROUTE_PATIENT_NOUVEAU = "/patients/nouveau";
 export const ROUTE_PATIENT_MODIFIER = "/patients/modifier";
@@ -89,6 +102,7 @@ export const ACCES: readonly { prefixe: string; roles: readonly Role[] }[] = [
   { prefixe: "/patients", roles: ROLES },
   { prefixe: "/compte", roles: ROLES },
   { prefixe: ROUTE_ACCES_REFUSE, roles: ROLES },
+  { prefixe: ROUTE_NOUVEAU_MOT_DE_PASSE, roles: ROLES },
   { prefixe: ROUTE_PATIENT_NOUVEAU, roles: ["Secretaire", "Admin"] },
   { prefixe: ROUTE_PATIENT_MODIFIER, roles: ["Secretaire", "Admin"] },
   { prefixe: "/rendez-vous/nouveau", roles: ["Secretaire", "Admin"] },

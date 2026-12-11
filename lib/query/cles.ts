@@ -25,6 +25,12 @@ export const cles = {
   medecins: {
     tout: ["medecins"] as const,
     liste: () => ["medecins", "liste"] as const,
+    fiche: (id: string) => ["medecins", "fiche", id] as const,
+    aReprogrammer: (id: string) => ["medecins", "a-reprogrammer", id] as const,
+  },
+  comptes: {
+    tout: ["comptes"] as const,
+    liste: () => ["comptes", "liste"] as const,
   },
   statistiques: {
     tout: ["statistiques"] as const,

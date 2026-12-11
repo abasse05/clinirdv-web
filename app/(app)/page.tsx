@@ -1,9 +1,7 @@
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
 import { estJourIso } from "@/lib/horloge";
-import { ROUTE_CONNEXION } from "@/lib/navigation";
 import { lirePeriode } from "@/lib/periodes";
-import { lireSession } from "@/lib/server/session";
+import { exigerSession } from "@/lib/server/session";
 import { TableauAdmin } from "./_accueil/TableauAdmin";
 import { TableauMedecin } from "./_accueil/TableauMedecin";
 import { TableauSecretaire } from "./_accueil/TableauSecretaire";
@@ -11,8 +9,7 @@ import { TableauSecretaire } from "./_accueil/TableauSecretaire";
 export const metadata: Metadata = { title: "Accueil" };
 
 export default async function AccueilPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  const session = await lireSession();
-  if (!session) redirect(ROUTE_CONNEXION);
+  const session = await exigerSession();
   if (session.role === "Secretaire") return <TableauSecretaire />;
   if (session.role === "Medecin") {
     // `?rdv=<id>` : RDV choisi (détail sur mobile, carte sur ordinateur).
