@@ -19,6 +19,8 @@ type Commun = {
   lienRdv: (id: string) => string;
   /** Noms des médecins (« Dr Bamba Fatou ») par identifiant, pour les libellés des créneaux libres. */
   nomsMedecins: Map<string, string>;
+  /** Page où revenir après la prise de RDV (l'agenda tel qu'il est affiché). */
+  lienRetour: string;
 };
 
 /** Créneau réservable : par la secrétaire ou l'admin, et pas encore commencé. */
@@ -77,7 +79,7 @@ export function ListeJour({
                   texte="titre-carte"
                   disposition={disposition}
                   reservable={ouvert}
-                  href={ouvert ? lienReservation(e.creneau) : undefined}
+                  href={ouvert ? lienReservation(e.creneau, commun.lienRetour) : undefined}
                   label={ouvert ? libelleReservation(e.creneau, `de ${heure}`, commun.nomsMedecins) : undefined}
                 />
               </li>
@@ -243,7 +245,7 @@ export function GrilleSemaine({
                           <FreeSlot
                             disposition="cellule"
                             reservable={ouvert}
-                            href={ouvert ? lienReservation(cellule.libre) : undefined}
+                            href={ouvert ? lienReservation(cellule.libre, commun.lienRetour) : undefined}
                             label={ouvert ? libelleReservation(cellule.libre, quand, commun.nomsMedecins) : undefined}
                           />
                         )}

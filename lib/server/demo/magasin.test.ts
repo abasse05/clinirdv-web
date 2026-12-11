@@ -3,6 +3,7 @@ import { AUDIT_DEMO, RDV_DEMO } from "@/lib/demo";
 import {
   ajouterAudit,
   creerPatient,
+  creerRendezVous,
   creneauOccupe,
   enregistrerChangementStatut,
   lireAudit,
@@ -212,5 +213,41 @@ describe("dossiers patients", () => {
     // Le second poste, avec l'ancienne version, est refusé.
     expect(modifierPatient("p-412", avant.version, donnees)).toEqual({ ok: false, raison: "version" });
     expect(modifierPatient("p-inconnu", "v", donnees)).toEqual({ ok: false, raison: "introuvable" });
+  });
+});
+
+describe("creerRendezVous", () => {
+  it("RDV planifié, identifiant nouveau, résumés copiés, auteur, instant et version", () => {
+    const patient = lirePatientParId("p-519")!;
+    const maintenant = new Date("2026-12-07T09:20:00Z");
+    const nombre = RDV_DEMO.length;
+    const rdv = creerRendezVous(
+      { debut: "2026-12-08T10:00:00.000Z", motif: "Suivi", precisions: null, rappelSms: true },
+      {
+        patient,
+        medecin: { id: "m-np", nom: "N’Guessan", prenoms: "Paul", specialite: "Médecine générale" },
+        fin: "2026-12-08T10:30:00.000Z",
+        auteur: "Yapi Adjoua",
+        maintenant,
+      },
+    );
+    expect(rdv).toMatchObject({
+      id: `r-c${nombre + 1}`,
+      statut: "Planifie",
+      debut: "2026-12-08T10:00:00.000Z",
+      fin: "2026-12-08T10:30:00.000Z",
+      motif: "Suivi",
+      rappelSms: true,
+      creePar: "Yapi Adjoua",
+      creeLe: "2026-12-07T09:20:00.000Z",
+      arriveLe: null,
+    });
+    expect(rdv.patient).toEqual({ id: "p-519", nom: "Konan", prenoms: "Affoué", telephone: patient.telephone, sexe: "Femme", dateNaissance: "1989-06-30" });
+    expect(rdv.version).toBeTruthy();
+    expect(lireRendezVousParId(rdv.id)).toEqual(rdv);
+    expect(lireRendezVousDuPatient("p-519").map((r) => r.id)).toContain(rdv.id);
+    // Une copie : modifier l'objet renvoyé ne touche pas le magasin.
+    rdv.motif = "Autre";
+    expect(lireRendezVousParId(rdv.id)?.motif).toBe("Suivi");
   });
 });

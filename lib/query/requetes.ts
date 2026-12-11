@@ -2,7 +2,7 @@ import { keepPreviousData, queryOptions } from "@tanstack/react-query";
 import { dernieresActions } from "@/lib/services/audit";
 import { listerMedecins } from "@/lib/services/medecins";
 import { historiquePatient, lirePatient, listerPatients, type FiltrePatients } from "@/lib/services/patients";
-import { listerRendezVous, type FiltreRendezVous } from "@/lib/services/rendez-vous";
+import { lireRendezVous, listerRendezVous, type FiltreRendezVous } from "@/lib/services/rendez-vous";
 import { statistiquesActivite, type DemandeActivite } from "@/lib/services/statistiques";
 import { cles } from "./cles";
 
@@ -13,6 +13,8 @@ import { cles } from "./cles";
 export const requetes = {
   rendezVous: (filtre: FiltreRendezVous) =>
     queryOptions({ queryKey: cles.rendezVous.liste(filtre), queryFn: () => listerRendezVous(filtre) }),
+
+  rendezVousParId: (id: string) => queryOptions({ queryKey: cles.rendezVous.fiche(id), queryFn: () => lireRendezVous(id) }),
 
   /** Recherche instantanée : la page précédente reste affichée pendant la frappe (pas de squelette à chaque lettre). */
   patients: (filtre: FiltrePatients) =>

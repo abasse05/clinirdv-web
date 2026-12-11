@@ -1,5 +1,5 @@
 import { api, enTeteVersion } from "@/lib/api";
-import type { AnnulerRendezVous, ChangerStatutRdv, RendezVous } from "@/lib/types";
+import type { AnnulerRendezVous, ChangerStatutRdv, CreerRendezVous, RendezVous, ReprogrammerRendezVous } from "@/lib/types";
 
 /*
  * Rendez-vous, via les routes BFF /api/rendez-vous.
@@ -20,6 +20,19 @@ export function listerRendezVous({ du, au, medecinId }: FiltreRendezVous): Promi
   const params = new URLSearchParams({ du, au });
   if (medecinId) params.set("medecinId", medecinId);
   return api<RendezVous[]>(`/api/rendez-vous?${params}`);
+}
+
+/** Un RDV par son identifiant (reprogrammation). Médecin : ses seuls RDV (403 sinon). */
+export function lireRendezVous(id: string): Promise<RendezVous> {
+  return api<RendezVous>(`/api/rendez-vous/${encodeURIComponent(id)}`);
+}
+
+/**
+ * Prise de RDV (Secrétaire, Admin). Renvoie le RDV créé. Erreurs : 422 `creneau-invalide`, 409 `creneau-pris`
+ * (`creneauxProposes`), 409 `patient-indisponible` (voir `ApiError`).
+ */
+export function creerRendezVous(demande: CreerRendezVous): Promise<RendezVous> {
+  return api<RendezVous>("/api/rendez-vous", { method: "POST", body: demande });
 }
 
 /** Note l'arrivée du patient en salle d'attente (Secrétaire, Admin). Renvoie le RDV avec sa nouvelle version. */
@@ -51,4 +64,14 @@ export function annulerRendezVous(id: string, version: string, demande: AnnulerR
  */
 export function restaurerStatut(id: string, version: string): Promise<RendezVous> {
   return api<RendezVous>(chemin(id, "restauration"), { method: "POST", headers: enTeteVersion(version) });
+}
+
+/**
+ * Reprogrammation : déplace le RDV (même médecin) sur le créneau `debut` (Secrétaire, Admin).
+ * Renvoie le RDV déplacé avec sa nouvelle version. Erreurs : celles de la création, plus 409 `version-perimee`
+ * et `etat-incompatible`.
+ */
+export function reprogrammerRendezVous(id: string, version: string, debut: string): Promise<RendezVous> {
+  const corps: ReprogrammerRendezVous = { debut };
+  return api<RendezVous>(chemin(id, "creneau"), { method: "PATCH", headers: enTeteVersion(version), body: corps });
 }

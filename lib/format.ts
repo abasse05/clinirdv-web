@@ -3,7 +3,7 @@
  * Exemples : "lundi 7 décembre 2026", "09h30", "lun. 7", "45 ans".
  */
 
-import { FUSEAU, numeroSemaine } from "./horloge";
+import { FUSEAU, ajouterJours, jourIso, numeroSemaine } from "./horloge";
 import type { Periode } from "./periodes";
 
 export { FUSEAU };
@@ -77,6 +77,22 @@ export function formatJourCourt(value: string | Date): string {
 export function formatHeure(value: string | Date): string {
   const [h, m] = heures.format(toDate(value)).split(":");
   return `${h}h${m}`;
+}
+
+/**
+ * Jour d'un instant, relatif à aujourd'hui (jour ISO) : « aujourd’hui », « demain », sinon « mardi 8 décembre ».
+ * Pour « Premier créneau libre : demain à 08h30 ».
+ */
+export function formatJourProche(value: string | Date, aujourdhui: string): string {
+  const jour = jourIso(toDate(value));
+  if (jour === aujourdhui) return "aujourd’hui";
+  if (jour === ajouterJours(aujourdhui, 1)) return "demain";
+  return formatJourDate(value);
+}
+
+/** « aujourd’hui à 11h30 », « demain à 08h30 », « mardi 8 décembre à 08h30 ». */
+export function formatJourHeureProche(value: string | Date, aujourdhui: string): string {
+  return `${formatJourProche(value, aujourdhui)} à ${formatHeure(value)}`;
 }
 
 /** "09h30 – 10h00" */

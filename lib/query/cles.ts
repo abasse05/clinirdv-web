@@ -13,6 +13,8 @@ export const cles = {
     /** Toutes les listes (RendezVous[]), quel que soit le filtre : cible des mises à jour optimistes. */
     listes: ["rendez-vous", "liste"] as const,
     liste: ({ du, au, medecinId }: FiltreRendezVous) => ["rendez-vous", "liste", { du, au, medecinId: medecinId ?? null }] as const,
+    /** Un RDV par son identifiant (reprogrammation). */
+    fiche: (id: string) => ["rendez-vous", "fiche", id] as const,
   },
   patients: {
     tout: ["patients"] as const,

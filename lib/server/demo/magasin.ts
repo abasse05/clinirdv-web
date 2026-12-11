@@ -1,7 +1,7 @@
 import "server-only";
 import { AUDIT_DEMO, MEDECINS, PATIENTS, RDV_DEMO } from "@/lib/demo";
 import { jourIso } from "@/lib/horloge";
-import type { AuditEntry, DonneesPatient, Medecin, MotifAnnulation, Patient, RendezVous, StatutRdv } from "@/lib/types";
+import type { AuditEntry, CreerRendezVous, DonneesPatient, Medecin, MedecinResume, MotifAnnulation, Patient, PatientResume, RendezVous, StatutRdv } from "@/lib/types";
 
 /*
  * Magasin de démonstration en mémoire, côté serveur uniquement.
@@ -127,6 +127,34 @@ export function modifierRendezVous(
   if (liste[index].version !== version) return { ok: false, raison: "version" };
   liste[index] = { ...liste[index], ...patch, version: nouvelleVersion() };
   return { ok: true, rdv: structuredClone(liste[index]) };
+}
+
+/**
+ * Crée un RDV planifié (identifiant `r-c<n>`, version initiale) et le renvoie. Les contrôles (validation, créneau,
+ * occupation, droits) sont faits avant, par la route ; `fin` est calculée par elle (`finCreneau`).
+ */
+export function creerRendezVous(
+  demande: Omit<CreerRendezVous, "patientId" | "medecinId">,
+  { patient, medecin, fin, auteur, maintenant }: { patient: PatientResume; medecin: MedecinResume; fin: string; auteur: string; maintenant: Date },
+): RendezVous {
+  const liste = etat().rendezVous;
+  const rdv: RendezVous = {
+    id: `r-c${liste.length + 1}`,
+    patient: { id: patient.id, nom: patient.nom, prenoms: patient.prenoms, telephone: patient.telephone, sexe: patient.sexe, dateNaissance: patient.dateNaissance },
+    medecin: { id: medecin.id, nom: medecin.nom, prenoms: medecin.prenoms, specialite: medecin.specialite },
+    debut: demande.debut,
+    fin,
+    motif: demande.motif,
+    precisions: demande.precisions ?? null,
+    statut: "Planifie",
+    rappelSms: demande.rappelSms,
+    creePar: auteur,
+    creeLe: maintenant.toISOString(),
+    arriveLe: null,
+    version: nouvelleVersion(),
+  };
+  liste.push(rdv);
+  return structuredClone(rdv);
 }
 
 /**

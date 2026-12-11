@@ -258,11 +258,12 @@ export function lienAgenda({ date, vue, medecin, rdv }: EtatAgenda): string {
 
 /**
  * Prise de RDV sur un créneau libre : « /rendez-vous/nouveau?debut=… », avec `medecin` quand un seul médecin
- * est libre à cette heure (sinon l'écran de prise de RDV fera choisir).
+ * est libre à cette heure (sinon l'écran de prise de RDV fera choisir), et `retour` (page où revenir après).
  */
-export function lienReservation(creneau: CreneauLibre): string {
+export function lienReservation(creneau: CreneauLibre, retour?: string | null): string {
   const params = new URLSearchParams();
   if (creneau.medecinIds.length === 1) params.set("medecin", creneau.medecinIds[0]);
   params.set("debut", creneau.debut);
+  if (retour) params.set("retour", retour);
   return `${ROUTE_NOUVEAU_RDV}?${params}`;
 }

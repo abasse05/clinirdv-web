@@ -6,7 +6,7 @@ import { AppointmentActions } from "@/components/rdv/AppointmentActions";
 import { ArrivalBadge } from "@/components/rdv/AppointmentCard";
 import { Button, buttonClasses } from "@/components/ui/Button";
 import { StatusBadge } from "@/components/ui/StatusBadge";
-import { formatDateTitre, formatHeure, formatJourMois, nomMedecin, nomPatient } from "@/lib/format";
+import { formatDateLongue, formatDateTitre, formatHeure, formatJour, formatJourMois, nomMedecin, nomPatient } from "@/lib/format";
 import { formatInternational } from "@/lib/phone";
 import { refusArrivee } from "@/lib/regles-rdv";
 import { STATUT_LIBELLES, type RendezVous } from "@/lib/types";
@@ -46,10 +46,49 @@ export function BoutonArrivee({
   );
 }
 
+/** Reprogrammation proposée pour un RDV (Secrétaire, Admin, RDV déplaçable) : lien vers l'assistant et créneaux proches. */
+export type Reprogrammation = {
+  /** Assistant de prise de RDV en mode reprogrammation, étape créneau. */
+  lien: string;
+  /** Prochains créneaux libres du même médecin (semaine affichée), chacun menant à la confirmation. */
+  proposes: { debut: string; href: string }[];
+};
+
+/** Bloc « Reprogrammer — prochains créneaux libres » (C-Bureau-Agenda). */
+function BlocReprogrammer({ reprogrammation }: { reprogrammation: Reprogrammation }) {
+  return (
+    <section aria-labelledby="titre-reprogrammer" className="flex flex-col gap-2">
+      <h3 id="titre-reprogrammer" className="text-detail font-bold uppercase tracking-wider text-texte-2">
+        Reprogrammer — prochains créneaux libres
+      </h3>
+      {reprogrammation.proposes.length > 0 ? (
+        <ul className="grid grid-cols-[repeat(auto-fill,minmax(120px,1fr))] gap-2">
+          {reprogrammation.proposes.map((c) => (
+            <li key={c.debut}>
+              <Link
+                href={c.href}
+                aria-label={`Déplacer au ${formatDateLongue(c.debut)} à ${formatHeure(c.debut)}`}
+                className={buttonClasses({ variant: "secondaire", size: "sm", fullWidth: true, className: "whitespace-nowrap" })}
+              >
+                {formatJour(c.debut).court} {formatJour(c.debut).numero} · {formatHeure(c.debut)}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="text-corps text-texte-2">Aucun créneau libre avec ce médecin cette semaine.</p>
+      )}
+      <Link href={reprogrammation.lien} className="inline-flex min-h-11 items-center self-start text-corps font-bold text-action underline underline-offset-2">
+        Choisir un autre créneau…
+      </Link>
+    </section>
+  );
+}
+
 /**
  * Détail d'un RDV à droite de l'agenda, sur ordinateur (C-Bureau-Agenda) : en-tête accent pâle (statut, fermer,
- * nom, date et médecin), motif, téléphone, dernière visite, « Pris par », arrivée et actions de statut.
- * Pas de « Reprogrammer » : la prise de RDV n'existe pas encore.
+ * nom, date et médecin), motif, téléphone, dernière visite, « Pris par », arrivée, actions de statut et, pour le
+ * secrétariat et l'Admin, « Reprogrammer » avec les prochains créneaux libres du médecin.
  */
 export function PanneauRendezVous({
   rdv,
@@ -58,6 +97,7 @@ export function PanneauRendezVous({
   actions,
   lienFermer,
   onArrivee,
+  reprogrammation,
 }: {
   rdv: RendezVous;
   maintenant: Date;
@@ -66,6 +106,8 @@ export function PanneauRendezVous({
   lienFermer: string;
   /** Absent pour le médecin (il ne note pas les arrivées). */
   onArrivee?: (rdv: RendezVous) => void;
+  /** Absent pour le médecin, ou si le RDV ne peut plus être déplacé (`refusReprogrammation`). */
+  reprogrammation?: Reprogrammation | null;
 }) {
   const derniereVisite = useDerniereVisite(rdv);
   return (
@@ -125,6 +167,7 @@ export function PanneauRendezVous({
           onAbsent={() => actions.marquerAbsent(rdv)}
           onAnnuler={(demande) => actions.annulerRdv(rdv, demande)}
         />
+        {reprogrammation && <BlocReprogrammer reprogrammation={reprogrammation} />}
         <Link href={lienFiche(rdv.patient.id)} className="inline-flex min-h-11 items-center self-start text-corps font-bold text-action underline underline-offset-2">
           Voir la fiche du patient
         </Link>

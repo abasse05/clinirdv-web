@@ -38,7 +38,8 @@ export function useDerniereVisite(rdv: RendezVous): { date: string | null; texte
  * Bloc propre aux écrans (pas un composant du kit) ; ouvert par `?rdv=<id>` (« Ma journée », Agenda).
  * - `retour` : lien du haut (« Ma journée » par défaut) ;
  * - `avecMedecin` : ligne « Médecin » (secrétariat, agenda de tous les médecins) ;
- * - `arrivee` : bouton « Patient arrivé » (secrétariat), au-dessus des actions de statut.
+ * - `arrivee` : bouton « Patient arrivé » (secrétariat), au-dessus des actions de statut ;
+ * - `onReprogrammer` : bouton « Reprogrammer » (secrétariat, Admin, RDV encore déplaçable).
  */
 export function DetailRendezVous({
   rdv,
@@ -47,6 +48,7 @@ export function DetailRendezVous({
   retour = { href: ACCUEIL, libelle: "Ma journée" },
   avecMedecin = false,
   arrivee,
+  onReprogrammer,
 }: {
   rdv: RendezVous;
   maintenant: Date;
@@ -54,6 +56,7 @@ export function DetailRendezVous({
   retour?: { href: string; libelle: string };
   avecMedecin?: boolean;
   arrivee?: React.ReactNode;
+  onReprogrammer?: () => void;
 }) {
   const derniereVisite = useDerniereVisite(rdv);
   const sexe = rdv.patient.sexe === "Femme" ? "Femme" : "Homme";
@@ -126,6 +129,7 @@ export function DetailRendezVous({
           onHonorer={() => actions.marquerHonore(rdv)}
           onAbsent={() => actions.marquerAbsent(rdv)}
           onAnnuler={(demande) => actions.annulerRdv(rdv, demande)}
+          onReprogrammer={onReprogrammer}
         />
       </section>
     </div>

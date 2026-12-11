@@ -35,6 +35,7 @@ import {
 } from "@/lib/patients";
 import { digitsOnly, estTelephoneAffiche, formatInternational } from "@/lib/phone";
 import { useEnLigne } from "@/lib/query/en-ligne";
+import { retourAvecPatient } from "@/lib/prise-rdv";
 import { useCreerPatient, useModifierPatient } from "@/lib/query/mutations";
 import { requetes } from "@/lib/query/requetes";
 import {
@@ -228,7 +229,16 @@ function AvertissementConflit({
   );
 }
 
-function Formulaire({ patient, recharger }: { patient: Patient | null; recharger: () => Promise<Patient | undefined> }) {
+function Formulaire({
+  patient,
+  recharger,
+  retour = null,
+}: {
+  patient: Patient | null;
+  recharger: () => Promise<Patient | undefined>;
+  /** Création lancée depuis la prise de RDV : on y revient avec le nouveau patient (et « Annuler » y ramène). */
+  retour?: string | null;
+}) {
   const router = useRouter();
   const maintenant = useMaintenant();
   const enLigne = useEnLigne();
@@ -257,7 +267,7 @@ function Formulaire({ patient, recharger }: { patient: Patient | null; recharger
   const recapitulatif = base ? diffPatient(donneesDe(base), enCoursDeSaisie).changements : [];
   const sansChangement = !creation && recapitulatif.length === 0;
   const date = lireDateSaisie(saisie.date, maintenant);
-  const lienAnnuler = base ? lienPatients({ patient: base.id }) : ROUTE_PATIENTS;
+  const lienAnnuler = base ? lienPatients({ patient: base.id }) : (retour ?? ROUTE_PATIENTS);
   const libelleEnregistrer = creation ? "Enregistrer le patient" : "Enregistrer les modifications";
 
   // Après un essai refusé : focus sur le premier champ en erreur (ordre du formulaire).
@@ -289,7 +299,7 @@ function Formulaire({ patient, recharger }: { patient: Patient | null; recharger
           })
         : await creer.mutateAsync({ ...donnees, ...(confirmes.length ? { doublonsConfirmes: confirmes } : {}) });
       show({ kind: "succes", message: base ? `Dossier de ${nomPatient(resultat)} modifié.` : `Dossier de ${nomPatient(resultat)} créé.` });
-      router.push(lienPatients({ patient: resultat.id }));
+      router.push((!base && retourAvecPatient(retour, resultat.id)) || lienPatients({ patient: resultat.id }));
     } catch (erreur) {
       if (erreur instanceof ApiError) {
         if (erreur.doublonPossible) {
@@ -479,17 +489,17 @@ function Formulaire({ patient, recharger }: { patient: Patient | null; recharger
 }
 
 /** En-têtes mobile (Annuler, titre) et ordinateur (fil d'Ariane, titre, dossier), puis le formulaire. */
-export function EcranFormulairePatient({ patientId }: { patientId: string | null }) {
+export function EcranFormulairePatient({ patientId, retour = null }: { patientId: string | null; retour?: string | null }) {
   const creation = patientId === null;
   const fiche = useQuery({ ...requetes.patient(patientId ?? ""), enabled: !!patientId });
   const patient = fiche.data ?? null;
 
   const titre = creation ? "Nouveau patient" : "Modifier le patient";
-  const lienAnnuler = patientId ? lienPatients({ patient: patientId }) : ROUTE_PATIENTS;
+  const lienAnnuler = patientId ? lienPatients({ patient: patientId }) : (retour ?? ROUTE_PATIENTS);
 
   let contenu: ReactNode;
   if (creation) {
-    contenu = <Formulaire patient={null} recharger={async () => undefined} />;
+    contenu = <Formulaire patient={null} recharger={async () => undefined} retour={retour} />;
   } else if (!patientId) {
     contenu = (
       <ErrorState

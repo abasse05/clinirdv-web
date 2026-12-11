@@ -8,11 +8,12 @@ import { Button, buttonClasses } from "@/components/ui/Button";
 import { ErrorState, Notice, Skeleton, SkeletonList } from "@/components/ui/States";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { ApiError, messageErreur } from "@/lib/api";
-import { ROUTE_NOUVEAU_RDV, lienAgenda } from "@/lib/agenda";
+import { lienAgenda } from "@/lib/agenda";
+import { lienPriseRdv } from "@/lib/prise-rdv";
 import { cn } from "@/lib/cn";
 import { formatAge, formatCompte, formatDateSimple, formatDateTitre, formatHeure, nomMedecin, nomPatient } from "@/lib/format";
 import { jourIso } from "@/lib/horloge";
-import { lienModifierPatient } from "@/lib/patients";
+import { lienModifierPatient, lienPatients } from "@/lib/patients";
 import { formatInternational } from "@/lib/phone";
 import type { HistoriquePatient, Patient, RendezVous } from "@/lib/types";
 import { ErreurChargement } from "../_accueil/communs";
@@ -56,7 +57,8 @@ function Entete({
   const ecran = disposition === "ecran";
   const nom = nomPatient(patient);
   const Titre = ecran ? "h1" : "h2";
-  const nouveauRdv = `${ROUTE_NOUVEAU_RDV}?${new URLSearchParams({ patient: patient.id })}`;
+  // Après la prise de RDV, retour à cette fiche.
+  const nouveauRdv = lienPriseRdv({ patient: patient.id, retour: lienPatients({ patient: patient.id }) });
   // Panneau (320 px) : libellés seuls, pour que « Nouveau RDV » tienne sur une ligne.
   const modifier = (
     <Link href={lienModifierPatient(patient.id)} className={buttonClasses({ variant: "secondaire", size: "sm", fullWidth: !ecran, className: "shrink-0 whitespace-nowrap" })}>

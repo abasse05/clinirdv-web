@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   accorder,
+  formatJourHeureProche,
+  formatJourProche,
   formatAge,
   formatBarreHeure,
   formatBarreJour,
@@ -252,5 +254,20 @@ describe("périodes (vue d’ensemble Admin)", () => {
   it("formatBarreSemaine : plage, ou jour unique", () => {
     expect(formatBarreSemaine(49, "2026-12-01", "2026-12-05")).toEqual({ libelle: "S49", long: "semaine 49, du 1er au 5 décembre" });
     expect(formatBarreSemaine(53, "2026-12-31", "2026-12-31")).toEqual({ libelle: "S53", long: "semaine 53, le 31 décembre" });
+  });
+});
+
+describe("formatJourProche (premier créneau libre)", () => {
+  it("aujourd’hui, demain, puis jour en toutes lettres (changement de mois et d’année)", () => {
+    expect(formatJourProche("2026-12-07T11:30:00Z", "2026-12-07")).toBe("aujourd’hui");
+    expect(formatJourProche("2026-12-08T08:30:00Z", "2026-12-07")).toBe("demain");
+    expect(formatJourProche("2026-12-09T08:30:00Z", "2026-12-07")).toBe("mercredi 9 décembre");
+    expect(formatJourProche("2027-01-01T08:00:00Z", "2026-12-31")).toBe("demain");
+    expect(formatJourProche("2026-12-06T23:59:00Z", "2026-12-07")).toBe("dimanche 6 décembre");
+  });
+
+  it("avec l’heure", () => {
+    expect(formatJourHeureProche("2026-12-07T11:30:00Z", "2026-12-07")).toBe("aujourd’hui à 11h30");
+    expect(formatJourHeureProche("2026-12-15T08:30:00Z", "2026-12-07")).toBe("mardi 15 décembre à 08h30");
   });
 });

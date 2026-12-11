@@ -48,6 +48,7 @@ export const NAVIGATION: Record<Role, { sidebar: NavItem[]; tabs: NavItem[] }> =
       { href: "/", label: "Tableau de bord", short: "Accueil", icon: "home" },
       { href: "/agenda", label: "Agenda", short: "Agenda", icon: "calendar" },
       { href: "/patients", label: "Patients", short: "Patients", icon: "users" },
+      { href: "/rendez-vous/nouveau", label: "Nouveau rendez-vous", short: "Nouveau", icon: "plus" },
       { href: "/admin/medecins", label: "Médecins", short: "Médecins", icon: "stethoscope" },
       { href: "/admin/comptes", label: "Comptes", short: "Comptes", icon: "key" },
       { href: "/admin/journal", label: "Journal d’audit", short: "Journal", icon: "journal" },

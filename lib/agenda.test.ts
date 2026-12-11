@@ -226,4 +226,10 @@ describe("liens", () => {
     );
     expect(lienReservation({ debut: iso(LUNDI, "11:30"), medecinIds: ["m-bf", "m-km"] })).toBe("/rendez-vous/nouveau?debut=2026-12-07T11%3A30%3A00.000Z");
   });
+
+  it("lienReservation : page de retour transmise", () => {
+    expect(lienReservation({ debut: iso(LUNDI, "11:30"), medecinIds: ["m-bf"] }, "/agenda?date=2026-12-07&vue=jour")).toBe(
+      "/rendez-vous/nouveau?medecin=m-bf&debut=2026-12-07T11%3A30%3A00.000Z&retour=%2Fagenda%3Fdate%3D2026-12-07%26vue%3Djour",
+    );
+  });
 });

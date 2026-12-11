@@ -1,6 +1,6 @@
 # Rendez-vous — règles pour l’API .NET
 
-Cahier des charges des rendez-vous, tiré des tableaux de bord (étape 4) : lecture, convention des modifications (§ 6), arrivée en salle d’attente (§ 7), statut Honoré / Absent (§ 8), annulation (§ 9), restauration (§ 10) et corrections à venir (§ 11). La création et la reprogrammation seront ajoutées avec leurs écrans, en suivant le § 6.
+Cahier des charges des rendez-vous : lecture (§ 1 et 14), convention des modifications (§ 6), arrivée en salle d’attente (§ 7), statut Honoré / Absent (§ 8), annulation (§ 9), restauration (§ 10), corrections à venir (§ 11), prise de RDV (§ 12) et reprogrammation (§ 13).
 
 ## Contexte
 
@@ -74,9 +74,11 @@ Cahier des charges des rendez-vous, tiré des tableaux de bord (étape 4) : lect
 |---|---|---|
 | Version périmée (modifié sur un autre poste) | 409 | `urn:clinirdv:probleme:version-perimee` |
 | Action impossible dans l’état actuel (RDV annulé, déjà arrivé…) | 409 | `urn:clinirdv:probleme:etat-incompatible`, avec l’extension `raison` |
-| Créneau déjà pris (création, reprogrammation) | 409 | `about:blank`, avec `creneauxProposes` |
+| Créneau déjà pris (création, reprogrammation) | 409 | `urn:clinirdv:probleme:creneau-pris`, avec `creneauxProposes` |
+| Patient déjà attendu sur un créneau qui chevauche (création, reprogrammation) | 409 | `urn:clinirdv:probleme:patient-indisponible` |
+| Créneau impossible (passé, dimanche, hors horaires, au-delà de 90 jours, médecin inactif, inchangé) | 422 | `urn:clinirdv:probleme:creneau-invalide`, avec l’extension `raison` |
 
-- **Extension `raison`** (409 `etat-incompatible` uniquement) : code stable de la règle qui refuse l’action, pour les tests et le support. Valeurs : `RAISONS_REFUS` dans `lib/types.ts`, détaillées aux § 7 à 10. Le front affiche le `detail` et ne dépend pas de `raison`.
+- **Extension `raison`** (409 `etat-incompatible` et 422 `creneau-invalide`) : code stable de la règle qui refuse l’action, pour les tests et le support. Valeurs : `RAISONS_REFUS` dans `lib/types.ts`, détaillées aux § 7 à 13. Le front affiche le `detail` et ne dépend pas de `raison`.
 
   ```json
   { "type": "urn:clinirdv:probleme:etat-incompatible", "title": "Action impossible", "status": 409,
@@ -186,6 +188,59 @@ Au-delà du délai de restauration, une erreur de statut (patient marqué absent
 
 Ni route, ni écran pour l’instant : à concevoir avec l’écran de gestion (G-*) ou le journal (J-*).
 
+### 12. Prise de rendez-vous
+
+```
+POST /rendez-vous      { patientId, medecinId, debut, motif, precisions?, rappelSms }      (CreerRendezVous)
+```
+
+- **Droits** : **Secrétaire et Admin**. Médecin → **403** (il passe par le secrétariat). Sans jeton → **401**.
+- **400** (ProblemDetails avec `errors` par champ) : `patientId` ou `medecinId` absent, mal formé ou inconnu ; `debut` absent ou qui n’est pas un instant ISO 8601 en UTC (`2026-12-08T10:00:00Z`) ; `motif` vide ou de plus de **120** caractères (espaces de début et de fin retirés, espaces multiples réduits) ; `precisions` de plus de **250** caractères (vide → `null`) ; `rappelSms` non booléen (absent → `false`). Le BFF le vérifie déjà avant de relayer (`lireDemandeRdv`, `lib/prise-rdv.ts`).
+- **422 `creneau-invalide`**, extension `raison`, dans cet ordre :
+
+| Règle | `raison` |
+|---|---|
+| le médecin est actif | `medecin-inactif` |
+| le début est **strictement après** maintenant (un créneau qui commence maintenant est déjà passé) | `creneau-passe` |
+| pas le dimanche (clinique fermée), jour pris en heure d’Abidjan | `creneau-dimanche` |
+| au plus **90 jours** à l’avance : jour du RDV ≤ aujourd’hui + 90 (le 90ᵉ jour est permis, le 91ᵉ refusé) | `creneau-trop-loin` |
+| un début de la grille du médecin : dans une de ses plages du jour, aligné sur `dureeCreneau` à partir du début de la plage, fini avant la fin de la plage (donc jamais pendant la pause) | `creneau-hors-horaires` |
+
+- **409 `creneau-pris`** : un RDV **non annulé** du même médecin chevauche `[debut, debut + dureeCreneau[` (un RDV annulé libère son créneau). Le corps porte `creneauxProposes` : les **3 prochains créneaux libres** du même médecin à partir du créneau demandé, jamais passés ni le dimanche, dans la limite des 90 jours (`Creneau` avec `debut`, `fin`, `disponible: true` ; moins de 3, voire aucun, s’il n’y en a pas). Le conflit est journalisé (type `Conflit`, « Conflit de créneau »).
+- **409 `patient-indisponible`** : le patient a déjà un RDV **non annulé** qui chevauche ce créneau, **quel que soit le médecin**. Deux RDV bout à bout (10h00 – 10h30 puis 10h30 – 11h00) ne se chevauchent pas. `detail` sans donnée patient ni médecin.
+- Le créneau pris l’emporte sur le patient indisponible : un double envoi du même RDV donne `creneau-pris`.
+- **201** : le `RendezVous` créé (`statut` `Planifie`, `fin` = `debut` + `dureeCreneau` du médecin, `creePar` = nom de l’utilisateur du jeton, `creeLe` = maintenant, `arriveLe` `null`), en-têtes `ETag` (version) et `Location: /rendez-vous/{id}`.
+- **Rappel par SMS** : `rappelSms` est **enregistré et journalisé**, rien de plus dans la réponse ; l’envoi (la veille) est fait par l’API, de façon asynchrone. En démo, aucun SMS n’est envoyé et l’interface n’annonce jamais d’envoi.
+- **Journal** : type `Creation`, action « Création de RDV », entité « Nom Prénoms · mar. 8 déc. 10h00 », changements « Créneau » (« mar. 8 déc. 10h00 – 10h30 »), « Médecin », « Motif », « Précisions », « Rappel SMS demandé » (« Oui » / « Non »).
+- Règles pures : `refusCreneau`, `rdvSurCreneau`, `rdvDuPatientSurCreneau`, `prochainsCreneauxLibres`, `finCreneau` (`lib/regles-creneau.ts`), testées dans `lib/regles-creneau.test.ts`.
+
+### 13. Reprogrammation
+
+```
+PATCH /rendez-vous/{id}/creneau      { debut }      If-Match: "<version>"
+```
+
+Déplacement **du même RDV** (même `id`, même médecin, même patient, même motif) sur un autre créneau : ce n’est ni une annulation ni une création.
+
+- **Droits** : **Secrétaire et Admin** ; Médecin → **403**. **400** : `id`, `If-Match` (§ 6), `debut` absent ou mal formé. **404**. **409 `version-perimee`**.
+- **409 `etat-incompatible`**, dans cet ordre (`refusReprogrammation`, `lib/regles-rdv.ts`) :
+
+| Règle | `raison` |
+|---|---|
+| le RDV est `Planifie` | `statut-non-planifie` |
+| il n’a pas commencé (début strictement après maintenant) | `rdv-commence` |
+| le patient n’est pas en salle d’attente (`arriveLe` vide) | `patient-arrive` |
+
+- **422 `creneau-invalide`** : `creneau-identique` si `debut` est le début actuel, puis les mêmes règles qu’au § 12.
+- **409 `creneau-pris`** et **409 `patient-indisponible`** : comme au § 12, le RDV déplacé étant exclu du contrôle (il ne s’occupe pas lui-même). Les créneaux proposés n’incluent jamais son créneau actuel.
+- **200** : le `RendezVous` déplacé (`debut`, `fin` = `debut` + `dureeCreneau`), nouvelle `version`, en-tête `ETag`. `creePar`, `creeLe`, `rappelSms` inchangés.
+- Un changement de statut mémorisé pour la restauration (§ 10) ne peut plus être restauré après un déplacement (la version a changé : `aucun-changement`).
+- **Journal** : type `Modification`, action « Reprogrammation de RDV », entité au nouveau créneau, changement « Créneau » avant → après (« mar. 8 déc. 10h30 – 11h00 » → « mer. 9 déc. 09h30 – 10h00 »).
+
+### 14. Lecture d’un rendez-vous
+
+`GET /rendez-vous/{id}` → **200** : le `RendezVous`, en-tête `ETag`. Tous les rôles ; un médecin ne lit que ses propres RDV (**403** sinon, comme au § 3). **400** (`id` mal formé), **401**, **404**. Sert l’écran de reprogrammation, qui a besoin de la version à jour.
+
 ## Côté front
 
 - Lecture : `listerRendezVous({ du, au, medecinId })` (`lib/services/rendez-vous.ts`), requête `requetes.rendezVous(...)` (`lib/query/requetes.ts`).
@@ -193,4 +248,5 @@ Ni route, ni écran pour l’instant : à concevoir avec l’écran de gestion (
 - Statut, annulation, restauration : `changerStatut(id, version, statut)`, `annulerRendezVous(id, version, demande)`, `restaurerStatut(id, version)` ; mutations `useStatutRdv()` → `{ honorer, absent, annuler, restaurer }` (`lib/query/mutations.ts`), optimistes, invalidation de `cles.rendezVous.tout` et de `cles.patients.tout` (dernière visite).
 - Les règles des § 7 à 10 sont codées une seule fois dans `lib/regles-rdv.ts` (`refusStatut`, `refusAnnulation`, `refusArrivee`, `refusRestauration`, `MESSAGES_REFUS`, `DELAI_RESTAURATION_MS`), testées dans `lib/regles-rdv.test.ts` : les routes de démo les appliquent, `AppointmentActions` (prop `maintenant`) désactive les boutons correspondants et explique pourquoi.
 - Toute nouvelle mutation versionnée suit le même modèle : service avec `enTeteVersion`, `ApiError.versionPerimee` pour reconnaître le 409 de version.
+- Prise de RDV et reprogrammation : `creerRendezVous(demande)`, `reprogrammerRendezVous(id, version, debut)`, `lireRendezVous(id)` ; mutations `useCreerRendezVous()` (sans affichage optimiste : le serveur peut refuser le créneau) et `useReprogrammerRdv()` (optimiste) ; `ApiError.creneauPris`, `patientIndisponible`, `creneauInvalide`. Écran : `/rendez-vous/nouveau` (assistant en 5 étapes, `?rdv=<id>` pour reprogrammer), URL et validation dans `lib/prise-rdv.ts`, règles de créneau partagées avec le serveur dans `lib/regles-creneau.ts`.
 - « Aujourd’hui » est calculé par l’horloge de l’application (`useAujourdhui()`), figée en mode démo au lundi 7 décembre 2026, 09h20, ou à l’instant de `DEMO_MAINTENANT` (mode démo seulement, voir `.env.example`).

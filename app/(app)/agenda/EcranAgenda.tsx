@@ -26,6 +26,9 @@ import { cn } from "@/lib/cn";
 import { formatMois, formatPeriode, nomMedecin } from "@/lib/format";
 import { ajouterJours, jourDeSemaine, numeroSemaine, plageSemaine } from "@/lib/horloge";
 import { decalerPeriode } from "@/lib/periodes";
+import { lienReprogrammation } from "@/lib/prise-rdv";
+import { prochainsCreneauxLibres } from "@/lib/regles-creneau";
+import { refusReprogrammation } from "@/lib/regles-rdv";
 import { useEnLigne } from "@/lib/query/en-ligne";
 import { requetes } from "@/lib/query/requetes";
 import type { RendezVous } from "@/lib/types";
@@ -35,7 +38,7 @@ import { useActionsRdv } from "../_accueil/useActionsRdv";
 import { useNoterArrivee } from "../_accueil/useNoterArrivee";
 import { FiltreMedecins } from "./FiltreMedecins";
 import { GrilleSemaine, ListeJour, SemaineMobile, resumeAgenda } from "./ListesAgenda";
-import { BoutonArrivee, PanneauRendezVous } from "./PanneauRendezVous";
+import { BoutonArrivee, PanneauRendezVous, type Reprogrammation } from "./PanneauRendezVous";
 
 /*
  * Agenda, vues jour et semaine (C-Bureau-Agenda, BL-Agenda, C-Mobile 03, E-Etats).
@@ -123,7 +126,22 @@ export function EcranAgenda({
   const lienRdv = (id: string) => lien({ rdv: id });
   const lienJour = (jour: string) => lien({ date: jour, vue: "jour", rdv: null });
   const surAujourdhui = vue === "jour" ? date === aujourdhui : semaine.du <= aujourdhui && aujourdhui <= semaine.au;
-  const commun = { maintenant, peutReserver: !estMedecin, lienRdv, nomsMedecins };
+  const commun = { maintenant, peutReserver: !estMedecin, lienRdv, nomsMedecins, lienRetour: lien({ rdv: null }) };
+
+  /**
+   * « Reprogrammer » (Secrétaire, Admin) : RDV encore déplaçable (`refusReprogrammation`), assistant de prise de RDV
+   * à l'étape créneau, et les 3 prochains créneaux libres du même médecin dans la semaine affichée.
+   */
+  const reprogrammation = (rdv: RendezVous): Reprogrammation | null => {
+    if (estMedecin || refusReprogrammation(rdv, maintenant) !== null) return null;
+    const retour = lien({ rdv: rdv.id });
+    const fiche = fiches?.find((m) => m.id === rdv.medecin.id);
+    const proposes = fiche && rdvs.data ? prochainsCreneauxLibres(fiche, maintenant.toISOString(), rdvs.data, maintenant, { au: semaine.au }) : [];
+    return {
+      lien: lienReprogrammation(rdv.id, { retour }),
+      proposes: proposes.map((c) => ({ debut: c.debut, href: lienReprogrammation(rdv.id, { debut: c.debut, retour }) })),
+    };
+  };
 
   const resume =
     vue === "jour"
@@ -236,6 +254,8 @@ export function EcranAgenda({
     </div>
   );
 
+  const reprogrammable = (rdv: RendezVous) => !estMedecin && refusReprogrammation(rdv, maintenant) === null;
+
   const detailMobile = (rdv: RendezVous) => (
     <DetailRendezVous
       rdv={rdv}
@@ -244,6 +264,7 @@ export function EcranAgenda({
       retour={{ href: lien({ rdv: null }), libelle: "Agenda" }}
       avecMedecin={!estMedecin}
       arrivee={!estMedecin && <BoutonArrivee rdv={rdv} aujourdhui={aujourdhui} onArrivee={noterArrivee} />}
+      onReprogrammer={reprogrammable(rdv) ? () => router.push(lienReprogrammation(rdv.id, { retour: lien({ rdv: rdv.id }) })) : undefined}
     />
   );
 
@@ -425,6 +446,7 @@ export function EcranAgenda({
                     actions={actions}
                     lienFermer={lien({ rdv: null })}
                     onArrivee={estMedecin ? undefined : noterArrivee}
+                    reprogrammation={reprogrammation(choisi)}
                   />
                 ) : rdvs.data ? (
                   <div className={PANNEAU}>{rdvIntrouvable}</div>

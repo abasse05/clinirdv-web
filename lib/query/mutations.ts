@@ -1,8 +1,16 @@
 import { useMutation, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useMaintenant } from "@/components/horloge/HorlogeProvider";
 import { creerPatient, modifierPatient } from "@/lib/services/patients";
-import { annulerArrivee, annulerRendezVous, changerStatut, marquerArrivee, restaurerStatut } from "@/lib/services/rendez-vous";
-import type { AnnulerRendezVous, CreerPatient, ModifierPatient, Patient, RendezVous } from "@/lib/types";
+import {
+  annulerArrivee,
+  annulerRendezVous,
+  changerStatut,
+  creerRendezVous,
+  marquerArrivee,
+  reprogrammerRendezVous,
+  restaurerStatut,
+} from "@/lib/services/rendez-vous";
+import type { AnnulerRendezVous, CreerPatient, CreerRendezVous, ModifierPatient, Patient, RendezVous } from "@/lib/types";
 import { cles } from "./cles";
 
 /*
@@ -47,7 +55,10 @@ function useMutationRdv<V extends CibleRendezVous>(
     onError: (_erreur, _variables, sauvegarde) => {
       sauvegarde?.listes.forEach(([cle, donnees]) => queryClient.setQueryData(cle, donnees));
     },
-    onSuccess: (rdv) => remplacerDansListes(queryClient, rdv.id, () => rdv),
+    onSuccess: (rdv) => {
+      remplacerDansListes(queryClient, rdv.id, () => rdv);
+      queryClient.setQueryData(cles.rendezVous.fiche(rdv.id), rdv);
+    },
     onSettled: () =>
       Promise.all([
         queryClient.invalidateQueries({ queryKey: cles.rendezVous.tout }),
@@ -101,6 +112,35 @@ export function useStatutRdv() {
     ),
     restaurer: useMutationRdv<CibleRendezVous>(({ id, version }) => restaurerStatut(id, version), planifie),
   };
+}
+
+/**
+ * Prise de RDV (secrétariat, Admin). Pas d'affichage optimiste : le serveur peut refuser le créneau (422, 409 pris
+ * avec propositions, 409 patient déjà attendu) et l'assistant garde la saisie. Après succès : RDV, dossiers patients
+ * (prochain RDV) et journal invalidés.
+ */
+export function useCreerRendezVous() {
+  const queryClient = useQueryClient();
+  return useMutation<RendezVous, Error, CreerRendezVous>({
+    mutationFn: creerRendezVous,
+    onSettled: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: cles.rendezVous.tout }),
+        queryClient.invalidateQueries({ queryKey: cles.patients.tout }),
+        queryClient.invalidateQueries({ queryKey: cles.audit.tout }),
+      ]),
+  });
+}
+
+/**
+ * Reprogrammation (déplacement du même RDV) : `reprogrammer.mutateAsync({ id, version, debut, fin })`.
+ * Optimiste sur les listes en cache (le RDV change d'heure), retour en arrière sur erreur.
+ */
+export function useReprogrammerRdv() {
+  return useMutationRdv<CibleRendezVous & { debut: string; fin: string }>(
+    ({ id, version, debut }) => reprogrammerRendezVous(id, version, debut),
+    (r, { debut, fin }) => ({ ...r, debut, fin }),
+  );
 }
 
 /*

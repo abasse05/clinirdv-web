@@ -4,6 +4,7 @@ import {
   MESSAGES_REFUS,
   refusAnnulation,
   refusArrivee,
+  refusReprogrammation,
   refusRestauration,
   refusStatut,
   type ChangementRestaurable,
@@ -137,6 +138,28 @@ describe("refusRestauration", () => {
 
   it("délai de restauration : 5 minutes", () => {
     expect(DELAI_RESTAURATION_MS).toBe(5 * 60_000);
+  });
+});
+
+describe("refusReprogrammation", () => {
+  it.each(NON_PLANIFIES)("RDV %s → statut-non-planifie", (statut) => {
+    expect(refusReprogrammation({ ...A_VENIR, statut }, MAINTENANT)).toBe("statut-non-planifie");
+  });
+
+  it.each<[string, RaisonRefus | null, Rdv]>([
+    ["à venir", null, A_VENIR],
+    ["début dans 1 ms", null, DEBUT_DANS_1_MS],
+    ["début = maintenant (cas limite)", "rdv-commence", DEBUT_MAINTENANT],
+    ["en cours", "rdv-commence", EN_COURS],
+    ["passé", "rdv-commence", PASSE],
+    ["à venir, patient arrivé", "patient-arrive", arrive(A_VENIR)],
+    ["commencé l’emporte sur « patient arrivé »", "rdv-commence", arrive(EN_COURS)],
+  ])("%s → %s", (_, attendu, r) => {
+    expect(refusReprogrammation(r, MAINTENANT)).toBe(attendu);
+  });
+
+  it("statut l’emporte sur « commencé »", () => {
+    expect(refusReprogrammation({ ...PASSE, statut: "Honore" }, MAINTENANT)).toBe("statut-non-planifie");
   });
 });
 

@@ -2,7 +2,7 @@
 
 Vérifications manuelles, hors build : rien ici n’est importé par l’application.
 
-Les règles des modules purs (`lib/regles-rdv.ts`, `lib/patients.ts`, `lib/statistiques.ts`, `lib/periodes.ts`, `lib/horloge.ts`, `lib/format.ts`, `lib/phone.ts`, `lib/navigation.ts`), la session signée et le magasin de démo sont testés par **`yarn test`** (Vitest, fichiers `*.test.ts` à côté de chaque module). Ce dossier ne garde que les tests d’API par `curl`, qui demandent un serveur lancé.
+Les règles des modules purs (`lib/regles-rdv.ts`, `lib/regles-creneau.ts`, `lib/prise-rdv.ts`, `lib/patients.ts`, `lib/statistiques.ts`, `lib/periodes.ts`, `lib/horloge.ts`, `lib/format.ts`, `lib/phone.ts`, `lib/navigation.ts`), la session signée et le magasin de démo sont testés par **`yarn test`** (Vitest, fichiers `*.test.ts` à côté de chaque module). Ce dossier ne garde que les tests d’API par `curl`, qui demandent un serveur lancé.
 
 ## `tests-stats.sh` — route `GET /api/statistiques/activite`
 
@@ -29,4 +29,15 @@ Liste et recherche (nom, téléphone, totaux, tri, pagination), fiche et `ETag`,
 ```bash
 scripts/verif/tests-patients.sh
 B=http://localhost:3001 scripts/verif/tests-patients.sh
+```
+
+## `tests-rdv.sh` — prise de RDV, reprogrammation, restauration d’un créneau repris
+
+`POST /api/rendez-vous` (accès, validation par champ, chaque `422 creneau-invalide`, `409 creneau-pris` avec les 3 créneaux proposés et la ligne « Conflit de créneau » du journal, `409 patient-indisponible`, `201` avec `ETag`, `Location`, `creePar` et journal, RDV bout à bout, 90ᵉ jour), `GET /api/rendez-vous/{id}` (droits, 400, 404), `PATCH /api/rendez-vous/{id}/creneau` (`If-Match`, 403, 404, version périmée, `creneau-identique`, état incompatible, créneau pris sans proposer le créneau actuel, patient indisponible, `200` et journal avant → après, ancien créneau libéré, Admin) et la restauration refusée `creneau-repris` (`docs/api/regles-rendez-vous.md`, § 10, 12 à 14).
+
+**Prérequis :** les mêmes que `tests-stats.sh`. Le script **crée, déplace et annule** des RDV : le lancer sur un serveur fraîchement (re)démarré, **après** `tests-stats.sh` et `tests-patients.sh`.
+
+```bash
+scripts/verif/tests-stats.sh && scripts/verif/tests-patients.sh && scripts/verif/tests-rdv.sh
+B=http://localhost:3001 scripts/verif/tests-rdv.sh
 ```

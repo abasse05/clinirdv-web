@@ -215,14 +215,29 @@ export type PageResult<T> = {
   taillePage: number;
 };
 
+/**
+ * Corps de POST /api/rendez-vous. `fin` est calculée par le serveur (début + `dureeCreneau` du médecin) ;
+ * « Pris par » est l'utilisateur de la session. `rappelSms` est enregistré et journalisé, rien de plus.
+ */
 export type CreerRendezVous = {
   patientId: string;
   medecinId: string;
+  /** Instant ISO du début, ex. "2026-12-08T10:00:00.000Z". */
   debut: string;
+  /** 120 caractères au plus (`MOTIF_RDV_MAX`). */
   motif: string;
+  /** 250 caractères au plus (`PRECISIONS_RDV_MAX`). */
   precisions?: string | null;
   rappelSms: boolean;
 };
+
+/** Corps de PATCH /api/rendez-vous/{id}/creneau (reprogrammation, même médecin). La version passe dans `If-Match`. */
+export type ReprogrammerRendezVous = { debut: string };
+
+/** Longueur maximale du motif d'un RDV. */
+export const MOTIF_RDV_MAX = 120;
+/** Longueur maximale des précisions d'un RDV. */
+export const PRECISIONS_RDV_MAX = 250;
 
 /**
  * Corps de POST /api/rendez-vous/{id}/statut. Planifié et Annulé n'y passent pas :
@@ -347,18 +362,26 @@ export type StatistiquesActivite = {
  * - `etatIncompatible` : l'action n'est pas permise dans l'état actuel (RDV annulé, déjà arrivé…) ;
  * - `doublonPossible` : un patient existant a le même téléphone, ou les mêmes nom, prénoms et date de naissance
  *   (extension `doublons`) ; à confirmer par `doublonsConfirmes`.
- * Un créneau pris se reconnaît à `creneauxProposes`. Sinon `type` vaut "about:blank".
+ * - `creneauPris` (409) : le créneau demandé est occupé ; `creneauxProposes` = les 3 prochains créneaux libres
+ *   du même médecin ;
+ * - `patientIndisponible` (409) : le patient a déjà un RDV qui chevauche ce créneau (même avec un autre médecin) ;
+ * - `creneauInvalide` (422) : le créneau ne peut pas être réservé (passé, dimanche, hors horaires, au-delà de 90 jours,
+ *   médecin inactif), avec `raison`.
+ * Sinon `type` vaut "about:blank".
  */
 export const TYPES_PROBLEME = {
   versionPerimee: "urn:clinirdv:probleme:version-perimee",
   etatIncompatible: "urn:clinirdv:probleme:etat-incompatible",
   doublonPossible: "urn:clinirdv:probleme:doublon-possible",
+  creneauPris: "urn:clinirdv:probleme:creneau-pris",
+  patientIndisponible: "urn:clinirdv:probleme:patient-indisponible",
+  creneauInvalide: "urn:clinirdv:probleme:creneau-invalide",
 } as const;
 
 /**
- * Raison stable d'un refus 409 `etat-incompatible` (extension `raison` du ProblemDetails),
+ * Raison stable d'un refus 409 `etat-incompatible` ou 422 `creneau-invalide` (extension `raison` du ProblemDetails),
  * pour les tests et le support ; le `detail` porte la phrase à afficher.
- * Règles : lib/regles-rdv.ts et docs/api/regles-rendez-vous.md (§ 7 à 10).
+ * Règles : lib/regles-rdv.ts, lib/regles-creneau.ts et docs/api/regles-rendez-vous.md (§ 7 à 13).
  */
 export const RAISONS_REFUS = [
   // Statut, annulation
@@ -375,6 +398,15 @@ export const RAISONS_REFUS = [
   "pas-aujourdhui",
   "deja-arrive",
   "non-arrive",
+  // Reprogrammation (409 etat-incompatible)
+  "rdv-commence",
+  // Créneau demandé (422 creneau-invalide), création et reprogrammation
+  "medecin-inactif",
+  "creneau-passe",
+  "creneau-dimanche",
+  "creneau-trop-loin",
+  "creneau-hors-horaires",
+  "creneau-identique",
 ] as const;
 export type RaisonRefus = (typeof RAISONS_REFUS)[number];
 
@@ -387,10 +419,11 @@ export type ProblemDetails = {
   title: string;
   status: number;
   detail?: string;
-  /** Avec `type` = `etat-incompatible` : la règle qui refuse l'action. */
+  /** Avec `type` = `etat-incompatible` ou `creneau-invalide` : la règle qui refuse l'action. */
   raison?: RaisonRefus;
   /** Erreurs de validation par champ (status 400). */
   errors?: Record<string, string[]>;
+  /** Avec `type` = `creneau-pris` : les 3 prochains créneaux libres du même médecin (`disponible` vaut vrai). */
   creneauxProposes?: Creneau[];
   /** Avec `type` = `doublon-possible` : les patients existants qui ressemblent à la saisie. */
   doublons?: DoublonPatient[];

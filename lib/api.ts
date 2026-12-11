@@ -33,7 +33,7 @@ export class ApiError extends Error {
   get accesRefuse() {
     return this.status === 403;
   }
-  /** 409 : créneau pris entre-temps, ou version périmée. */
+  /** 409 : créneau pris entre-temps, patient déjà attendu, version périmée, action impossible, doublon possible. */
   get conflit() {
     return this.status === 409;
   }
@@ -44,6 +44,18 @@ export class ApiError extends Error {
   /** 409 `doublon-possible` : des patients existants ressemblent au dossier (liste dans `problem.doublons`). */
   get doublonPossible() {
     return this.status === 409 && this.problem.type === TYPES_PROBLEME.doublonPossible;
+  }
+  /** 409 `creneau-pris` : le créneau vient d'être pris ; propositions dans `problem.creneauxProposes`. */
+  get creneauPris() {
+    return this.status === 409 && this.problem.type === TYPES_PROBLEME.creneauPris;
+  }
+  /** 409 `patient-indisponible` : le patient a déjà un RDV qui chevauche ce créneau. */
+  get patientIndisponible() {
+    return this.status === 409 && this.problem.type === TYPES_PROBLEME.patientIndisponible;
+  }
+  /** 422 `creneau-invalide` : créneau passé, dimanche, hors horaires, trop loin, médecin inactif (`problem.raison`). */
+  get creneauInvalide() {
+    return this.status === 422 && this.problem.type === TYPES_PROBLEME.creneauInvalide;
   }
   /** 429 : trop de tentatives (blocage temporaire), voir `retryAfter`. */
   get tropDeTentatives() {

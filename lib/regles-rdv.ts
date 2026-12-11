@@ -5,7 +5,8 @@ import type { RaisonRefus, RendezVous } from "./types";
  * Règles de changement de statut d'un rendez-vous, partagées par les routes BFF (mode démo)
  * et par l'interface (boutons désactivés) : les deux appliquent exactement les mêmes règles.
  * Fonctions pures : « maintenant » (ou le jour courant) est toujours passé en paramètre.
- * Contrat côté API .NET : docs/api/regles-rendez-vous.md (§ 7 à 10). Tests : lib/regles-rdv.test.ts.
+ * Contrat côté API .NET : docs/api/regles-rendez-vous.md (§ 7 à 10, 13). Tests : lib/regles-rdv.test.ts.
+ * Règles du créneau demandé (création, reprogrammation) : lib/regles-creneau.ts.
  */
 
 /** Délai pendant lequel l'auteur d'un changement de statut peut l'annuler (« Annuler » du toast). */
@@ -24,6 +25,13 @@ export const MESSAGES_REFUS: Record<RaisonRefus, string> = {
   "pas-aujourdhui": "L’arrivée d’un patient ne se note que le jour de son rendez-vous.",
   "deja-arrive": "Ce patient est déjà en salle d’attente.",
   "non-arrive": "L’arrivée de ce patient n’est pas enregistrée.",
+  "rdv-commence": "Ce rendez-vous a déjà commencé : il ne peut plus être déplacé.",
+  "medecin-inactif": "Ce médecin ne consulte pas en ce moment : choisissez un autre médecin.",
+  "creneau-passe": "Ce créneau est déjà passé : choisissez-en un autre.",
+  "creneau-dimanche": "La clinique est fermée le dimanche : choisissez un autre jour.",
+  "creneau-trop-loin": "Un rendez-vous se prend au plus 90 jours à l’avance.",
+  "creneau-hors-horaires": "Ce créneau ne fait pas partie des horaires de consultation du médecin.",
+  "creneau-identique": "Le rendez-vous est déjà à cette heure : choisissez un autre créneau.",
 };
 
 type Rdv = Pick<RendezVous, "statut" | "debut" | "fin" | "arriveLe">;
@@ -85,5 +93,17 @@ export function refusRestauration(
   if (changement.auteurId !== auteurId) return "restauration-autre-auteur";
   if (maintenantMs - changement.faitLe > DELAI_RESTAURATION_MS) return "restauration-expiree";
   if (rdv.statut === "Annule" && creneauPris) return "creneau-repris";
+  return null;
+}
+
+/**
+ * Reprogrammation (déplacement du même RDV, même médecin) : RDV planifié, pas encore commencé (un début égal à
+ * maintenant compte comme commencé), patient pas en salle d'attente. Les contrôles du nouveau créneau sont ceux
+ * de la création (lib/regles-creneau.ts).
+ */
+export function refusReprogrammation(rdv: Rdv, maintenant: Date): RaisonRefus | null {
+  if (rdv.statut !== "Planifie") return "statut-non-planifie";
+  if (commence(rdv, maintenant)) return "rdv-commence";
+  if (rdv.arriveLe) return "patient-arrive";
   return null;
 }

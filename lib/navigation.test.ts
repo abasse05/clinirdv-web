@@ -46,6 +46,17 @@ describe("roleAutorise", () => {
       for (const { href } of [...sidebar, ...tabs]) expect(roleAutorise(href, role), `${role} ${href}`).toBe(true);
     }
   });
+
+  it("« Nouveau rendez-vous » figure dans la barre latérale de la Secrétaire et de l’Admin, pas du Médecin", () => {
+    const voit = (role: Role) => NAVIGATION[role].sidebar.some((e) => e.href === "/rendez-vous/nouveau");
+    expect(voit("Secretaire")).toBe(true);
+    expect(voit("Admin")).toBe(true);
+    expect(voit("Medecin")).toBe(false);
+  });
+
+  it("la barre d’onglets mobile garde 4 entrées au plus", () => {
+    for (const role of ROLES) expect(NAVIGATION[role].tabs.length, role).toBeLessThanOrEqual(4);
+  });
 });
 
 describe("cheminRetourSur (pas de redirection ouverte)", () => {

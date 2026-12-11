@@ -22,7 +22,7 @@ export function probleme(
   detail?: string,
   enTetes?: Record<string, string>,
   type: string = "about:blank",
-  extensions?: Pick<ProblemDetails, "raison" | "errors" | "doublons">,
+  extensions?: Pick<ProblemDetails, "raison" | "errors" | "doublons" | "creneauxProposes">,
 ): Response {
   const corps: ProblemDetails = { type, title, status, ...(detail ? { detail } : {}), ...extensions };
   return Response.json(corps, {
