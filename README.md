@@ -1,118 +1,129 @@
 # CliniRdv — front Next.js
 
 Application de prise de rendez-vous de la **Clinique Les Palmiers – Cocody**.
-Ce dépôt contient le front (Next.js 16 · React 19 · Tailwind CSS v4), branché ensuite sur l'API .NET 10 (JWT, PostgreSQL).
+Ce dépôt contient le front et son serveur intermédiaire (BFF) : Next.js 16 (App Router), React 19, Tailwind CSS v4, TypeScript strict.
+Il sera branché sur une API .NET 10 (JWT, PostgreSQL). En attendant, un **mode démo** sert des données réalistes depuis un magasin en mémoire, côté serveur.
 
-> **État : kit de composants complet (lots 1 et 2).**
-> - `/kit` : thèmes et composants de base.
-> - `/kit/metier` : composants métier sur des données de démonstration, avec bascule Secrétaire / Médecin / Admin.
->
-> Prochaine étape : les écrans de l'application (connexion, tableaux de bord, agenda, patients, prise de RDV, administration, journal), branchés sur l'API.
+| Rôle | Ce qu’il voit |
+|---|---|
+| **Secrétaire** | Patients et rendez-vous de tous les médecins, prise de RDV |
+| **Médecin** | Son agenda et ses patients uniquement |
+| **Admin** | Tout, plus les médecins, les comptes et le journal d’audit |
 
-## Démarrer
+Écrans livrés :
+- connexion et première connexion ;
+- tableaux de bord des trois rôles ;
+- agenda (jour, semaine) ;
+- patients (liste, fiche, création, modification) ;
+- prise de RDV en cinq étapes et reprogrammation ;
+- administration (médecins, comptes) ;
+- journal d’audit ;
+- compte (thème, mot de passe, déconnexion) ;
+- pages 404 et d’erreur.
+
+Le kit de composants est présenté sur `/kit` et `/kit/metier`.
+
+## Installation
+
+Prérequis : **Node.js 22.12 ou plus** (`.nvmrc`) et **Yarn 4** (version fixée par `packageManager` dans `package.json`, activée par Corepack). N’utilisez ni `npm` ni `npx` : `yarn dlx` les remplace.
 
 ```bash
-npm install
-npm run dev        # http://localhost:3000/kit et /kit/metier
-npm run build      # vérification de production
-npm run typecheck
+corepack enable          # une fois par machine : active la version de Yarn du projet
+yarn                     # installe les dépendances (nodeLinker: node-modules)
+cp .env.example .env.local
+yarn dev                 # http://localhost:3000
 ```
 
-Node.js 20.9 ou plus récent. Aucune dépendance d'interface externe : composants maison, icônes maison, polices hébergées dans le projet (aucun appel à Google Fonts, utile sur une connexion instable).
+### Variables d’environnement (`.env.local`)
 
-## Thèmes
+| Variable | Rôle |
+|---|---|
+| `SESSION_SECRET` | Secret de signature du cookie de session, 32 caractères minimum. Générer : `openssl rand -base64 48`. |
+| `API_URL` | URL de l’API .NET, lue **côté serveur uniquement**. |
+| `AUTH_MODE` | `demo` active les comptes et le magasin de démonstration (**développement uniquement**). Vide : toute connexion est refusée tant que l’API n’est pas branchée. |
+| `DEMO_MAINTENANT` | Facultative, mode démo seulement : fige « maintenant » à un autre instant que le lundi 7 décembre 2026, 09h20 (ex. `2026-12-12T09:00:00Z`, journée vide). |
+| `APP_ORIGIN` | Facultative : origine publique exacte (ex. `https://rdv.lespalmiers.ci`), comparée à l’en-tête `Origin` des requêtes d’écriture. |
 
-Deux thèmes, **Terracotta** (par défaut) et **Bleu médical**, partagent exactement les mêmes noms de jetons.
+Aucune variable `NEXT_PUBLIC_` : ni l’URL de l’API ni la session ne passent par le navigateur.
 
-- Les valeurs sont dans `app/globals.css`, sous `[data-theme="terracotta"]` et `[data-theme="bleu"]`.
-- Le bloc `@theme inline` les transforme en utilitaires Tailwind : `bg-action`, `text-encre`, `border-filet`, `bg-structure`, `bg-planifie-bg`, `text-honore-fg`…
-- **Règle d'équipe : aucun code couleur en dur dans les composants.** Une nouvelle couleur = un nouveau jeton dans les deux thèmes.
+### Comptes de démonstration (`AUTH_MODE=demo`)
 
-| Jeton | Usage | Terracotta | Bleu médical |
+| Rôle | Nom | E-mail | Mot de passe |
 |---|---|---|---|
-| `fond` | fond de page | `#FFFFFF` | `#FFFFFF` |
-| `surface` | cartes, champs | `#FFFBF5` | `#F8FAFD` |
-| `filet` | bordures | `#EADCC9` | `#DDE6F0` |
-| `encre` / `texte-2` | textes | `#2A1D16` / `#735E50` | `#13233A` / `#56677D` |
-| `structure` | barre latérale, en-têtes | `#1F4D3A` | `#0F3B66` |
-| `action` | boutons, liens | `#B4532F` | `#1E6FB8` |
-| `accent` / `accent-pale` | motif, « prochain patient » | `#D99A35` / `#F5E3C2` | `#2BA59E` / `#DCEBF8` |
-| `danger` | annulation, erreurs | `#8E3B1E` | `#A23B25` |
+| Secrétaire | Yapi Adjoua | `secretariat@lespalmiers.ci` | `Palmiers2026!` |
+| Médecin | Dr N’Guessan Paul | `n.paul@lespalmiers.ci` | `Palmiers2026!` |
+| Admin | Kouadio Serge | `s.kouadio@lespalmiers.ci` | `Palmiers2026!` |
+| Médecin, mot de passe temporaire à changer | Dr Koné Mariam | `m.kone@lespalmiers.ci` | `Baobab-4827` |
 
-Statuts (fond / texte) : `planifie-*`, `honore-*`, `annule-*`, `absent-*`. Honoré reste vert, Annulé reste rouge dans les deux thèmes.
+Le magasin de démo vit en mémoire : il est **remis à zéro à chaque redémarrage** du serveur. « Maintenant » est figé au lundi 7 décembre 2026, 09h20.
 
-### Changer de thème
+## Vérifier
 
-```tsx
-import { useTheme } from "@/components/theme/ThemeProvider";
-const { theme, setTheme } = useTheme(); // "terracotta" | "bleu"
+```bash
+yarn test         # Vitest : règles pures (lib/*.test.ts), session, magasin de démo
+yarn lint         # ESLint (next core-web-vitals + typescript + règles maison : couleurs et typo)
+yarn typecheck    # tsc --noEmit
+yarn build        # build de production (puis yarn start)
 ```
 
-`<ThemeSwitcher />` fournit le sélecteur accessible. Le choix est mémorisé dans le navigateur, et un petit script dans `<head>` l'applique avant l'affichage (pas de « flash »).
-Pour l'enregistrer dans le compte : passer `initialTheme` (préférence renvoyée par l'API à la connexion) et `onThemeChange` (appel `PATCH /api/me/preferences`) à `<ThemeProvider>` dans `app/layout.tsx`.
+Tests d’API par `curl`, sur un serveur **neuf** lancé avec `AUTH_MODE=demo` et `DEMO_MAINTENANT` vide (ils modifient le magasin, d’où l’ordre) :
 
-## Composants du lot 1
-
-| Fichier | Contenu |
-|---|---|
-| `components/brand/Logo.tsx` | `Logo`, `LogoMark` — stéthoscope, suit le thème |
-| `components/brand/Motif.tsx` | `BandeTissee`, `Zigzag`, `TrianglesVides` (en-têtes, séparateurs, états vides uniquement) |
-| `components/icons/Icon.tsx` | `<Icon name="calendar" />` — 29 icônes maison au trait |
-| `components/ui/Button.tsx` | variantes `principal`, `structure`, `secondaire`, `danger`, `danger-contour`, `fantome` ; `loading` |
-| `components/ui/Field.tsx` | `Field` : libellé, aide, erreur reliés au champ (`aria-describedby`, `aria-invalid`) |
-| `components/ui/Input.tsx` | `Input`, `PasswordInput` (Afficher / Masquer), `SearchInput`, `Textarea`, `Select` |
-| `components/ui/PhoneInput.tsx` | indicatif **+225** fixe, 10 chiffres affichés par paires ; validation dans `lib/phone.ts` |
-| `components/ui/Switch.tsx` | interrupteur avec libellé et description |
-| `components/ui/RadioCards.tsx` | choix unique en grandes cartes (patient, médecin, rôle) |
-| `components/ui/StatusBadge.tsx` | Planifié / Honoré / Annulé / Absent : couleur + icône + libellé |
-| `components/ui/States.tsx` | `EmptyState`, `ErrorState`, `Skeleton`, `SkeletonList` |
-| `components/ui/Toast.tsx` | `useToast().show(...)` : succès 6 s avec « Annuler », erreur persistante |
-
-### Exemple
-
-```tsx
-<Field label="Téléphone" error={phoneError(tel) ?? undefined}>
-  <PhoneInput value={tel} onValueChange={setTel} />
-</Field>
-<StatusBadge statut="Honore" />
-<Button loading={envoi} loadingLabel="Enregistrement…">Confirmer le rendez-vous</Button>
+```bash
+scripts/verif/tests-stats.sh && scripts/verif/tests-patients.sh && scripts/verif/tests-rdv.sh \
+  && scripts/verif/tests-admin.sh && scripts/verif/tests-audit.sh && scripts/verif/tests-compte.sh
 ```
 
-## Composants du lot 2 (métier)
+Autre adresse : `B=http://localhost:3001 scripts/verif/…`. Détail de chaque script : [`scripts/verif/README.md`](scripts/verif/README.md).
 
-| Fichier | Contenu |
-|---|---|
-| `components/layout/AppShell.tsx` | `AppShell`, `Sidebar`, `TabBar` — navigation selon le rôle (`lib/navigation.ts`), barre latérale ≥ 1024 px, onglets flottants en dessous |
-| `components/rdv/AppointmentCard.tsx` | `AppointmentCard` (listes), `AppointmentCell` (grille semaine), `NextPatientCard`, `FreeSlot`, `NowLine` |
-| `components/rdv/DayStrip.tsx` | barre de jours (flèches du clavier, nombre de RDV) |
-| `components/rdv/SlotPicker.tsx` | `SlotPicker` (libres / pris barrés / choisi, matin et après-midi), `SlotConflict` (réponse 409 et alternatives) |
-| `components/rdv/AppointmentActions.tsx` | Marquer honoré, Absent, Reprogrammer, Annuler ; `CancelDialog` avec motif obligatoire |
-| `components/audit/AuditDiff.tsx` | `AuditRow`, `AuditDiff` (tableau Champ / Avant / Après, champs inchangés repliables), `AuditTypeIcon` |
-| `components/ui/Dialog.tsx` | fenêtre modale sur `<dialog>` natif : remonte du bas sur mobile, centrée sur ordinateur |
-| `components/ui/Segmented.tsx` | `Segmented` (Jour / Semaine…), `Chip` (filtres) |
-| `components/ui/Stepper.tsx` | étapes du parcours guidé (barre sur mobile, liste sur ordinateur) |
-| `components/ui/Avatar.tsx` | initiales, couleur stable par personne |
+Avant de déclarer un écran terminé : les quatre commandes ci-dessus, les scripts `curl`, puis une vérification dans les deux thèmes (Terracotta, Bleu médical), sur mobile (375 px) et sur ordinateur (1280 px).
 
-Bibliothèques :
+## Structure
 
-- `lib/types.ts` — types alignés sur l'API (`Patient`, `Medecin`, `RendezVous`, `Creneau`, `Utilisateur`, `Session`, `AuditEntry`, `ProblemDetails`, `PageResult`…).
-- `lib/format.ts` — dates et heures en français, fuseau `Africa/Abidjan` : « lundi 7 décembre 2026 », « 09h30 », âge, « dans 10 min ».
-- `lib/api.ts` — client `fetch` avec jeton JWT, erreurs `ApiError` (401 session expirée, 403 accès refusé, 409 conflit, hors connexion) et `messageErreur()` en français.
-- `lib/navigation.ts` — menus par rôle (barre latérale et onglets).
-- `lib/demo.ts` — données de démonstration (à ne pas importer en production).
+```
+app/
+  (auth)/            connexion, première connexion (nouveau mot de passe)
+  (app)/             écrans connectés : accueil (tableaux de bord), agenda, patients,
+                     rendez-vous/nouveau, admin/{medecins,comptes,journal}, compte, acces-refuse
+  api/               routes BFF /api/... : session et rôle vérifiés, relais vers l’API ou magasin de démo
+  kit/               vitrine du kit (/kit, /kit/metier)
+  not-found.tsx, error.tsx, global-error.tsx
+  fonts/             polices locales (Bricolage Grotesque, Figtree) et leurs licences
+  globals.css        jetons de couleur, de typographie et de rayon des deux thèmes
+components/          kit maison : ui, layout, rdv, audit, stats, brand, icons, theme, horloge, query, session
+lib/
+  *.ts               règles pures, testées à côté (*.test.ts) : format, horloge, agenda, regles-rdv, audit…
+  services/          un appel par cas d’usage, via lib/api.ts (chemins /api/... seulement)
+  query/             TanStack Query : clés, requêtes et mutations partagées
+  server/            côté serveur uniquement : session signée, en-têtes de sécurité, relais API, démo
+docs/
+  api/               règles à respecter par l’API .NET, une page par domaine (regles-*.md)
+  maquettes/         prototype (planches C-*, P-*, R-*, M-*, AD-*, G-*, J-*, BL-*, E-Etats)
+  finitions.md       écarts mineurs acceptés avec les maquettes, et piste de correction
+scripts/verif/       tests d’API par curl
+proxy.ts             CSP à nonce, redirections optimistes selon la session et le rôle
+```
 
-## Côté API .NET
+Les règles côté API sont dans [`docs/api/`](docs/api/) :
+- [authentification](docs/api/regles-auth.md) ;
+- [rendez-vous](docs/api/regles-rendez-vous.md) ;
+- [patients](docs/api/regles-patients.md) ;
+- [médecins](docs/api/regles-medecins.md) ;
+- [comptes](docs/api/regles-comptes.md) ;
+- [journal d’audit](docs/api/regles-audit.md) ;
+- [statistiques](docs/api/regles-statistiques.md) ;
+- [en-têtes de sécurité](docs/api/regles-securite-http.md).
 
-- JSON en camelCase, énumérations en chaînes (`JsonStringEnumConverter`) : `StatutRdv` = `Planifie | Honore | Annule | Absent`, `Role` = `Secretaire | Medecin | Admin`.
-- Erreurs au format `ProblemDetails`. Pour un créneau pris entre-temps : **409** avec `creneauxProposes`.
-- `RendezVous.version` : jeton de concurrence (`xmin` PostgreSQL) renvoyé lors des mises à jour, pour détecter deux modifications simultanées.
-- Toujours appliquer les droits côté serveur : un médecin ne lit que ses patients et RDV (403 sinon). La navigation par rôle du front n'est qu'un confort.
-- `lib/phone.ts` : `toE164()` envoie `+2250708123456` ; appliquer la même règle de validation côté serveur (10 chiffres, préfixes 01, 05, 07, 21, 25, 27).
+## Principes
 
-## Accessibilité
-
-Cibles tactiles de 44 px minimum, focus visible, contrastes AA, statuts jamais signalés par la seule couleur, animations réduites si `prefers-reduced-motion`.
+- **Sécurité :** le JWT n’est jamais lisible par le JavaScript du navigateur. Il reste dans un cookie `httpOnly`, `Secure`, `SameSite`, posé par le serveur Next.js. Le navigateur n’appelle que les routes `/api/...`, et chacune revérifie la session, le rôle et l’origine. Une CSP à nonce s’applique sur toutes les pages, avec `no-store` sur les écrans connectés.
+- **Design :** uniquement les jetons de `app/globals.css` (couleurs, treize tailles de texte, rayons), dans deux thèmes, Terracotta et Bleu médical. Aucune librairie d’interface externe : les composants, les icônes et les polices sont maison. Le mobile passe d’abord (barre d’onglets), avec une barre latérale à partir de 1024 px.
+- **Accessibilité :**
+  - cibles tactiles de 44 px minimum ;
+  - focus visible et contrastes AA ;
+  - un statut est toujours signalé par une couleur, une icône et un libellé ;
+  - respect de `prefers-reduced-motion`.
+- **Conventions détaillées** (dates, téléphones, horloge, réseau, tests, méthode de travail) : [`CLAUDE.md`](CLAUDE.md).
 
 ## Licences
 
-Polices sous SIL Open Font License 1.1 — voir `app/fonts/LICENCES.md`.
+Polices sous SIL Open Font License 1.1 : voir `app/fonts/LICENCES.md`.

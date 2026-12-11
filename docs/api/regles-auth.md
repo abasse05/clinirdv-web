@@ -49,19 +49,22 @@ Cahier des charges de la partie authentification de l’API .NET 10 de CliniRdv,
 
 ### 5. Changement de mot de passe
 
-`POST /auth/mot-de-passe` avec `{ nouveau }`.
+`POST /auth/mot-de-passe` avec `{ actuel?, nouveau }`.
 
-- Au premier changement, le mot de passe actuel n’est pas redemandé : l’utilisateur vient de le saisir à la connexion, et la session prouve qu’il le connaît.
-- Pour un changement volontaire plus tard (écran Compte, à venir), l’API exigera `{ actuel, nouveau }`.
-- **Règles** (maquette E-Etats, `lib/mot-de-passe.ts`) :
+- **Première connexion** (mot de passe temporaire, `doitChangerMotDePasse` vrai) : `{ nouveau }`. Le mot de passe actuel n’est pas redemandé : l’utilisateur vient de le saisir à la connexion, et la session prouve qu’il le connaît. Un `actuel` envoyé est ignoré.
+- **Changement volontaire** (écran Compte, `/compte`) : `{ actuel, nouveau }`.
+  - `actuel` est **obligatoire et vérifié** avant toute autre règle sur le compte : absent → 400 `errors.actuel` « Saisissez votre mot de passe actuel. » ; faux → 400 `errors.actuel` « Mot de passe actuel incorrect. » (priorité sur « identique »).
+  - Chaque mot de passe actuel faux compte comme un échec de connexion (§ 3) : au-delà, **429** avec `Retry-After`. Un changement réussi remet le compteur à zéro.
+- **Règles** du nouveau mot de passe (maquette E-Etats, `lib/mot-de-passe.ts`) :
   - de 10 à 256 caractères ;
   - au moins une majuscule et un chiffre ;
-  - **différent du mot de passe actuel**, donc du temporaire. Seul le serveur peut le vérifier ; l’écran laisse cette règle non cochée.
-- **Erreurs** : **400**, avec `errors.nouveau`.
+  - **différent du mot de passe actuel**. À la première connexion, seul le serveur peut le vérifier (l’écran laisse « Différent du temporaire » non cochée) ; sur l’écran Compte, le navigateur compare les deux saisies (« Différent de l’actuel ») et le serveur le revérifie.
+- **Ordre des contrôles** : 401/403 (session, origine) → 400 `errors.actuel` (forme) → 400 `errors.nouveau` (règles) → 429 (blocage) → 400 `errors.actuel` (absent ou faux) → 400 `errors.nouveau` (identique) → 204.
 - **204** :
   - le mot de passe est changé et `doitChangerMotDePasse` passe à faux ;
   - les **autres sessions sont révoquées**, et la session courante reçoit un cookie renouvelé ;
-  - le changement est journalisé (« Mot de passe changé par l’utilisateur »), sans le mot de passe.
+  - le changement est journalisé (« Mot de passe changé par l’utilisateur »), sans aucun mot de passe.
+- Tests : `lib/mot-de-passe.test.ts`, `lib/server/demo/comptes.test.ts`, `scripts/verif/tests-compte.sh`.
 
 ### 6. Pas de « mot de passe oublié » en libre-service
 
@@ -92,6 +95,15 @@ Cahier des charges de la partie authentification de l’API .NET 10 de CliniRdv,
 ### 10. Stockage des mots de passe
 
 - Hachage fort : PBKDF2 (ASP.NET Core Identity) ou Argon2id.
+
+### 11. Compte connecté
+
+`GET /auth/compte` → `{ id, nomComplet, email, role }` (type `MonCompte`, écran Compte).
+
+- Tous les rôles. Le compte est toujours celui du jeton, jamais un paramètre.
+- Jamais de mot de passe, d’empreinte ni de jeton dans la réponse.
+- **401** sans session valide (ou compte disparu).
+- La préférence de thème reste dans le navigateur (`localStorage`) tant que l’API ne l’enregistre pas (`Utilisateur.theme`, `ThemeProvider` `onThemeChange`) : voir `docs/finitions.md`.
 
 ## Côté front, au branchement de l’API
 

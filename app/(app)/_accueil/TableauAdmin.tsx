@@ -14,6 +14,7 @@ import { buttonClasses } from "@/components/ui/Button";
 import { Segmented } from "@/components/ui/Segmented";
 import { StatTile } from "@/components/ui/StatTile";
 import { EmptyState, ErrorState, Skeleton, SkeletonList } from "@/components/ui/States";
+import { ROUTE_JOURNAL, lienJournal } from "@/lib/audit";
 import { ApiError } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import {
@@ -33,6 +34,7 @@ import {
 import { ajouterJours, jourDeSemaine } from "@/lib/horloge";
 import { PERIODE_DEFAUT, PERIODE_LIBELLES, PERIODES, decalerPeriode, plagePeriode, type Periode } from "@/lib/periodes";
 import { useEnLigne } from "@/lib/query/en-ligne";
+import { ROUTE_COMPTE } from "@/lib/navigation";
 import { requetes } from "@/lib/query/requetes";
 import { OBJECTIF_TAUX_ANNULATION, evolution, objectifDepasse, regrouperParSemaine, tauxAnnulation } from "@/lib/statistiques";
 import type { AuditEntry, PageResult, StatistiquesActivite } from "@/lib/types";
@@ -49,12 +51,12 @@ import { PANNEAU, BandeauHorsLigne, ErreurChargement, useSignalerEchecActualisat
  */
 
 const ACCUEIL = "/";
-const JOURNAL = "/admin/journal";
+const JOURNAL = ROUTE_JOURNAL;
 const TAILLE_JOURNAL = 6;
 const TAILLE_JOURNAL_MOBILE = 3;
 
 const lienPeriode = (periode: Periode, date: string) => `${ACCUEIL}?${new URLSearchParams({ periode, date })}`;
-const lienEntree = (id: string) => `${JOURNAL}?${new URLSearchParams({ entree: id })}`;
+const lienEntree = (id: string) => lienJournal({ entree: id });
 
 const DE_LA_PERIODE: Record<Periode, string> = { jour: "du jour", semaine: "de la semaine", mois: "du mois" };
 const PERIODE_EN_COURS: Record<Periode, string> = { jour: "aujourd’hui", semaine: "cette semaine", mois: "ce mois-ci" };
@@ -184,7 +186,9 @@ export function TableauAdmin({ periode: periodeUrl, date: dateUrl }: { periode: 
             <p className="text-detail font-semibold text-texte-2">{formatPeriode(periode, plage, "court")}</p>
             <h1 className="mt-0.5 font-titre text-titre-ecran font-extrabold leading-tight">Vue d’ensemble</h1>
           </div>
-          <Avatar nom={session.nomComplet} variante="profil" />
+          <Link href={ROUTE_COMPTE} aria-label="Mon compte" className="-m-0.5 flex size-11 shrink-0 items-center justify-center rounded-full">
+            <Avatar nom={session.nomComplet} variante="profil" />
+          </Link>
         </header>
         <div className="flex items-center gap-1">
           <div className="min-w-0 flex-1">{selecteur("w-full")}</div>

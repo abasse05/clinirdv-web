@@ -1,5 +1,6 @@
 import { keepPreviousData, queryOptions } from "@tanstack/react-query";
-import { dernieresActions } from "@/lib/services/audit";
+import { dernieresActions, lireEntreeAudit, listerAudit, type DemandeJournal } from "@/lib/services/audit";
+import { monCompte } from "@/lib/services/auth";
 import { listerComptes } from "@/lib/services/comptes";
 import { lireMedecin, listerMedecins, rdvAReprogrammer } from "@/lib/services/medecins";
 import { historiquePatient, lirePatient, listerPatients, type FiltrePatients } from "@/lib/services/patients";
@@ -34,9 +35,19 @@ export const requetes = {
 
   comptes: () => queryOptions({ queryKey: cles.comptes.liste(), queryFn: listerComptes }),
 
+  /** Nom, e-mail et rôle du compte connecté : changent rarement. */
+  monCompte: () => queryOptions({ queryKey: cles.monCompte, queryFn: monCompte, staleTime: 5 * 60_000 }),
+
   activite: (demande: DemandeActivite) =>
     queryOptions({ queryKey: cles.statistiques.activite(demande), queryFn: () => statistiquesActivite(demande) }),
 
   dernieresActions: (taille: number) =>
     queryOptions({ queryKey: cles.audit.dernieres(taille), queryFn: () => dernieresActions(taille) }),
+
+  /** Journal filtré : la page précédente reste affichée pendant un changement de filtre ou de page. */
+  journal: (demande: DemandeJournal) =>
+    queryOptions({ queryKey: cles.audit.liste(demande), queryFn: () => listerAudit(demande), placeholderData: keepPreviousData }),
+
+  /** Une entrée en ajout seul ne change jamais : pas d'actualisation. */
+  entreeAudit: (id: string) => queryOptions({ queryKey: cles.audit.entree(id), queryFn: () => lireEntreeAudit(id), staleTime: Infinity }),
 };

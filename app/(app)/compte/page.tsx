@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
-import { EcranAVenir } from "@/app/(app)/_ecran-a-venir/EcranAVenir";
+import { EcranCompte } from "./EcranCompte";
 
 export const metadata: Metadata = { title: "Compte" };
 
-const PLANCHES = ["C-Bleu-Mobile (Apparence et thème)"] as const;
-
+/**
+ * Compte de l'utilisateur connecté, trois rôles (maquettes C-Bleu-Mobile 01 « Apparence », E-Etats) :
+ * informations, thème, mot de passe, déconnexion. Accès : layout `(app)` (session obligatoire).
+ */
 export default function ComptePage() {
-  return <EcranAVenir titre="Compte" planches={PLANCHES} />;
+  return <EcranCompte />;
 }

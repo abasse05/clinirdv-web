@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import { initiales } from "@/lib/format";
-import { NAVIGATION, entreeActive } from "@/lib/navigation";
+import { NAVIGATION, ROUTE_COMPTE, entreeActive, isActive } from "@/lib/navigation";
 import { ROLE_LIBELLES, type SessionUtilisateur } from "@/lib/types";
 import { Logo } from "@/components/brand/Logo";
 import { BandeTissee } from "@/components/brand/Motif";
@@ -87,14 +87,22 @@ export function Sidebar({
         </nav>
         <div className="mt-auto flex flex-col gap-3">
           <ThemeSwitcher surface="sombre" orientation="vertical" />
-          <div className="flex items-center gap-3 rounded-[20px] bg-voile p-3.5">
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-accent-pale font-bold text-structure">
-              {initiales(session.nomComplet)}
-            </span>
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-corps font-bold">{session.nomComplet}</p>
-              <p className="text-detail text-structure-texte-2">{ROLE_LIBELLES[session.role]}</p>
-            </div>
+          <div className="flex items-center gap-2 rounded-[20px] bg-voile p-2">
+            {/* Carte profil : lien vers le compte (infos, thème, mot de passe). */}
+            <Link
+              href={ROUTE_COMPTE}
+              aria-current={isActive(pathname, ROUTE_COMPTE) ? "page" : undefined}
+              className="group flex min-h-14 min-w-0 flex-1 items-center gap-3 rounded-2xl px-1.5 py-1.5 transition-colors hover:bg-voile"
+            >
+              <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-full bg-accent-pale font-bold text-structure">
+                {initiales(session.nomComplet)}
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="sr-only">Mon compte : </span>
+                <span className="block truncate text-corps font-bold group-hover:underline">{session.nomComplet}</span>
+                <span className="block text-detail text-structure-texte-2">{ROLE_LIBELLES[session.role]}</span>
+              </span>
+            </Link>
             {onLogout && (
               <button
                 type="button"

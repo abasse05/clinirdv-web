@@ -15,6 +15,7 @@ import { ApiError } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { accorder, formatDateTitre, formatHeure, formatJourDate, nomPatient } from "@/lib/format";
 import { ajouterJours } from "@/lib/horloge";
+import { ROUTE_COMPTE } from "@/lib/navigation";
 import { useEnLigne } from "@/lib/query/en-ligne";
 import { requetes } from "@/lib/query/requetes";
 import type { RendezVous } from "@/lib/types";
@@ -142,7 +143,7 @@ export function TableauMedecin({ rdvId }: { rdvId: string | null }) {
           </div>
         ) : (
           <>
-            <DashboardHero jour={jour} utilisateur={session.nomComplet} salutation={salutation}>
+            <DashboardHero jour={jour} utilisateur={session.nomComplet} salutation={salutation} hrefProfil={ROUTE_COMPTE}>
               {!erreurBloquante && !vide && <EnTeteMobile journee={journee} maintenant={maintenant} />}
             </DashboardHero>
             <div className="flex flex-col gap-2 px-4 pt-3.5">

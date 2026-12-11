@@ -59,3 +59,38 @@ Une entrée réglée est retirée de la liste dans le commit qui la corrige.
 | Mot de passe à la première connexion | E-Etats | La règle « Différent du temporaire » reste non cochée : seul le serveur la vérifie, et un refus s’affiche au-dessus du champ. | Conforme à la maquette ; à valider. |
 | Protection `dernier-admin` | — | Inatteignable par l’API (l’auteur est lui-même un Admin actif) ; gardée par sécurité et testée par `yarn test`. | Aucune. |
 | Journal des connexions | regles-auth.md § 9 | Les connexions réussies et échouées ne sont pas inscrites au journal en démo. | À faire au branchement de l’API, ou dans la démo dans un lot dédié. |
+
+## Journal d’audit (`/admin/journal`)
+
+| Écran | Planche | Écart | Piste |
+|---|---|---|---|
+| Filtres, mobile | J-Mobile 02 | Un seul type d’action à la fois (liste déroulante) au lieu de cases à cocher. | Accepter `type` répété (`?type=A&type=B`) dans `lireFiltresAudit` et la route, avec tests, puis des cases à cocher (kit : groupe de cases à créer, après accord). |
+| Filtres, mobile | J-Mobile 02 | « Afficher » sans compteur (maquette : « Afficher 17 actions »). Les deux boutons occupent deux colonnes égales (grille du `Dialog`), au lieu de 1/3 – 2/3. | Requête `taille=1` sur les filtres en cours de choix pour lire `total`. |
+| En-tête, mobile | J-Mobile 01, 04 | Les puces de période sont sur l’écran ; utilisateur et type s’ouvrent par le bouton « Filtres » (pastille du nombre de filtres actifs), puis s’affichent en ligne « Filtres : … · Effacer les filtres ». La maquette dessine des puces à chevron et des puces supprimables (✕), absentes du kit (`Chip` est un bouton `aria-pressed`). | Variante « puce supprimable » de `Chip`, après accord. |
+| Barre de filtres, ordinateur | J-Bureau, BL-Journal | Pas de recherche (« Patient, RDV, compte… ») ni d’« Exporter CSV » : hors périmètre. La période est une liste déroulante suivie de deux champs date (« Personnalisée »), au lieu d’un bouton « Du 30 nov. au 7 déc. 2026 ▾ ». | Recherche : paramètre `q` dans la route. Export : décision à prendre (il contient des noms de patients). |
+| Liste, ordinateur | J-Bureau | Colonnes du kit `AuditRow` : Heure, icône, Par, Action, Élément (maquette : Action puis Par, avec le type sous le libellé) ; une action longue est tronquée. | Ajuster la disposition `colonnes` du kit, après accord. |
+| Liste et détail, 1280 px | J-Bureau | Détail ouvert, la liste fait moins de 672 px : elle passe en cartes ; les colonnes reviennent sur un écran plus large. Dans le panneau (380 px), l’avant / après est en blocs empilés (comme J-Mobile 03), pas en tableau. | Sans conséquence ; la maquette est à 1440 px. |
+| Pagination | — | 20 actions par page, boutons ‹ › (`Pagination` des patients) : les maquettes n’en montrent pas. | Taille de page à confirmer. |
+| Détail | J-Mobile 03, J-Bureau | Un seul `<details>` « Champs inchangés (n) » (maquette mobile : lien « Voir les 6 inchangés »). L’heure est sans secondes (« 08h58 », maquette « 08h58:12 »). Le type est un texte, pas une pastille. | Sans conséquence ; secondes à ajouter dans `lib/format.ts` si utile au support. |
+| Détail d’un RDV | — | Pas de lien « Ouvrir la fiche » pour un RDV : le journal ne connaît pas sa date (lien de l’agenda `?date=&rdv=`). | Lire le RDV par son id (`requetes.rendezVousParId`) puis `lienAgenda`. |
+
+## Compte (`/compte`)
+
+| Écran | Planche | Écart | Piste |
+|---|---|---|---|
+| Écran principal | — (aucune planche) | Informations, mot de passe et déconnexion n’ont pas de maquette : composés avec le kit (`PANNEAU`, `Avatar`, `RadioCards`, `Field`, `PasswordInput`, `Button danger-contour`). | À valider en revue. |
+| Apparence | C-Bleu-Mobile 01 | Intégrée à `/compte`, sans sous-page « ‹ Compte › Apparence ». | Sous-page `/compte/apparence` si l’écran s’allonge. |
+| Apparence | C-Bleu-Mobile 01 | « Taille du texte » (Normale / Grande) absente : aucune échelle typographique « grande ». | Second jeu de jetons de taille sous `[data-taille="grande"]`, après accord. |
+| Apparence | C-Bleu-Mobile 01 | Le thème reste dans le navigateur (« enregistré sur cet appareil ») ; la maquette promet qu’il suit le compte sur tous les appareils. | Brancher `ThemeProvider onThemeChange` sur l’API (`Utilisateur.theme`) et lire le thème du compte à la connexion. |
+| Accès, Admin mobile | J-Mobile | Pas d’onglet « Compte » (4 onglets) : le compte s’ouvre par les initiales de l’en-tête du tableau de bord (et sur ordinateur, par la carte profil de la barre latérale). | Sans conséquence. |
+| Mot de passe | regles-auth.md § 3 | Les mots de passe actuels faux comptent dans le blocage de la connexion (démo : par e-mail) : 5 échecs bloquent aussi la connexion 15 minutes. | Confirmer avec l’API (règle IP + e-mail). |
+
+## États communs (`app/not-found.tsx`, `app/error.tsx`, `app/global-error.tsx`)
+
+| Écran | Planche | Écart | Piste |
+|---|---|---|---|
+| 404 | — (aucune planche) | Gabarit de l’accès refusé (`ErrorState`, code 404), dans le layout racine : sans coque ni logo. Sans session, `proxy.ts` redirige d’abord vers la connexion. | À valider en revue. |
+| Erreur | E-Etats | Non capturée : rien ne la déclenche sans code de test. Code `ERR-500 · <digest>`, « Réessayer » (`retry`) et « Retour à l’accueil ». | Vérifier à la première erreur réelle, ou ajouter une page de test hors production. |
+| Session expirée | E-Etats | « Votre saisie en cours est conservée » n’est pas tenu : sur un 401, `api()` recharge `/connexion?retour=…&expiree=1` et la saisie est perdue. Le message affiché ne promet rien. | Conserver un brouillon côté navigateur poserait un problème de données patient : garder le texte actuel. |
+| Session expirée | E-Etats, regles-auth.md § 7 | 30 minutes d’inactivité sur la maquette, 8 h fixes pour le cookie. | Décision à prendre avec l’API. |
+| Chargement | E-Etats | Les squelettes sont propres à chaque écran ; aucun `loading.tsx` : sur un réseau lent, la navigation attend le rendu serveur sans retour immédiat. | `app/(app)/loading.tsx` avec `SkeletonList`, après essai. |

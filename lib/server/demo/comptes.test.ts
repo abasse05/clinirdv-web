@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { COMPTE_TEMPORAIRE_DEMO, MOT_DE_PASSE_DEMO } from "../comptes-demo";
-import { creerCompte, lireCompteParId, lireComptes, modifierCompte, reinitialiserMotDePasse, verifierIdentifiants } from "./comptes";
+import { changerMotDePasse, creerCompte, etatSessionCompte, lireCompteParId, lireComptes, modifierCompte, reinitialiserMotDePasse, verifierIdentifiants } from "./comptes";
 import { lireMedecinParId } from "./magasin";
 
 /*
@@ -70,5 +70,44 @@ describe("réinitialisation", () => {
 
   it("compte temporaire de démo : connexion avec son mot de passe", () => {
     expect(verifierIdentifiants(COMPTE_TEMPORAIRE_DEMO.email, COMPTE_TEMPORAIRE_DEMO.motDePasse, MAINTENANT)?.compte.doitChangerMotDePasse).toBe(true);
+  });
+});
+
+describe("changement de mot de passe", () => {
+  it("première connexion : le mot de passe actuel n’est pas demandé", () => {
+    const r = changerMotDePasse(COMPTE_TEMPORAIRE_DEMO.id, "Fromager2026");
+    expect(r.ok).toBe(true);
+    expect(r.ok && r.compte.doitChangerMotDePasse).toBe(false);
+  });
+
+  it("première connexion : identique au temporaire → refus « temporaire »", () => {
+    expect(changerMotDePasse(COMPTE_TEMPORAIRE_DEMO.id, COMPTE_TEMPORAIRE_DEMO.motDePasse)).toEqual({ ok: false, raison: "identique", temporaire: true });
+  });
+
+  it("écran Compte : mot de passe actuel obligatoire, puis vérifié", () => {
+    expect(changerMotDePasse("u-ya", "Palmiers2027")).toEqual({ ok: false, raison: "actuel-requis" });
+    expect(changerMotDePasse("u-ya", "Palmiers2027", { actuel: "" })).toEqual({ ok: false, raison: "actuel-requis" });
+    expect(changerMotDePasse("u-ya", "Palmiers2027", { actuel: "Palmiers2025!" })).toEqual({ ok: false, raison: "actuel-incorrect" });
+  });
+
+  it("priorité : un mot de passe actuel faux l’emporte sur « identique »", () => {
+    expect(changerMotDePasse("u-ya", MOT_DE_PASSE_DEMO, { actuel: "faux" })).toEqual({ ok: false, raison: "actuel-incorrect" });
+  });
+
+  it("écran Compte : identique à l’actuel → refus", () => {
+    expect(changerMotDePasse("u-ya", MOT_DE_PASSE_DEMO, { actuel: MOT_DE_PASSE_DEMO })).toEqual({ ok: false, raison: "identique", temporaire: false });
+  });
+
+  it("succès : nouveau mot de passe accepté, ancien refusé, autres sessions révoquées", () => {
+    const avant = etatSessionCompte("u-ya")!.generation;
+    const r = changerMotDePasse("u-ya", "Palmiers2027", { actuel: MOT_DE_PASSE_DEMO });
+    expect(r.ok && r.generation).toBe(avant + 1);
+    expect(verifierIdentifiants("secretariat@lespalmiers.ci", MOT_DE_PASSE_DEMO, MAINTENANT)).toBeNull();
+    expect(verifierIdentifiants("secretariat@lespalmiers.ci", "Palmiers2027", MAINTENANT)?.compte.id).toBe("u-ya");
+  });
+
+  it("compte désactivé ou inconnu : introuvable", () => {
+    expect(changerMotDePasse("u-pa", "Palmiers2027", { actuel: MOT_DE_PASSE_DEMO })).toEqual({ ok: false, raison: "introuvable" });
+    expect(changerMotDePasse("u-zz", "Palmiers2027", { actuel: MOT_DE_PASSE_DEMO })).toEqual({ ok: false, raison: "introuvable" });
   });
 });

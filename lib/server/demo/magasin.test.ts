@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { AUDIT_DEMO, RDV_DEMO } from "@/lib/demo";
+import { AUDIT_DEMO, AUDIT_DEMO_HISTORIQUE, RDV_DEMO } from "@/lib/demo";
 import {
   ajouterAudit,
   creerPatient,
@@ -144,10 +144,10 @@ describe("journal d’audit", () => {
 
   it("ajout seul : numéro et référence attribués par le magasin", () => {
     const ajoutee = ajouterAudit(entree("2026-12-07T09:20:00Z", "Test"));
-    const numero = AUDIT_DEMO.length + 1;
+    const numero = AUDIT_DEMO.length + AUDIT_DEMO_HISTORIQUE.length + 1;
     expect(ajoutee.id).toBe(`a-d${numero}`);
     expect(ajoutee.reference).toBe(`AUD-20261207-D${String(numero).padStart(3, "0")}`);
-    expect(lireAudit()).toHaveLength(AUDIT_DEMO.length + 1);
+    expect(lireAudit()).toHaveLength(numero);
   });
 
   it("du plus récent au plus ancien ; à date égale, la dernière entrée ajoutée en tête", () => {

@@ -18,6 +18,7 @@ import { StatTile } from "@/components/ui/StatTile";
 import { Chip, Segmented } from "@/components/ui/Segmented";
 import { Stepper } from "@/components/ui/Stepper";
 import { useToast } from "@/components/ui/Toast";
+import { lienJournal } from "@/lib/audit";
 import { AUDIT_DEMO, JOUR_DEMO, MAINTENANT_DEMO, MEDECINS, RDV_DU_JOUR, SESSIONS, creneauxDemo } from "@/lib/demo";
 import {
   formatBarreHeure,
@@ -590,7 +591,7 @@ export default function KitMetierPage() {
             <div className="overflow-x-auto">
               <div className="flex min-w-[760px] flex-col">
                 {AUDIT_RECENT_KIT.map((e) => (
-                  <AuditRow key={e.id} entry={e} disposition="colonnes" href={`/admin/journal?entree=${encodeURIComponent(e.id)}`} />
+                  <AuditRow key={e.id} entry={e} disposition="colonnes" href={lienJournal({ entree: e.id })} />
                 ))}
               </div>
             </div>
@@ -598,7 +599,7 @@ export default function KitMetierPage() {
           <div className="max-w-[390px]">
             <p className="mb-2 text-detail font-bold uppercase tracking-wider text-texte-2">AuditRow « compacte » · mobile</p>
             {AUDIT_RECENT_KIT.slice(0, 3).map((e) => (
-              <AuditRow key={e.id} entry={e} disposition="compacte" href={`/admin/journal?entree=${encodeURIComponent(e.id)}`} />
+              <AuditRow key={e.id} entry={e} disposition="compacte" href={lienJournal({ entree: e.id })} />
             ))}
           </div>
         </Section>

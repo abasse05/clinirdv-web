@@ -213,8 +213,14 @@ export type ModifierCompte =
  */
 export type CompteEtMotDePasse = { compte: Compte; motDePasseTemporaire: string };
 
-/** Corps de POST /api/auth/mot-de-passe. */
-export type ChangerMotDePasse = { nouveau: string };
+/**
+ * Corps de POST /api/auth/mot-de-passe. `actuel` : obligatoire pour un changement volontaire (écran Compte),
+ * ignoré à la première connexion (mot de passe temporaire).
+ */
+export type ChangerMotDePasse = { actuel?: string; nouveau: string };
+
+/** GET /api/auth/compte : informations du compte connecté (écran Compte). */
+export type MonCompte = Pick<Utilisateur, "id" | "nomComplet" | "email" | "role">;
 
 /** Utilisateur connecté, extrait du JWT ou de GET /api/me. */
 export type Session = Pick<Utilisateur, "id" | "nomComplet" | "email" | "role" | "medecinId" | "theme">;

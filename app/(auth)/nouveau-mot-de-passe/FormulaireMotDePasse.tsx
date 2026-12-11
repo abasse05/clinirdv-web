@@ -7,10 +7,10 @@ import { Field } from "@/components/ui/Field";
 import { PasswordInput } from "@/components/ui/Input";
 import { Notice } from "@/components/ui/States";
 import { ApiError, messageErreur } from "@/lib/api";
-import { cn } from "@/lib/cn";
-import { REGLES_MOT_DE_PASSE, REGLE_MOT_DE_PASSE_LIBELLES, erreurMotDePasse, reglesMotDePasse } from "@/lib/mot-de-passe";
+import { erreurMotDePasse, reglesMotDePasse } from "@/lib/mot-de-passe";
 import { ROUTE_ACCUEIL, ROUTE_CONNEXION } from "@/lib/navigation";
 import { changerMotDePasse, seDeconnecter } from "@/lib/services/auth";
+import { ReglesMotDePasse } from "../../_mot-de-passe/ReglesMotDePasse";
 
 /*
  * « Choisissez votre mot de passe » (planche E-Etats) : un seul champ et la liste des règles, cochées pendant
@@ -76,26 +76,7 @@ export function FormulaireMotDePasse() {
       <form noValidate onSubmit={enregistrer} aria-busy={envoi || undefined} className="flex flex-col gap-[18px]">
         <Field
           label="Nouveau mot de passe"
-          hint={
-            <span className="mt-1 grid grid-cols-2 gap-x-2.5 gap-y-1">
-              {REGLES_MOT_DE_PASSE.map((regle) => {
-                const etat = regles[regle];
-                return (
-                  <span key={regle} className={cn("flex items-center gap-1.5", etat ? "text-honore-fg" : "text-texte-2")}>
-                    {etat ? (
-                      <Icon name="check" size={14} strokeWidth={2.6} className="shrink-0" />
-                    ) : (
-                      <span aria-hidden="true" className="size-3.5 shrink-0 rounded-full border-2 border-current" />
-                    )}
-                    {REGLE_MOT_DE_PASSE_LIBELLES[regle]}
-                    <span className="sr-only">
-                      {etat === null ? " : vérifié à l’enregistrement" : etat ? " : respectée" : " : pas encore respectée"}
-                    </span>
-                  </span>
-                );
-              })}
-            </span>
-          }
+          hint={<ReglesMotDePasse regles={regles} />}
         >
           <PasswordInput
             ref={champ}

@@ -15,6 +15,7 @@ import { SearchInput } from "@/components/ui/Input";
 import { EmptyState, Skeleton, SkeletonList } from "@/components/ui/States";
 import { cn } from "@/lib/cn";
 import { formatDateTitre, formatHeure, nomPatient, prenomDe } from "@/lib/format";
+import { ROUTE_COMPTE } from "@/lib/navigation";
 import { useEnLigne } from "@/lib/query/en-ligne";
 import { requetes } from "@/lib/query/requetes";
 import type { RendezVous } from "@/lib/types";
@@ -56,6 +57,7 @@ export function TableauSecretaire() {
   return (
     <main className={cn("flex flex-col", ESPACE_ACTION_FLOTTANTE)}>
       <DashboardHero
+        hrefProfil={ROUTE_COMPTE}
         className="lg:hidden"
         jour={jour}
         utilisateur={session.nomComplet}

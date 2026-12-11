@@ -1,5 +1,5 @@
 import "server-only";
-import { AUDIT_DEMO, MEDECINS, PATIENTS, RDV_DEMO } from "@/lib/demo";
+import { AUDIT_DEMO, AUDIT_DEMO_HISTORIQUE, MEDECINS, PATIENTS, RDV_DEMO } from "@/lib/demo";
 import { jourIso } from "@/lib/horloge";
 import type { AuditEntry, CreerRendezVous, DonneesMedecin, DonneesPatient, Medecin, MedecinResume, MotifAnnulation, Patient, PatientResume, RendezVous, StatutRdv } from "@/lib/types";
 
@@ -41,7 +41,7 @@ type AvecMagasin = typeof globalThis & { [CLE]?: EtatMagasin };
 function etat(): EtatMagasin {
   const g = globalThis as AvecMagasin;
   g[CLE] ??= {
-    ...structuredClone({ medecins: MEDECINS, patients: PATIENTS, rendezVous: RDV_DEMO, audit: AUDIT_DEMO }),
+    ...structuredClone({ medecins: MEDECINS, patients: PATIENTS, rendezVous: RDV_DEMO, audit: [...AUDIT_DEMO, ...AUDIT_DEMO_HISTORIQUE] }),
     changementsStatut: new Map(),
   };
   return g[CLE];

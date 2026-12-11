@@ -12,6 +12,9 @@ export type NavItem = {
   actifSur?: string[];
 };
 
+/** Compte de l’utilisateur connecté (infos, thème, mot de passe, déconnexion), pour tous les rôles. */
+export const ROUTE_COMPTE = "/compte";
+
 /**
  * Navigation par rôle. La même source alimente la barre latérale (ordinateur)
  * et la barre d'onglets (mobile, 4 entrées maximum).
@@ -29,7 +32,7 @@ export const NAVIGATION: Record<Role, { sidebar: NavItem[]; tabs: NavItem[] }> =
       { href: "/", label: "Tableau de bord", short: "Accueil", icon: "home" },
       { href: "/agenda", label: "Agenda", short: "Agenda", icon: "calendar" },
       { href: "/patients", label: "Patients", short: "Patients", icon: "users" },
-      { href: "/compte", label: "Compte", short: "Compte", icon: "user" },
+      { href: ROUTE_COMPTE, label: "Compte", short: "Compte", icon: "user" },
     ],
   },
   Medecin: {
@@ -42,7 +45,7 @@ export const NAVIGATION: Record<Role, { sidebar: NavItem[]; tabs: NavItem[] }> =
       { href: "/", label: "Ma journée", short: "Ma journée", icon: "home" },
       { href: "/agenda", label: "Mon agenda", short: "Agenda", icon: "calendar" },
       { href: "/patients", label: "Mes patients", short: "Mes patients", icon: "users" },
-      { href: "/compte", label: "Compte", short: "Compte", icon: "user" },
+      { href: ROUTE_COMPTE, label: "Compte", short: "Compte", icon: "user" },
     ],
   },
   Admin: {
@@ -100,7 +103,7 @@ export const ACCES: readonly { prefixe: string; roles: readonly Role[] }[] = [
   { prefixe: "/", roles: ROLES },
   { prefixe: "/agenda", roles: ROLES },
   { prefixe: "/patients", roles: ROLES },
-  { prefixe: "/compte", roles: ROLES },
+  { prefixe: ROUTE_COMPTE, roles: ROLES },
   { prefixe: ROUTE_ACCES_REFUSE, roles: ROLES },
   { prefixe: ROUTE_NOUVEAU_MOT_DE_PASSE, roles: ROLES },
   { prefixe: ROUTE_PATIENT_NOUVEAU, roles: ["Secretaire", "Admin"] },

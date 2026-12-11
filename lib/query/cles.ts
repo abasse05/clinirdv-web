@@ -1,3 +1,4 @@
+import type { DemandeJournal } from "@/lib/services/audit";
 import type { FiltrePatients } from "@/lib/services/patients";
 import type { FiltreRendezVous } from "@/lib/services/rendez-vous";
 import type { DemandeActivite } from "@/lib/services/statistiques";
@@ -36,8 +37,12 @@ export const cles = {
     tout: ["statistiques"] as const,
     activite: ({ periode, date }: DemandeActivite) => ["statistiques", "activite", { periode, date }] as const,
   },
+  /** Compte connecté (écran Compte) : vidé avec tout le cache à la déconnexion. */
+  monCompte: ["mon-compte"] as const,
   audit: {
     tout: ["audit"] as const,
     dernieres: (taille: number) => ["audit", "dernieres", taille] as const,
+    liste: ({ utilisateur, type, du, au, page, taille }: DemandeJournal) => ["audit", "liste", { utilisateur, type, du, au, page, taille }] as const,
+    entree: (id: string) => ["audit", "entree", id] as const,
   },
 };

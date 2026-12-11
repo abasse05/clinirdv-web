@@ -127,8 +127,21 @@ export function AuditRow({
   );
 }
 
+/** Valeur « avant » barrée ; un numéro de téléphone n'est jamais coupé. */
+function valeurAvant(valeur: string | null) {
+  if (!valeur) return <span className="text-texte-2">(vide)</span>;
+  return <del className={cn("text-danger-texte", estTelephoneAffiche(valeur) && "whitespace-nowrap")}>{valeur}</del>;
+}
+
+/** Valeur « après » en gras, sans soulignement. */
+function valeurApres(valeur: string | null) {
+  if (!valeur) return <span className="text-texte-2">(vide)</span>;
+  return <ins className={cn("font-bold text-honore-fg no-underline", estTelephoneAffiche(valeur) && "whitespace-nowrap")}>{valeur}</ins>;
+}
+
 /**
- * Détail d'une entrée : informations sur l'action et tableau Champ / Avant / Après.
+ * Détail d'une entrée : informations sur l'action et changements avant / après — un bloc par champ quand la place
+ * manque (mobile, panneau étroit : moins de 576 px, container query), un tableau Champ / Avant / Après sinon.
  * Le journal est en lecture seule.
  */
 export function AuditDiff({ entry, className }: { entry: AuditEntry; className?: string }) {
@@ -140,7 +153,7 @@ export function AuditDiff({ entry, className }: { entry: AuditEntry; className?:
     ["Référence", entry.reference],
   ];
   return (
-    <div className={cn("flex flex-col gap-4", className)}>
+    <div className={cn("@container flex flex-col gap-4", className)}>
       <div className="flex items-center gap-3">
         <AuditTypeIcon type={entry.type} size={48} />
         <div>
@@ -158,33 +171,48 @@ export function AuditDiff({ entry, className }: { entry: AuditEntry; className?:
       </dl>
 
       {entry.changements && entry.changements.length > 0 && (
-        <div className="overflow-hidden rounded-[18px] shadow-[inset_0_0_0_1px_var(--filet)]">
-          <table className="w-full border-collapse text-corps">
-            <caption className="sr-only">
-              {entry.changements.length} champ(s) modifié(s), valeurs avant et après
-            </caption>
-            <thead>
-              <tr className="bg-lin text-left text-detail font-extrabold tracking-wider">
-                <th scope="col" className="px-3 py-2.5">CHAMP</th>
-                <th scope="col" className="px-3 py-2.5 text-annule-fg">AVANT</th>
-                <th scope="col" className="px-3 py-2.5 text-honore-fg">APRÈS</th>
-              </tr>
-            </thead>
-            <tbody>
-              {entry.changements.map((c) => (
-                <tr key={c.champ} className="border-t border-lin align-top">
-                  <th scope="row" className="px-3 py-3 text-left font-bold">{c.libelle}</th>
-                  <td className="bg-annule-bg/50 px-3 py-3">
-                    {c.avant ? <del className={cn("text-danger-texte", estTelephoneAffiche(c.avant) && "whitespace-nowrap")}>{c.avant}</del> : <span className="text-texte-2">(vide)</span>}
-                  </td>
-                  <td className="bg-honore-bg/50 px-3 py-3">
-                    {c.apres ? <ins className={cn("font-bold text-honore-fg no-underline", estTelephoneAffiche(c.apres) && "whitespace-nowrap")}>{c.apres}</ins> : <span className="text-texte-2">(vide)</span>}
-                  </td>
+        <>
+          {/* Étroit (mobile, panneau de 380 px) : un bloc par champ, « Avant » puis « Après » (J-Mobile 03). */}
+          <ul aria-label={`${entry.changements.length} champ(s) modifié(s), valeurs avant et après`} className="flex flex-col gap-2.5 @xl:hidden">
+            {entry.changements.map((c) => (
+              <li key={c.champ} className="overflow-hidden rounded-[18px] text-corps shadow-[inset_0_0_0_1px_var(--filet)]">
+                <p className="bg-lin px-3 py-2 text-detail font-bold">{c.libelle}</p>
+                <p className="flex gap-3 bg-annule-bg/50 px-3 py-2.5">
+                  <span className="w-14 shrink-0 pt-px text-detail font-extrabold tracking-wider text-annule-fg">AVANT</span>
+                  <span className="min-w-0 break-words">{valeurAvant(c.avant)}</span>
+                </p>
+                <p className="flex gap-3 bg-honore-bg/50 px-3 py-2.5">
+                  <span className="w-14 shrink-0 pt-px text-detail font-extrabold tracking-wider text-honore-fg">APRÈS</span>
+                  <span className="min-w-0 break-words">{valeurApres(c.apres)}</span>
+                </p>
+              </li>
+            ))}
+          </ul>
+          {/* Large : tableau Champ / Avant / Après (J-Bureau). */}
+          <div className="hidden overflow-hidden rounded-[18px] shadow-[inset_0_0_0_1px_var(--filet)] @xl:block">
+            <table className="w-full border-collapse text-corps">
+              <caption className="sr-only">
+                {entry.changements.length} champ(s) modifié(s), valeurs avant et après
+              </caption>
+              <thead>
+                <tr className="bg-lin text-left text-detail font-extrabold tracking-wider">
+                  <th scope="col" className="px-3 py-2.5">CHAMP</th>
+                  <th scope="col" className="px-3 py-2.5 text-annule-fg">AVANT</th>
+                  <th scope="col" className="px-3 py-2.5 text-honore-fg">APRÈS</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                {entry.changements.map((c) => (
+                  <tr key={c.champ} className="border-t border-lin align-top">
+                    <th scope="row" className="px-3 py-3 text-left font-bold">{c.libelle}</th>
+                    <td className="bg-annule-bg/50 px-3 py-3">{valeurAvant(c.avant)}</td>
+                    <td className="bg-honore-bg/50 px-3 py-3">{valeurApres(c.apres)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
       )}
 
       {entry.champsInchanges && entry.champsInchanges.length > 0 && (

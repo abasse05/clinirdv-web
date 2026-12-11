@@ -1,7 +1,7 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { createContext, useContext, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useState, type ReactNode } from "react";
 import { AppShell } from "@/components/layout/AppShell";
 import { useToast } from "@/components/ui/Toast";
 import { messageErreur } from "@/lib/api";
@@ -27,15 +27,16 @@ export function useSession(): SessionUtilisateur {
 }
 
 /**
- * Coque de l'application branchée sur la session courante, avec la déconnexion.
- * À placer sous `QueryProvider` : la déconnexion vide le cache de données.
+ * Déconnexion, partagée par la barre latérale et l'écran Compte (seul bouton de déconnexion sur mobile).
+ * À utiliser sous `QueryProvider` : vide le cache de données. `enCours` : bouton en attente.
  */
-export function SessionAppShell({ children }: { children: ReactNode }) {
-  const session = useSession();
+export function useDeconnexion(): { deconnecter: () => Promise<void>; enCours: boolean } {
   const queryClient = useQueryClient();
   const { show } = useToast();
+  const [enCours, setEnCours] = useState(false);
 
-  async function deconnecter() {
+  const deconnecter = useCallback(async () => {
+    setEnCours(true);
     try {
       await seDeconnecter();
       // Le client de requêtes survit à la navigation : rien ne doit rester pour le compte suivant.
@@ -44,9 +45,21 @@ export function SessionAppShell({ children }: { children: ReactNode }) {
       // et « Précédent » redemande la page au serveur (Cache-Control: private, no-store), qui redirige.
       window.location.replace(ROUTE_CONNEXION);
     } catch (erreur) {
+      setEnCours(false);
       show({ kind: "erreur", message: messageErreur(erreur) });
     }
-  }
+  }, [queryClient, show]);
+
+  return { deconnecter, enCours };
+}
+
+/**
+ * Coque de l'application branchée sur la session courante, avec la déconnexion.
+ * À placer sous `QueryProvider` : la déconnexion vide le cache de données.
+ */
+export function SessionAppShell({ children }: { children: ReactNode }) {
+  const session = useSession();
+  const { deconnecter } = useDeconnexion();
 
   return (
     <AppShell session={session} onLogout={deconnecter}>

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import { formatDateTitre } from "@/lib/format";
@@ -12,6 +13,7 @@ import { Avatar } from "@/components/ui/Avatar";
  * suivie du contenu libre (carte `NextPatientCard disposition="entete"`, tuiles `StatTile ton="voile"`).
  * Sur un écran, le masquer à partir de 1024 px (`className="lg:hidden"`) : l'ordinateur a son propre en-tête.
  * Coins bas `rounded-b-entete` (32 px), comme l'écran de connexion ; frise de triangles en pied (en-tête uniquement).
+ * `hrefProfil` : les initiales deviennent un lien (44 px) vers le compte, accès mobile au compte et à la déconnexion.
  */
 export function DashboardHero({
   jour,
@@ -19,6 +21,7 @@ export function DashboardHero({
   salutation,
   chiffre,
   libelle,
+  hrefProfil,
   children,
   className,
 }: {
@@ -32,6 +35,8 @@ export function DashboardHero({
   chiffre?: ReactNode;
   /** « rendez-vous aujourd’hui », avec `chiffre`. */
   libelle?: string;
+  /** Lien des initiales (« Mon compte »), sinon simple pastille. */
+  hrefProfil?: string;
   children?: ReactNode;
   className?: string;
 }) {
@@ -40,7 +45,13 @@ export function DashboardHero({
       <div className="px-[22px] pb-[22px] pt-7">
         <div className="flex items-center justify-between gap-3">
           <p className="text-detail font-semibold text-accent-pale">{formatDateTitre(jour)}</p>
-          <Avatar nom={utilisateur} variante="profil" />
+          {hrefProfil ? (
+            <Link href={hrefProfil} aria-label="Mon compte" className="-m-0.5 flex size-11 shrink-0 items-center justify-center rounded-full">
+              <Avatar nom={utilisateur} variante="profil" />
+            </Link>
+          ) : (
+            <Avatar nom={utilisateur} variante="profil" />
+          )}
         </div>
         {chiffre !== undefined ? (
           <h1 className="mt-3.5 font-titre text-titre-ecran font-bold">

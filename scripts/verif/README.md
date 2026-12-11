@@ -2,7 +2,7 @@
 
 Vérifications manuelles, hors build : rien ici n’est importé par l’application.
 
-Les règles des modules purs (`lib/regles-rdv.ts`, `lib/regles-creneau.ts`, `lib/prise-rdv.ts`, `lib/patients.ts`, `lib/medecins.ts`, `lib/comptes.ts`, `lib/mot-de-passe.ts`, `lib/statistiques.ts`, `lib/periodes.ts`, `lib/horloge.ts`, `lib/format.ts`, `lib/phone.ts`, `lib/navigation.ts`), la session signée et le magasin de démo sont testés par **`yarn test`** (Vitest, fichiers `*.test.ts` à côté de chaque module). Ce dossier ne garde que les tests d’API par `curl`, qui demandent un serveur lancé.
+Les règles des modules purs (`lib/regles-rdv.ts`, `lib/regles-creneau.ts`, `lib/prise-rdv.ts`, `lib/patients.ts`, `lib/medecins.ts`, `lib/comptes.ts`, `lib/audit.ts`, `lib/mot-de-passe.ts`, `lib/statistiques.ts`, `lib/periodes.ts`, `lib/horloge.ts`, `lib/format.ts`, `lib/phone.ts`, `lib/navigation.ts`), la session signée et le magasin de démo sont testés par **`yarn test`** (Vitest, fichiers `*.test.ts` à côté de chaque module). Ce dossier ne garde que les tests d’API par `curl`, qui demandent un serveur lancé.
 
 ## `tests-stats.sh` — route `GET /api/statistiques/activite`
 
@@ -75,4 +75,40 @@ La protection `dernier-admin` ne peut pas se produire par l’API : l’auteur d
 ```bash
 scripts/verif/tests-stats.sh && scripts/verif/tests-patients.sh && scripts/verif/tests-rdv.sh && scripts/verif/tests-admin.sh
 B=http://localhost:3001 scripts/verif/tests-admin.sh
+```
+
+## `tests-audit.sh` — journal d’audit
+
+Routes `GET /api/audit` et `GET /api/audit/{id}` (`docs/api/regles-audit.md`) :
+- droits : Admin seul (401, 403 pour la Secrétaire et le Médecin), `Cache-Control: no-store` ;
+- lecture seule : `POST`, `PATCH`, `DELETE` → 405 ;
+- chaque paramètre invalide → 400 (taille, page, type, utilisateur, `du` sans `au`, date inexistante, plage inversée, plus de 366 jours ; 366 jours acceptés) ;
+- filtres et bornes : un jour seul, changement de mois, dimanche vide, type, utilisateur (jamais d’auteur `null`), filtres combinés, tri décroissant ;
+- pagination : `total` filtré, dernière page partielle, page au-delà vide, pages sans recouvrement ;
+- détail : avant / après et champs inchangés, entrée ancienne, 404, 400 ;
+- aucun mot de passe dans le journal.
+
+**Prérequis :** les mêmes que `tests-stats.sh`. Lecture seule : les chiffres portent sur les entrées antérieures au 7 décembre (`AUDIT_DEMO_HISTORIQUE`), que les autres scripts ne changent pas. Il peut passer à n’importe quel moment.
+
+```bash
+scripts/verif/tests-audit.sh
+```
+
+## `tests-compte.sh` — écran Compte
+
+`GET /api/auth/compte` et changement volontaire du mot de passe, `POST /api/auth/mot-de-passe` avec `{ actuel, nouveau }` (`docs/api/regles-auth.md`, § 5 et 11) :
+- compte connecté : id, nom, e-mail, rôle, rien d’autre, toujours celui de la session ;
+- 403 sans `Origin`, 401 sans cookie ;
+- `errors.actuel` (absent, vide, faux, prioritaire sur « identique ») et `errors.nouveau` (règles, identique à l’actuel) ;
+- 204 : cookie renouvelé, autre session révoquée, ancien mot de passe refusé, nouveau accepté, journal sans mot de passe ; puis retour au mot de passe de démo ;
+- blocage : après 5 mots de passe actuels faux, 429 avec `Retry-After`, connexion du compte bloquée aussi.
+
+**Prérequis :** les mêmes que `tests-stats.sh`. Le script change le mot de passe de Tanoh Fabienne (puis le remet) et **bloque Dr Yao Kouadio 15 minutes** : le lancer **en dernier**, sur un serveur fraîchement (re)démarré.
+
+## Ordre complet, sur un serveur neuf
+
+```bash
+# export B=http://localhost:3001   # autre adresse (par défaut : http://localhost:3000)
+scripts/verif/tests-stats.sh && scripts/verif/tests-patients.sh && scripts/verif/tests-rdv.sh \
+  && scripts/verif/tests-admin.sh && scripts/verif/tests-audit.sh && scripts/verif/tests-compte.sh
 ```

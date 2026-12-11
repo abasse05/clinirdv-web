@@ -285,7 +285,7 @@ describe("mot de passe temporaire", () => {
   it("changement : identique refusé ; sinon nouvelle génération, cookie renouvelé, ancien cookie refusé", async () => {
     await ouvrirSession(COMPTE_TEMPORAIRE_DEMO.email, COMPTE_TEMPORAIRE_DEMO.motDePasse);
     const ancien = valeurCookie()!;
-    expect(changerMotDePasse(TEMPORAIRE.id, COMPTE_TEMPORAIRE_DEMO.motDePasse)).toEqual({ ok: false, raison: "identique" });
+    expect(changerMotDePasse(TEMPORAIRE.id, COMPTE_TEMPORAIRE_DEMO.motDePasse)).toEqual({ ok: false, raison: "identique", temporaire: true });
     const r = changerMotDePasse(TEMPORAIRE.id, "Palmiers2027");
     expect(r.ok).toBe(true);
     if (!r.ok) return;

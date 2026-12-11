@@ -139,16 +139,26 @@ export function verifierIdentifiants(email: string, motDePasse: string, maintena
   return { compte: publique(c), generation: c.generation };
 }
 
-export type ResultatChangementMotDePasse = { ok: true; compte: Compte; generation: number } | { ok: false; raison: "introuvable" | "identique" };
+export type ResultatChangementMotDePasse =
+  | { ok: true; compte: Compte; generation: number }
+  | { ok: false; raison: "introuvable" | "identique" | "actuel-requis" | "actuel-incorrect"; temporaire?: boolean };
 
 /**
  * Nouveau mot de passe choisi par l'utilisateur (règles déjà vérifiées : lib/mot-de-passe.ts).
- * Refusé s'il est identique au mot de passe actuel (le temporaire). Révoque les autres sessions (génération + 1).
+ * - Mot de passe temporaire à changer (première connexion) : `actuel` n'est pas demandé.
+ * - Sinon (écran Compte) : `actuel` obligatoire et vérifié, avant toute autre règle.
+ * Refusé s'il est identique au mot de passe actuel (`temporaire` indique lequel). Révoque les autres sessions
+ * (génération + 1).
  */
-export function changerMotDePasse(id: string, nouveau: string): ResultatChangementMotDePasse {
+export function changerMotDePasse(id: string, nouveau: string, { actuel }: { actuel?: string } = {}): ResultatChangementMotDePasse {
   const c = comptes().find((x) => x.id === id);
   if (!c || !c.actif) return { ok: false, raison: "introuvable" };
-  if (motDePasseCorrect(c, nouveau)) return { ok: false, raison: "identique" };
+  const temporaire = c.doitChangerMotDePasse;
+  if (!temporaire) {
+    if (!actuel) return { ok: false, raison: "actuel-requis" };
+    if (!motDePasseCorrect(c, actuel)) return { ok: false, raison: "actuel-incorrect" };
+  }
+  if (motDePasseCorrect(c, nouveau)) return { ok: false, raison: "identique", temporaire };
   Object.assign(c, avecMotDePasse(nouveau), { doitChangerMotDePasse: false, temporaireExpireLe: null, generation: c.generation + 1, version: nouvelleVersion() });
   return { ok: true, compte: publique(c), generation: c.generation };
 }

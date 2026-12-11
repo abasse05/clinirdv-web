@@ -1,5 +1,5 @@
 import { api } from "@/lib/api";
-import type { ChangerMotDePasse, SessionUtilisateur } from "@/lib/types";
+import type { ChangerMotDePasse, MonCompte, SessionUtilisateur } from "@/lib/types";
 
 /*
  * Authentification, via les routes BFF de Next.js (/api/auth/*).
@@ -29,9 +29,16 @@ export function sessionCourante(): Promise<SessionUtilisateur> {
   return api<SessionUtilisateur>("/api/auth/session");
 }
 
+/** Nom, e-mail et rôle du compte connecté (écran Compte). */
+export function monCompte(): Promise<MonCompte> {
+  return api<MonCompte>("/api/auth/compte");
+}
+
 /**
- * Nouveau mot de passe (première connexion, après réinitialisation). 400 `errors.nouveau` si une règle n'est
- * pas respectée, dont « différent du temporaire », vérifiée par le serveur seul. Le cookie est renouvelé.
+ * Nouveau mot de passe. Première connexion (après réinitialisation) : `{ nouveau }` ; écran Compte :
+ * `{ actuel, nouveau }`. 400 `errors.nouveau` si une règle n'est pas respectée, dont « différent du temporaire »
+ * ou « de l'actuel » ; 400 `errors.actuel` si le mot de passe actuel manque ou est faux ; 429 après 5 échecs.
+ * Le cookie est renouvelé, les autres sessions sont révoquées.
  */
 export function changerMotDePasse(demande: ChangerMotDePasse): Promise<void> {
   return api<void>("/api/auth/mot-de-passe", { method: "POST", body: demande });

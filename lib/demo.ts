@@ -545,3 +545,98 @@ export const AUDIT_DEMO: AuditEntry[] = [
     adresseIp: "10.0.0.42",
   },
 ];
+
+/**
+ * Journal plus ancien (28 octobre au 5 décembre) : plusieurs jours, plus de 20 actions sur les 7 derniers jours
+ * (regroupement par jour, pagination, filtres de période de l'écran Journal). Magasin de démo uniquement :
+ * la vitrine /kit garde les 8 entrées du 7 décembre.
+ */
+const AUTEURS_AUDIT: Record<string, AuditEntry["utilisateur"]> = {
+  ks: { id: "u-ks", nomComplet: "Kouadio Serge", role: "Admin" },
+  ya: { id: "u-ya", nomComplet: "Yapi Adjoua", role: "Secretaire" },
+  tf: { id: "u-tf", nomComplet: "Tanoh Fabienne", role: "Secretaire" },
+  rb: { id: "u-rb", nomComplet: "Brou Rachelle", role: "Secretaire" },
+  pa: { id: "u-pa", nomComplet: "Assi Prisca", role: "Secretaire" },
+  np: { id: "u-np", nomComplet: "Dr N’Guessan Paul", role: "Medecin" },
+  km: { id: "u-km", nomComplet: "Dr Koné Mariam", role: "Medecin" },
+  bf: { id: "u-bf", nomComplet: "Dr Bamba Fatou", role: "Medecin" },
+  yk: { id: "u-yk", nomComplet: "Dr Yao Kouadio", role: "Medecin" },
+  ec: { id: "u-ec", nomComplet: "Dr Ehui Clarisse", role: "Medecin" },
+};
+
+const POSTES_AUDIT: Record<string, string> = {
+  ks: "Direction", ya: "Accueil 1", tf: "Accueil 2", rb: "Accueil 2", pa: "Accueil 1",
+  np: "Consultation 2", km: "Consultation 3", bf: "Consultation 4", yk: "Consultation 1", ec: "Consultation 5",
+};
+
+type LigneAudit = [
+  numero: number,
+  date: string,
+  auteur: string,
+  type: AuditEntry["type"],
+  action: string,
+  entite: AuditEntry["entite"],
+  changements?: AuditEntry["changements"],
+];
+
+const rdvAudit = (libelle: string, id: string | null = null): AuditEntry["entite"] => ({ type: "RendezVous", id, libelle });
+const sessionAudit = (auteur: string): AuditEntry["entite"] => ({ type: "Session", id: null, libelle: `Poste ${POSTES_AUDIT[auteur]}` });
+const statutAudit = (apres: string): AuditEntry["changements"] => [{ champ: "statut", libelle: "Statut", avant: "Planifié", apres }];
+
+const LIGNES_AUDIT_HISTORIQUE: LigneAudit[] = [
+  [409, "2026-12-05T17:20:00Z", "ks", "Compte", "Mot de passe réinitialisé", { type: "Utilisateur", id: "u-km", libelle: "m.kone@lespalmiers.ci" }],
+  [408, "2026-12-05T11:42:10Z", "tf", "Annulation", "Annulation de RDV", rdvAudit("Diabaté Awa · sam. 5 déc. 11h30")],
+  [407, "2026-12-05T10:05:30Z", "bf", "Connexion", "Connexion", sessionAudit("bf")],
+  [406, "2026-12-05T09:31:00Z", "tf", "Creation", "Création de RDV", rdvAudit("Ouattara Seydou · mer. 9 déc. 09h00")],
+  [405, "2026-12-05T08:15:12Z", "tf", "Connexion", "Connexion", sessionAudit("tf")],
+  [404, "2026-12-04T17:38:40Z", "rb", "Modification", "Modification de patient", { type: "Patient", id: "p-087", libelle: "Traoré Ibrahim · n° P-00087" }, [
+    { champ: "adresse", libelle: "Adresse", avant: "Cocody Riviera 2, Abidjan", apres: "Cocody Riviera 3, Abidjan" },
+  ]],
+  [403, "2026-12-04T16:20:00Z", "rb", "Creation", "Création de RDV", rdvAudit("Gnagne Christelle · jeu. 10 déc. 15h00")],
+  [402, "2026-12-04T12:03:30Z", "pa", "Connexion", "Connexion", sessionAudit("pa")],
+  [401, "2026-12-04T10:47:00Z", "np", "Modification", "Statut → Absent", rdvAudit("Dosso Karim · ven. 4 déc. 10h00"), statutAudit("Absent")],
+  [400, "2026-12-04T09:12:00Z", "km", "Connexion", "Connexion", sessionAudit("km")],
+  [399, "2026-12-04T08:40:00Z", "ya", "Conflit", "Conflit de créneau", rdvAudit("Lun. 7 déc. 09h30 déjà pris · Dr N’Guessan Paul")],
+  [398, "2026-12-03T16:08:00Z", "ya", "Creation", "Création de RDV", rdvAudit("Sylla Mariétou · ven. 11 déc. 08h30")],
+  [397, "2026-12-03T14:30:00Z", "ks", "Modification", "Modification de fiche médecin", { type: "Medecin", id: "m-bf", libelle: "Dr Bamba Fatou · Gynécologie" }, [
+    { champ: "horaires", libelle: "Horaires", avant: "Lun., mer., ven. 08h–12h", apres: "Lun., mer., ven. 08h–12h et 14h–17h" },
+  ]],
+  [396, "2026-12-03T11:15:00Z", "yk", "Modification", "Statut → Honoré", rdvAudit("Kacou Jean-Marc · jeu. 3 déc. 11h00"), statutAudit("Honoré")],
+  [395, "2026-12-03T08:05:00Z", "ya", "Connexion", "Connexion", sessionAudit("ya")],
+  [394, "2026-12-02T15:50:00Z", "tf", "Annulation", "Annulation de RDV", rdvAudit("Koffi Ange · ven. 4 déc. 14h30")],
+  [393, "2026-12-02T10:20:00Z", "ya", "Modification", "Modification de patient", { type: "Patient", id: "p-301", libelle: "Ouattara Seydou · n° P-00301" }, [
+    { champ: "telephone", libelle: "Téléphone", avant: "+225 07 07 64 88 51", apres: "+225 07 07 64 88 15" },
+  ]],
+  [392, "2026-12-01T09:45:00Z", "ya", "Creation", "Création de RDV", rdvAudit("Yao Adjoua · mar. 8 déc. 09h00")],
+  [391, "2026-12-01T08:30:00Z", "rb", "Connexion", "Connexion", sessionAudit("rb")],
+  [390, "2026-11-30T17:00:00Z", "ks", "Compte", "Compte désactivé", { type: "Utilisateur", id: "u-ec", libelle: "c.ehui@lespalmiers.ci" }],
+  [389, "2026-11-30T09:10:00Z", "ya", "Annulation", "Annulation de RDV", rdvAudit("Ehui Marcelle · lun. 30 nov. 15h00")],
+  [388, "2026-11-27T16:20:00Z", "ec", "Connexion", "Connexion", sessionAudit("ec")],
+  [387, "2026-11-20T10:00:00Z", "ks", "Creation", "Création de fiche médecin", { type: "Medecin", id: "m-kd", libelle: "Dr Kambiré Désiré · Ophtalmologie" }],
+  [386, "2026-11-12T11:30:00Z", "tf", "Annulation", "Annulation de RDV", rdvAudit("Brou Estelle · ven. 13 nov. 09h30")],
+  [385, "2026-10-28T09:00:00Z", "ks", "Compte", "Compte créé", { type: "Utilisateur", id: "u-tf", libelle: "f.tanoh@lespalmiers.ci" }],
+];
+
+export const AUDIT_DEMO_HISTORIQUE: AuditEntry[] = LIGNES_AUDIT_HISTORIQUE.map(([numero, date, auteur, type, action, entite, changements]) => ({
+  id: `a-${numero}`,
+  reference: `AUD-${date.slice(0, 10).replaceAll("-", "")}-0${numero}`,
+  date,
+  utilisateur: AUTEURS_AUDIT[auteur],
+  type,
+  action,
+  entite,
+  poste: POSTES_AUDIT[auteur],
+  ...(changements ? { changements } : {}),
+}));
+
+/** Une connexion refusée sans compte connu (auteur `null`), le 2 décembre. */
+AUDIT_DEMO_HISTORIQUE.push({
+  id: "a-384",
+  reference: "AUD-20261202-0384",
+  date: "2026-12-02T07:59:00Z",
+  utilisateur: { id: null, nomComplet: "k.yao@lespalmier.ci", role: null },
+  type: "ConnexionRefusee",
+  action: "Connexion refusée",
+  entite: { type: "Session", id: null, libelle: "Adresse inconnue · 1ʳᵉ tentative" },
+  adresseIp: "10.0.0.31",
+});
